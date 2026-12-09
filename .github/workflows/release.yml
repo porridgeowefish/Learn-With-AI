@@ -1,16 +1,12 @@
-name: Installable release
+name: Installable release recovery
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (major.minor.patch or major.minor.patch-experimental.N)
         required: true
         default: '0.10.26'
       publish:
-        description: Publish GitHub Release v<version> from this commit after all smokes pass
         type: boolean
         default: false
 
@@ -18,157 +14,79 @@ permissions:
   contents: read
 
 jobs:
-  bundle:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-            targets: windows/amd64,windows/arm64
-          - os: macos-latest
-            platform: darwin
-            targets: darwin/amd64,darwin/arm64
-          - os: ubuntu-latest
-            platform: linux
-            targets: linux/amd64,linux/arm64
-    runs-on: ${{ matrix.os }}
+  macos:
+    if: inputs.version == '0.10.26'
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.10.26
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - uses: actions/setup-dotnet@v4
-        if: runner.os == 'Windows'
-        with:
-          dotnet-version: '8.0.x'
-      - name: Install frontend
-        run: npm --prefix frontend ci
-      - name: Install free Linux OCR and Chinese language data for native smoke
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-chi-sim
-      # Unit tests are local-only since v0.5.0; this compiles the packaging
-      # tools and runs whichever tests are published. Installed-package
-      # smokes below are the release gate.
-      - name: Test portable infrastructure
-        run: |
-          node tools/release/ci-run.js -- go test -count=1 ./tools/installer ./tools/release/legacy-migrate ./backend-go/internal/platform/... ./backend-go/internal/modules/teacher/... ./backend-go/internal/modules/assets/...
-      - name: Build, smoke and archive
-        shell: bash
+      - name: Build both macOS architectures from the release tag
         env:
-          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
-          RELEASE_TARGETS: ${{ matrix.targets }}
           LWA_CLOUD_PROMPT_PUBLIC_KEY: ${{ vars.LWA_CLOUD_PROMPT_PUBLIC_KEY || vars.LLL_CLOUD_PROMPT_PUBLIC_KEY }}
         run: |
-          RELEASE_VERSION="${RELEASE_VERSION#v}"
-          options=()
-          if [[ ! "$RELEASE_VERSION" =~ -experimental\.[0-9]+$ ]]; then
-            options+=(--installers)
-          fi
-          node tools/release/ci-run.js -- node tools/release/build-release.js --version "$RELEASE_VERSION" --targets "$RELEASE_TARGETS" "${options[@]}"
-      - name: Windows installation, startup and uninstall smoke
-        if: runner.os == 'Windows' && !contains(inputs.version || github.ref_name, '-experimental.')
-        shell: pwsh
+          test "$(git rev-parse HEAD)" = '65482e34f125591d087339ac7003ed9c0b19c374'
+          npm --prefix frontend ci
+          node tools/release/ci-run.js -- node tools/release/build-release.js --version 0.10.26 --targets darwin/amd64,darwin/arm64 --installers
+      - name: Validate both packages and run the native Intel installation smoke
         run: |
-          $version = '${{ inputs.version || github.ref_name }}'.TrimStart('v')
-          node tools/release/ci-run.js --temp-logs learn-msi-smoke- -- node tools/release/msi-smoke.js "dist/releases/$version/learn-with-ai-$version-windows-amd64.msi"
-      - name: Windows upgrade from the published 0.10.25 MSI
-        if: runner.os == 'Windows' && (inputs.version == '0.10.26' || github.ref_name == 'v0.10.26')
-        shell: pwsh
-        timeout-minutes: 12
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $old = 'learn-with-ai-0.10.25-windows-amd64.msi'
-          $target = 'trash/verification/release/previous-msi'
-          New-Item -ItemType Directory -Force -Path $target | Out-Null
-          gh release download v0.10.25 --repo "$env:GITHUB_REPOSITORY" --pattern $old --dir $target
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tools/release/ci-run.js --temp-logs learn-msi-upgrade- -- node tools/release/msi-upgrade-smoke.js "$target/$old" 'dist/releases/0.10.26/learn-with-ai-0.10.26-windows-amd64.msi'
-      - name: Validate Debian package manifests
-        if: runner.os == 'Linux' && !contains(inputs.version || github.ref_name, '-experimental.')
-        shell: bash
-        run: |
-          for package in dist/releases/*/*.deb; do
-            dpkg-deb --info "$package"
-            dpkg-deb --contents "$package"
+          for architecture in amd64 arm64; do
+            package="dist/releases/0.10.26/learn-with-ai-0.10.26-darwin-$architecture.pkg"
+            test -s "$package"
+            pkgutil --payload-files "$package" | grep -F 'Contents/MacOS/learn-with-ai' > /dev/null
           done
-      - name: Linux user installation and Debian runtime smoke
-        if: runner.os == 'Linux' && !contains(inputs.version || github.ref_name, '-experimental.')
-        shell: bash
-        env:
-          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
-        run: |
-          version="${RELEASE_VERSION#v}"
-          node tools/release/ci-run.js -- node tools/release/linux-installer-smoke.js "dist/releases/$version/learn-with-ai-$version-linux-amd64-install.tar.gz"
-          sudo dpkg --install "dist/releases/$version/learn-with-ai-$version-linux-amd64.deb"
-          node tools/release/ci-run.js -- node tools/release/smoke.js /opt/learn-with-ai/learn-with-ai
-          node tools/release/ci-run.js -- node tools/release/source-import-smoke.js /opt/learn-with-ai/learn-with-ai
-          sudo dpkg --remove learn-with-ai
-      - name: macOS installed application smoke
-        if: runner.os == 'macOS' && !contains(inputs.version || github.ref_name, '-experimental.')
-        shell: bash
-        env:
-          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
-        run: |
-          version="${RELEASE_VERSION#v}"
-          architecture=arm64
-          if [ "$(uname -m)" = x86_64 ]; then architecture=amd64; fi
-          sudo installer -pkg "dist/releases/$version/learn-with-ai-$version-darwin-$architecture.pkg" -target /
+          sudo installer -pkg dist/releases/0.10.26/learn-with-ai-0.10.26-darwin-amd64.pkg -target /
           node tools/release/ci-run.js -- node tools/release/smoke.js /Applications/learn-with-ai.app/Contents/MacOS/learn-with-ai
           node tools/release/ci-run.js -- node tools/release/source-import-smoke.js /Applications/learn-with-ai.app/Contents/MacOS/learn-with-ai
-          # Probe the shipped system Speech helper without requesting permission or opening a microphone.
           printf '%s' '{"mode":"probe"}' | /Applications/learn-with-ai.app/Contents/MacOS/libexec/lll-speech
-          # The ephemeral runner owns this package installation; no learner data is deleted.
           sudo rm -rf /Applications/learn-with-ai.app
       - uses: actions/upload-artifact@v4
         with:
-          name: learn-with-ai-${{ matrix.platform }}
+          name: learn-with-ai-darwin
           path: |
-            dist/releases/*/*.zip
-            dist/releases/*/*.tar.gz
-            dist/releases/*/*.msi
-            dist/releases/*/*.deb
-            dist/releases/*/*.pkg
+            dist/releases/0.10.26/*.tar.gz
+            dist/releases/0.10.26/*.pkg
           if-no-files-found: error
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    needs: bundle
+    if: inputs.publish
+    needs: macos
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/v0.10.26
           sparse-checkout: .github/release-notes
       - uses: actions/download-artifact@v4
         with:
-          pattern: learn-with-ai-*
-          path: packages
-      - name: Collect archives
-        shell: bash
-        run: |
-          mkdir release
-          find packages -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.msi' -o -name '*.deb' -o -name '*.pkg' \) -exec cp {} release/ \;
-      - name: Publish release
+          name: learn-with-ai-darwin
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: learn-with-ai-windows
+          path: release
+          github-token: ${{ github.token }}
+          run-id: 48355316030
+      - uses: actions/download-artifact@v4
+        with:
+          name: learn-with-ai-linux
+          path: release
+          github-token: ${{ github.token }}
+          run-id: 48355316030
+      - name: Publish the existing tag with all validated packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}
         run: |
-          notes=".github/release-notes/${RELEASE_TAG}.md"
-          publish_flags=(--latest)
-          if [[ "$RELEASE_TAG" =~ -experimental\.[0-9]+$ ]]; then
-            publish_flags=(--prerelease --latest=false)
-          fi
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" release/* --clobber
-          elif [ -f "$notes" ]; then
-            gh release create "$RELEASE_TAG" release/* --target "$GITHUB_SHA" --title "Learn-With-AI ${RELEASE_TAG#v}" --notes-file "$notes" "${publish_flags[@]}"
-          else
-            gh release create "$RELEASE_TAG" release/* --target "$GITHUB_SHA" --title "Learn-With-AI ${RELEASE_TAG#v}" --generate-notes "${publish_flags[@]}"
-          fi
+          test "$(git rev-parse HEAD)" = '65482e34f125591d087339ac7003ed9c0b19c374'
+          test "$(find release -maxdepth 1 -type f | wc -l | tr -d ' ')" -eq 16
+          gh release create v0.10.26 release/* --verify-tag --title 'Learn-With-AI 0.10.26' --notes-file .github/release-notes/v0.10.26.md --latest
