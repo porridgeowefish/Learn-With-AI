@@ -1,7 +1,13 @@
 package ocr
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"strings"
 )
 
@@ -12,4 +18,13 @@ func ExtractChatImage(ctx context.Context, image []byte, language string) (strin
 		return "", nil
 	}
 	return result.Content, err
+}
+
+// ExtractOfficeImage applies the same decoder bounds used by chat pictures.
+func ExtractOfficeImage(ctx context.Context, data []byte) (string, error) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 16_000_000 {
+		return "", errors.New("office image format or dimensions are not supported by local OCR")
+	}
+	return ExtractChatImage(ctx, data, "zh-CN")
 }

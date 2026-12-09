@@ -29,7 +29,18 @@ export async function learningAssistant({ path, method, request, json, state }) 
   if (path === '/api/learning-assistant/attachments' && method === 'POST') {
     const file = (await request.formData()).get('file');
     const kind = file?.type?.startsWith('image/') ? 'image' : file?.type?.startsWith('audio/') ? 'audio' : 'source';
-    return file ? json({ name: file.name, text: '预览资料', kind }) : json({ error: '请选择文件。' }, 400);
+    if (!file) return json({ error: '请选择文件。' }, 400);
+    if (kind !== 'source') return json({ name: file.name, text: '预览资料', kind });
+    const documentId = crypto.randomUUID();
+    const attachment = { name: file.name, text: '', kind, documentId };
+    state.studyDocuments ??= {};
+    state.studyDocuments[documentId] = { ...attachment, status: 'ready', units: 12 };
+    return json({ ...attachment, status: 'processing' }, 202);
+  }
+  const studyDocument = /^\/api\/learning-assistant\/attachments\/([^/]+)$/.exec(path);
+  if (studyDocument && method === 'GET') {
+    const attachment = state.studyDocuments?.[studyDocument[1]];
+    return attachment ? json(attachment) : json({ error: '找不到这份资料。' }, 404);
   }
   if (path === '/api/learning-assistant/courses' && method === 'POST') {
     const { course, operationId, folderId } = await request.json();

@@ -37,6 +37,7 @@ type Server struct {
 	cloudLoginFlows       sync.Map
 	googleLoginFlows      sync.Map
 	chatMediaMu           sync.Map
+	studyDocumentJobs     sync.Map
 	projectTreeMu         sync.Mutex
 	mu                    sync.RWMutex
 }
@@ -70,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/learning-assistant/settlements", s.handleAssistantSettlements)
 	mux.HandleFunc("POST /api/learning-assistant/courses", s.handleConfirmStudyCourse)
 	mux.HandleFunc("POST /api/learning-assistant/attachments", s.handleStudyAttachment)
+	mux.HandleFunc("GET /api/learning-assistant/attachments/{documentId}", s.handleStudyAttachmentStatus)
 	mux.HandleFunc("POST /api/learning-assistant/transcribe", s.handleVoiceTranscription)
 	mux.HandleFunc("GET /api/learning-calendar", s.handleStudyCalendar)
 	mux.HandleFunc("POST /api/projects/{id}/units/{topicId}/open", s.handleOpenStudyUnit)

@@ -223,11 +223,7 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		return e
 	}
 	var render func(*xmlNode) string
-	type tableRecord struct {
-		text   string
-		merges []TableMerge
-	}
-	var tables []tableRecord
+	tables := make(map[string][][]TableMerge)
 	render = func(n *xmlNode) string {
 		if a.ctx.Err() != nil {
 			return ""
@@ -238,7 +234,14 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 					return render(c)
 				}
 			}
-			return render(n.child("Fallback"))
+			fallback := n.child("Fallback")
+			if fallback.name.Local != "" {
+				return render(fallback)
+			}
+			if choice := n.child("Choice"); choice.name.Local != "" {
+				return render(choice)
+			}
+			return ""
 		}
 		if n.name.Space == mathNS && (n.name.Local == "oMath" || n.name.Local == "oMathPara") {
 			v, ok := mathLatex(n)
@@ -284,7 +287,8 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 				rowIndex++
 			}
 			text := b.String() + "\n"
-			tables = append(tables, tableRecord{text, merges})
+			key := strings.TrimSuffix(text, "\n")
+			tables[key] = append(tables[key], merges)
 			return text
 		}
 		if n.name.Space == wordNS && n.name.Local == "p" {
@@ -309,6 +313,10 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		case "t":
 			if n.name.Space == wordNS || n.name.Space == "" || strings.Contains(n.name.Space, "drawingml") {
 				b.WriteString(n.text)
+			}
+		case "v":
+			if strings.Contains(n.name.Space, "drawingml") && strings.HasSuffix(n.name.Space, "/chart") {
+				b.WriteString(n.text + "\n")
 			}
 		case "tab":
 			b.WriteString("\t")
@@ -338,11 +346,10 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		for _, u := range local.Units {
 			for _, b := range u.Blocks {
 				if b.Type == "table" {
-					for _, record := range tables {
-						if text[b.Range.Start:b.Range.End] == strings.TrimSuffix(record.text, "\n") {
-							b.TableMerges = record.merges
-							break
-						}
+					key := text[b.Range.Start:b.Range.End]
+					if records := tables[key]; len(records) != 0 {
+						b.TableMerges = records[0]
+						tables[key] = records[1:]
 					}
 				}
 				b.Range.Start += start

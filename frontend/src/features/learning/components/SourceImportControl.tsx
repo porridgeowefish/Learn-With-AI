@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { MAX_SOURCE_FILE_BYTES, useUploadSource } from '../api/learningWorkspace';
 import s from './SourceImportControl.module.css';
 
-const extensions = ['pdf', 'md', 'markdown', 'txt', 'pptx', 'docx', 'xlsx', 'csv'];
+const extensions = ['pdf', 'md', 'markdown', 'txt', 'pptx', 'ppt', 'docx', 'xlsx', 'csv'];
 const fileTypes = extensions.map(extension => `.${extension}`).join(',');
 interface ImportResult { name: string; message: string; failed: boolean }
 

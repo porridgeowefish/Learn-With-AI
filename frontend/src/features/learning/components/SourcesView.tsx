@@ -50,6 +50,8 @@ function extension(name: string) {
 function statusLabel(source: LearningSource) {
   if (source.originalUnavailable) return '已保留解析文字';
   const failures: Record<string, string> = {
+    ppt_converter_unavailable: '旧版 PPT 需要本机 LibreOffice Impress，也可以先另存为 PPTX。',
+    ppt_conversion_failed: '无法转换这份 PPT，请检查是否加密或损坏。',
     unsupported_legacy_format: '旧版 DOC 暂不支持，请另存为 DOCX 后重新导入。',
     unsupported_format: '暂不支持此格式，请转换为支持的格式后重新导入。',
     invalid_document: '文件格式无效或已损坏，请检查后重新导入。',

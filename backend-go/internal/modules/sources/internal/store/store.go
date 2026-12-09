@@ -103,14 +103,14 @@ func ParseDisposition(filename, mediaType string) (disposition, reason string) {
 		return "opaque", reason
 	}
 	allowed := map[string]bool{
-		".pdf": true, ".docx": true, ".xlsx": true, ".csv": true, ".tsv": true, ".pptx": true,
+		".pdf": true, ".docx": true, ".xlsx": true, ".csv": true, ".tsv": true, ".ppt": true, ".pptx": true,
 		".txt": true, ".md": true, ".markdown": true, ".rst": true, ".json": true, ".jsonl": true, ".yaml": true, ".yml": true, ".toml": true, ".xml": true, ".html": true, ".htm": true, ".css": true,
 		".go": true, ".py": true, ".js": true, ".jsx": true, ".ts": true, ".tsx": true, ".java": true, ".c": true, ".h": true, ".cpp": true, ".hpp": true, ".rs": true, ".rb": true, ".php": true, ".swift": true, ".kt": true, ".kts": true, ".sql": true, ".r": true, ".m": true, ".scala": true, ".lua": true,
 	}
 	if allowed[extension] {
 		return "parse", "supported"
 	}
-	if extension == ".doc" || extension == ".ppt" || extension == ".xls" {
+	if extension == ".doc" || extension == ".xls" {
 		return "opaque", "unsupported_legacy_format"
 	}
 	if extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".webp" || extension == ".gif" || extension == ".bmp" || extension == ".tif" || extension == ".tiff" {

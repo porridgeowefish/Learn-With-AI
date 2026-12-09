@@ -1,5 +1,5 @@
 // Package parser extracts source text locally. It never executes uploaded code,
-// follows external relationships, or calls an assistant/OCR service.
+// follows external relationships, or calls an assistant. Callers may provide local OCR.
 package parser
 
 import (
@@ -26,6 +26,7 @@ type Result struct {
 	Truncated bool       `json:"truncated"`
 	Parser    string     `json:"parser"`
 	Structure *Structure `json:"structure,omitempty"`
+	OCRPages  []int      `json:"-"`
 }
 
 type parseError struct {
@@ -63,7 +64,7 @@ func extension(filename string) string {
 }
 func Supported(filename string) bool {
 	ext := extension(filename)
-	return textExtensions[ext] || ext == ".pdf" || ext == ".docx" || ext == ".pptx" || ext == ".xlsx" || ext == ".csv" || ext == ".tsv"
+	return textExtensions[ext] || ext == ".pdf" || ext == ".docx" || ext == ".ppt" || ext == ".pptx" || ext == ".xlsx" || ext == ".csv" || ext == ".tsv"
 }
 
 // Extract reads a regular original file. Content includes a truncation marker
@@ -72,6 +73,18 @@ func Supported(filename string) bool {
 func Extract(ctx context.Context, path, filename string) (result Result, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
+	return extract(ctx, path, filename, nil)
+}
+
+// ExtractOfficeWithOCR keeps the duration of a whole document separate from
+// each recognition call. The caller owns cancellation of the document job.
+func ExtractOfficeWithOCR(ctx context.Context, path, filename string, recognize ImageRecognizer) (Result, error) {
+	return extract(ctx, path, filename, recognize)
+}
+
+type ImageRecognizer func(context.Context, []byte) (string, error)
+
+func extract(ctx context.Context, path, filename string, recognize ImageRecognizer) (result Result, err error) {
 	defer func() {
 		if caught := recover(); caught != nil {
 			result = Result{}
@@ -83,7 +96,7 @@ func Extract(ctx context.Context, path, filename string) (result Result, err err
 	}
 	ext := extension(filename)
 	if !Supported(filename) {
-		if ext == ".doc" || ext == ".ppt" || ext == ".xls" {
+		if ext == ".doc" || ext == ".xls" {
 			return Result{}, failure("unsupported_legacy_format", errors.New("save the document as DOCX, PPTX or XLSX"))
 		}
 		return Result{}, failure("unsupported_format", errors.New("no local text parser for this format"))
@@ -103,11 +116,14 @@ func Extract(ctx context.Context, path, filename string) (result Result, err err
 	if stat.Size() > MaxInputBytes {
 		return Result{}, failure("resource_limit", errors.New("source exceeds 100 MiB"))
 	}
-	out := &boundedText{ctx: ctx}
+	out := &boundedText{ctx: ctx, completeText: recognize != nil || ext == ".ppt" || ext == ".pptx" || ext == ".docx", recognize: recognize}
 	switch ext {
 	case ".pdf":
 		result.Parser = "pdf"
 		err = extractPDF(ctx, f, stat.Size(), out)
+	case ".ppt":
+		result.Parser = "ppt"
+		err = extractLegacyPPT(ctx, f, out)
 	case ".docx", ".pptx", ".xlsx":
 		result.Parser = strings.TrimPrefix(ext, ".")
 		err = extractOffice(ctx, f, stat.Size(), ext, out)
@@ -130,6 +146,7 @@ func Extract(ctx context.Context, path, filename string) (result Result, err err
 	}
 	result.Content, result.Truncated = out.String(), out.truncated
 	result.Structure = out.structure
+	result.OCRPages = out.ocrPages
 	if result.Structure == nil {
 		result.Structure = StructureFromMarkdown(result.Content, "local")
 	}
@@ -143,15 +160,21 @@ func Extract(ctx context.Context, path, filename string) (result Result, err err
 var errOutputFull = errors.New("extracted output cap reached")
 
 type boundedText struct {
-	ctx       context.Context
-	b         bytes.Buffer
-	truncated bool
-	structure *Structure
+	ctx          context.Context
+	b            bytes.Buffer
+	truncated    bool
+	completeText bool
+	recognize    ImageRecognizer
+	ocrPages     []int
+	structure    *Structure
 }
 
 func (b *boundedText) Write(p []byte) (int, error) {
 	if err := b.ctx.Err(); err != nil {
 		return 0, err
+	}
+	if b.completeText {
+		return b.b.Write(p)
 	}
 	if b.truncated {
 		return 0, errOutputFull

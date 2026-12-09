@@ -5,11 +5,14 @@ import (
 	"context"
 	"fmt"
 	"github.com/xmz14/lll/backend-go/internal/platform/workspacegate"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	projects "github.com/xmz14/lll/backend-go/internal/modules/projects"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/enhancement"
+	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/ocr"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/parser"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/store"
 )
@@ -113,9 +116,17 @@ func Process(ctx context.Context, st *store.Store, sourceID string) (store.Sourc
 		}
 		return source, err
 	}
-	deadline, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	result, parseErr := extract(deadline, path, revision.Original.Filename)
+	filename := revision.Original.Filename
+	var result parser.Result
+	var parseErr error
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".ppt", ".pptx", ".docx":
+		result, parseErr = parser.ExtractOfficeWithOCR(ctx, path, filename, ocr.ExtractOfficeImage)
+	default:
+		deadline, cancel := context.WithTimeout(ctx, 45*time.Second)
+		defer cancel()
+		result, parseErr = extract(deadline, path, filename)
+	}
 	if ctx.Err() != nil {
 		return source, ctx.Err()
 	}

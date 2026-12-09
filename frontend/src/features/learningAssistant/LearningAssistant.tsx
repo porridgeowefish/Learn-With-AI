@@ -25,6 +25,7 @@ interface Message {
   reviewId?: string;
   reminder?: boolean;
   attachmentNames?: string[];
+  studyAttachments?: StudyAttachment[];
   creditUsage?: AssistantCreditUsage;
   failed?: boolean;
   failureCode?: string;
@@ -92,7 +93,6 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey?: string; 
   const voiceVersion = useRef(0);
   const textbox = useRef<HTMLTextAreaElement>(null);
   const attachments = media.attachments;
-  const sentAttachments = useRef<StudyAttachment[]>([]);
   const [activeReview, setActiveReview] = useState<string>();
   const [waiting, setWaiting] = useState<'reply' | 'course'>();
   const [error, setError] = useState('');
@@ -116,7 +116,7 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey?: string; 
     selectedCloud || providers.find(provider => provider.id === defaultLocal)?.id || providers[0]?.id || '';
   const selectedProvider = useRef(providerId);
   selectedProvider.current = providerId;
-  const pendingRequests = [...new Set(messages.flatMap(item => item.creditUsage?.pendingRequests ?? []))].slice(0, 128);
+  const pendingRequests = [...new Set(messages.flatMap(item => item.creditUsage?.pendingRequests ?? []))];
   const settlements = useQuery({
     queryKey: ['assistant-settlements', storageKey, pendingRequests],
     queryFn: () => readAssistantSettlements(pendingRequests),
@@ -140,7 +140,7 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey?: string; 
 
   useEffect(() => () => { request.current?.abort(); voiceVersion.current++; }, []);
   useEffect(() => {
-    try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(messages.slice(-200))); }
+    try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(messages)); }
     catch { /* Keep the open conversation usable when storage is unavailable. */ }
     if (viewport.current && follow.current) viewport.current.scrollTop = viewport.current.scrollHeight;
   }, [messages, waiting, storageKey]);
@@ -228,7 +228,11 @@ ${item.detail ?? ''}`,
     if ((!content && !attachments.length) || request.current || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
     follow.current = true;
     const user = { ...message('user', content || '请参考我发来的资料，和我讨论怎样安排学习。'),
-      attachmentNames: attachments.map(file => file.name) };
+      attachmentNames: attachments.map(file => file.partial
+        ? file.name + (file.unread?.length ? '（未识别的页：' + file.unread.join('、') + '）' : '（部分识别）')
+        : file.name),
+      studyAttachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })),
+    };
     const history = [...messages, user];
     setMessages(history);
     setInput('');
@@ -236,8 +240,7 @@ ${item.detail ?? ''}`,
       create(proposal);
       return;
     }
-    const contextAttachments = [...sentAttachments.current, ...attachments].slice(-8);
-    sentAttachments.current = contextAttachments;
+    const contextAttachments = history.flatMap(item => item.studyAttachments ?? []);
     media.clear();
     void run('reply', async signal => {
       const result = await assistantTurn(history.filter(item => !item.failed), contextAttachments, folderId, reviewId, selectedProvider.current, signal);
@@ -326,7 +329,7 @@ ${item.detail ?? ''}`,
         onSend={() => { if (media.hasRecording) void finishVoice(true); else send(); }}
         onDrop={media.onDrop} onPaste={media.onPaste}
         label="给学习助手发消息" placeholder="今天想学点什么？">
-        <ChatMediaInput media={media} sourceTitle="已读取，学习助手会参考附件内容">
+        <ChatMediaInput media={media} sourceTitle="资料正文已保存，学习助手会参考附件内容">
           <TeacherModelPicker label="选择学习助手模型" status={cloud.data} selected={providerId}
             localModels={providers.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))}
             onSelect={id => {

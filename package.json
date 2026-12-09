@@ -1,6 +1,6 @@
 {
   "name": "learn-with-ai",
-  "version": "0.10.25",
+  "version": "0.10.26",
   "private": true,
   "description": "learn-with-ai — local learning workbench",
   "scripts": {

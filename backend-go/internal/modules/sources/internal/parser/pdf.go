@@ -57,32 +57,39 @@ func extractPDF(ctx context.Context, f io.ReaderAt, size int64, out *boundedText
 			block.Representation = "latex"
 			block.Confidence = "high"
 		}
-		for _, g := range page.Glyphs {
-			quad := g.Quad()
-			baseline := g.Baseline()
-			provenance := "local"
-			if g.ActualText {
-				provenance = "actual-text"
-				block.Provenance = "actual-text"
-			}
-			gg := GlyphGeometry{Text: g.Text, Size: g.Size, Provenance: provenance, Baseline: [][2]float64{{baseline.Start.X, baseline.Start.Y}, {baseline.End.X, baseline.End.Y}}}
-			for _, p := range quad {
-				gg.Quad = append(gg.Quad, [2]float64{p.X, p.Y})
-				block.BBox[0] = math.Min(block.BBox[0], p.X)
-				block.BBox[1] = math.Min(block.BBox[1], p.Y)
-				block.BBox[2] = math.Max(block.BBox[2], p.X)
-				block.BBox[3] = math.Max(block.BBox[3], p.Y)
-			}
-			if geometryGlyphs < 20000 {
-				unit.Glyphs = append(unit.Glyphs, gg)
-				geometryGlyphs++
-			} else if len(structure.Coverage.OmittedBlocks) == 0 {
-				structure.Coverage.OmittedBlocks = append(structure.Coverage.OmittedBlocks, "glyph-geometry-limit")
-				structure.Coverage.Reasons = append(structure.Coverage.Reasons, "glyph-geometry-limit")
-			}
-		}
-		if len(page.Glyphs) == 0 {
+		if out.recognize != nil {
 			block.BBox = nil
+			if page.ImageCount > 0 {
+				out.ocrPages = append(out.ocrPages, number)
+			}
+		} else {
+			for _, g := range page.Glyphs {
+				quad := g.Quad()
+				baseline := g.Baseline()
+				provenance := "local"
+				if g.ActualText {
+					provenance = "actual-text"
+					block.Provenance = "actual-text"
+				}
+				gg := GlyphGeometry{Text: g.Text, Size: g.Size, Provenance: provenance, Baseline: [][2]float64{{baseline.Start.X, baseline.Start.Y}, {baseline.End.X, baseline.End.Y}}}
+				for _, p := range quad {
+					gg.Quad = append(gg.Quad, [2]float64{p.X, p.Y})
+					block.BBox[0] = math.Min(block.BBox[0], p.X)
+					block.BBox[1] = math.Min(block.BBox[1], p.Y)
+					block.BBox[2] = math.Max(block.BBox[2], p.X)
+					block.BBox[3] = math.Max(block.BBox[3], p.Y)
+				}
+				if geometryGlyphs < 20000 {
+					unit.Glyphs = append(unit.Glyphs, gg)
+					geometryGlyphs++
+				} else if len(structure.Coverage.OmittedBlocks) == 0 {
+					structure.Coverage.OmittedBlocks = append(structure.Coverage.OmittedBlocks, "glyph-geometry-limit")
+					structure.Coverage.Reasons = append(structure.Coverage.Reasons, "glyph-geometry-limit")
+				}
+			}
+			if len(page.Glyphs) == 0 {
+				block.BBox = nil
+			}
 		}
 		unit.Blocks = append(unit.Blocks, block)
 		structure.Units = append(structure.Units, unit)

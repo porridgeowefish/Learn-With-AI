@@ -27,6 +27,7 @@ type officeArchive struct {
 	readBytes  int64
 	wordStyles map[string]int
 	wordLists  map[string]string
+	imageText  map[string]recognizedImage
 }
 
 func selectedXML(name, ext string) bool {
@@ -54,7 +55,7 @@ func extractOffice(ctx context.Context, f io.ReaderAt, size int64, ext string, o
 	if len(z.File) > maxZIPEntries {
 		return failure("resource_limit", errors.New("Office container exceeds 10000 ZIP entries"))
 	}
-	a := &officeArchive{ctx: ctx, entries: map[string]*zip.File{}}
+	a := &officeArchive{ctx: ctx, entries: map[string]*zip.File{}, imageText: map[string]recognizedImage{}}
 	var total uint64
 	for _, entry := range z.File {
 		if err := ctx.Err(); err != nil {
@@ -204,6 +205,13 @@ func (a *officeArchive) word(out *boundedText) error {
 			return err
 		}
 	}
+	if out.recognize != nil {
+		for _, part := range append([]string{"word/document.xml"}, extras...) {
+			if err := a.appendOfficeImages(part, out); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -217,7 +225,7 @@ func attr(t xml.StartElement, name string) string {
 	}
 	return ""
 }
-func (a *officeArchive) relationships(owner string) (map[string]relationship, error) {
+func (a *officeArchive) relationships(owner string, kinds ...string) (map[string]relationship, error) {
 	relName := path.Join(path.Dir(owner), "_rels", path.Base(owner)+".rels")
 	result := map[string]relationship{}
 	if a.entries[relName] == nil {
@@ -230,6 +238,16 @@ func (a *officeArchive) relationships(owner string) (map[string]relationship, er
 		}
 		if strings.EqualFold(attr(t, "TargetMode"), "External") {
 			return nil
+		}
+		kind := attr(t, "Type")
+		if len(kinds) != 0 {
+			relevant := false
+			for _, suffix := range kinds {
+				relevant = relevant || strings.HasSuffix(kind, "/"+suffix)
+			}
+			if !relevant {
+				return nil
+			}
 		}
 		target := attr(t, "Target")
 		if strings.Contains(target, "\\") || strings.Contains(target, ":") {
@@ -245,13 +263,13 @@ func (a *officeArchive) relationships(owner string) (map[string]relationship, er
 		if !strings.HasPrefix(target, prefix) {
 			return failure("invalid_document", errors.New("Office relationship escapes its package"))
 		}
-		result[attr(t, "Id")] = relationship{target, attr(t, "Type")}
+		result[attr(t, "Id")] = relationship{target, kind}
 		return nil
 	})
 	return result, err
 }
 func (a *officeArchive) presentation(out *boundedText) error {
-	relations, err := a.relationships("ppt/presentation.xml")
+	relations, err := a.relationships("ppt/presentation.xml", "slide")
 	if err != nil {
 		return err
 	}
@@ -278,45 +296,93 @@ func (a *officeArchive) presentation(out *boundedText) error {
 	if err != nil {
 		return err
 	}
+	var heading = "## 第 %d 张幻灯片\n\n"
+	structure := &Structure{SchemaVersion: 1, ParserVersion: ParserVersion}
+	out.structure = structure
 	for index, name := range slideNames {
-		content := &boundedText{ctx: a.ctx}
-		if err := a.text(name, content); err != nil && !errors.Is(err, errOutputFull) {
+		number := index + 1
+		content := &boundedText{ctx: a.ctx, completeText: true, recognize: out.recognize}
+		if err := a.text(name, content); err != nil {
 			return err
 		}
-		if strings.TrimSpace(content.b.String()) != "" {
-			if err := out.text(fmt.Sprintf("## 第 %d 张幻灯片\n\n", index+1)); err != nil {
-				return err
-			}
-			if err := out.text(content.String() + "\n"); err != nil {
-				return err
-			}
-		}
-		rels, err := a.relationships(name)
+		rels, err := a.relationships(name, "notesSlide", "chart", "diagramData", "image")
 		if err != nil {
 			return err
 		}
-		// Sort to keep corrupted files with multiple notes relationships deterministic.
-		var notes []string
+		var notes, graphics []string
 		for _, r := range rels {
-			if strings.HasSuffix(r.kind, "/notesSlide") {
+			switch {
+			case strings.HasSuffix(r.kind, "/notesSlide"):
 				if !strings.HasPrefix(r.target, "ppt/notesSlides/") {
 					return failure("invalid_document", errors.New("invalid notes part"))
 				}
 				notes = append(notes, r.target)
+			case strings.HasSuffix(r.kind, "/chart") && strings.HasPrefix(r.target, "ppt/charts/"),
+				strings.HasSuffix(r.kind, "/diagramData") && strings.HasPrefix(r.target, "ppt/diagrams/"):
+				graphics = append(graphics, r.target)
+			}
+		}
+		sort.Strings(graphics)
+		for _, graphic := range graphics {
+			if err := a.text(graphic, content); err != nil {
+				return err
+			}
+		}
+		if out.recognize != nil {
+			if err := a.appendRelatedImages(rels, content); err != nil {
+				return err
 			}
 		}
 		sort.Strings(notes)
 		for _, note := range notes {
-			content := &boundedText{ctx: a.ctx}
-			if err := a.text(note, content); err != nil && !errors.Is(err, errOutputFull) {
+			memo := &boundedText{ctx: a.ctx, completeText: true, recognize: out.recognize}
+			if err := a.text(note, memo); err != nil {
 				return err
 			}
-			if strings.TrimSpace(content.b.String()) != "" {
-				if err := out.text("\n备注：\n\n" + content.String() + "\n"); err != nil {
+			if out.recognize != nil {
+				if err := a.appendOfficeImages(note, memo); err != nil {
+					return err
+				}
+			}
+			if memo.structure != nil {
+				structure.Coverage.Reasons = append(structure.Coverage.Reasons, memo.structure.Coverage.Reasons...)
+			}
+			if strings.TrimSpace(memo.String()) != "" {
+				if err := content.text("\n备注：\n\n" + memo.String()); err != nil {
 					return err
 				}
 			}
 		}
+
+		if content.structure != nil {
+			structure.Coverage.Reasons = append(structure.Coverage.Reasons, content.structure.Coverage.Reasons...)
+		}
+		unit := Unit{ID: fmt.Sprintf("slide_%d", number), Kind: "slide", Number: number}
+		if strings.TrimSpace(content.String()) == "" {
+			structure.Coverage.UnreadUnits = append(structure.Coverage.UnreadUnits, number)
+			structure.Coverage.Reasons = append(structure.Coverage.Reasons, fmt.Sprintf("slide-%d-no-text", number))
+			structure.Units = append(structure.Units, unit)
+			continue
+		}
+		start := out.b.Len()
+		body := fmt.Sprintf(heading, number) + strings.TrimSpace(content.String()) + "\n\n"
+		if err := out.text(body); err != nil {
+			return err
+		}
+		indexed := StructureFromMarkdown(body, "local")
+		for _, block := range indexed.Units[0].Blocks {
+			block.ID = unit.ID + "_" + block.ID
+			block.Range.Start += start
+			block.Range.End += start
+			for row := range block.TableRows {
+				block.TableRows[row].Start += start
+				block.TableRows[row].End += start
+			}
+			unit.Blocks = append(unit.Blocks, block)
+		}
+		structure.Coverage.Reasons = append(structure.Coverage.Reasons, indexed.Coverage.Reasons...)
+		structure.Coverage.ExtractedUnits = append(structure.Coverage.ExtractedUnits, number)
+		structure.Units = append(structure.Units, unit)
 	}
 	return nil
 }

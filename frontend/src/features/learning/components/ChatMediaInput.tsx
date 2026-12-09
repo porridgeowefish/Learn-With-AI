@@ -13,6 +13,10 @@ export interface ChatAttachment {
   name: string;
   status: 'ready' | 'empty';
   text: string;
+  documentId?: string;
+  units?: number;
+  unread?: number[];
+  partial?: boolean;
 }
 export const chatAttachmentURL = (slug: string, id: string) => `/api/projects/${encodeURIComponent(slug)}/conversation/attachments/${encodeURIComponent(id)}/file`;
 
@@ -39,7 +43,7 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
 
   const addFiles = async (files: File[], selectedLanguage = language) => {
     if (uploadController.current || voice.hasRecording || voice.pending) return;
-    if (count.current + files.length > 4) { setError('每条消息最多4个附件'); return; }
+    if (!transport && count.current + files.length > 4) { setError('每条消息最多4个附件'); return; }
     const token = generation.current;
     const controller = new AbortController(); uploadController.current = controller;
     let nextFile = 0;
@@ -47,7 +51,7 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
     setPending(true); setError('');
     try {
       for (const original of files) {
-        const isDocument = /\.(pdf|md|markdown|txt|pptx|docx|xlsx|csv|tsv)$/i.test(original.name);
+        const isDocument = /\.(pdf|md|markdown|txt|pptx|ppt|docx|xlsx|csv|tsv)$/i.test(original.name);
         if (isDocument && original.size > MAX_SOURCE_FILE_BYTES) throw new Error("文档不得超过100MiB");
         if (isDocument && !transport) {
           const body = new FormData(); body.set('operationId', crypto.randomUUID()); body.set('displayName', original.name); body.set('file', original);
@@ -89,7 +93,14 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
     canRetry: Boolean(failedUpload.current),
     retryUpload: () => { const failed = failedUpload.current; if (failed) void addFiles(failed.files, failed.language); },
     clear: () => { count.current = 0; setAttachments([]); },
-    restore: (items: ChatAttachment[]) => { setAttachments(current => { const next = [...items, ...current].filter((a, index, all) => all.findIndex(b => b.attachmentId === a.attachmentId) === index).slice(0, 4); count.current = next.length; return next; }); },
+    restore: (items: ChatAttachment[]) => {
+      setAttachments(current => {
+        const unique = [...new Map([...items, ...current].map(item => [item.attachmentId, item])).values()];
+        const next = transport ? unique : unique.slice(0, 4);
+        count.current = next.length;
+        return next;
+      });
+    },
     remove: (id: string) => { count.current = Math.max(0, count.current - 1); setAttachments(current => current.filter(a => a.attachmentId !== id)); },
     onDrop: (event: DragEvent) => { if (event.dataTransfer.files.length) { event.preventDefault(); void addFiles(Array.from(event.dataTransfer.files)); } },
     onPaste: (event: ClipboardEvent) => { const files = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/')); if (files.length) { event.preventDefault(); void addFiles(files); } },
@@ -97,7 +108,7 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
 }
 
 type ChatMediaControls = Pick<ReturnType<typeof useChatMedia>, 'pending' | 'error' | 'remove'> & {
-  attachments: Array<Pick<ChatAttachment, 'attachmentId' | 'kind' | 'name'>>;
+  attachments: Array<Pick<ChatAttachment, 'attachmentId' | 'kind' | 'name' | 'partial' | 'unread'>>;
   addFiles: (files: File[]) => void;
   canRetry?: boolean;
   retryUpload?: () => void;
@@ -111,10 +122,10 @@ export function ChatMediaInput({ media, children, leadingActions, accept, label 
   const input = useRef<HTMLInputElement>(null);
   return <div className={s.root}>
     {media.attachments.length > 0 && <div className={s.attachments}>{media.attachments.map(a => <div className={s.chip} key={a.attachmentId}>
-      <span title={a.kind === 'source' ? sourceTitle : a.name}>{a.name}</span><button type="button" aria-label={`移除 ${a.name}`} onClick={() => media.remove(a.attachmentId)}>×</button>
+      <span title={a.partial ? (a.unread?.length ? '未识别的页：' + a.unread.join('、') : '资料含未识别内容') : a.kind === 'source' ? sourceTitle : a.name}>{a.name}{a.partial && '（部分识别）'}</span><button type="button" aria-label={`移除 ${a.name}`} onClick={() => media.remove(a.attachmentId)}>×</button>
     </div>)}</div>}
     <div className={s.controls}>
-      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.docx,.xlsx,.csv,.tsv"} aria-label="上传附件" onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
+      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.ppt,.docx,.xlsx,.csv,.tsv"} aria-label="上传附件" onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
       <button type="button" className={s.upload} aria-label={label} title={label} disabled={media.pending || media.hasRecording} onClick={() => input.current?.click()}><UploadIcon size={21} /></button>
       {leadingActions}
       {media.pending && <span role="status" className={s.status}>{media.voicePending ? '正在转写…' : '正在处理附件…'}</span>}

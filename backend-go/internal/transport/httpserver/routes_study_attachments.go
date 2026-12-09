@@ -9,21 +9,24 @@ import (
 	"time"
 
 	"github.com/xmz14/lll/backend-go/internal/httpx"
-	"github.com/xmz14/lll/backend-go/internal/modules/ai"
+	"github.com/xmz14/lll/backend-go/internal/idgen"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
+	"github.com/xmz14/lll/backend-go/internal/platform/workspacegate"
 )
 
-const (
-	maxStudyAttachmentBytes  = 100 << 20
-	maxStudyAttachmentTokens = 3600
-	maxStudyAttachments      = 32
-)
+const maxStudyAttachmentBytes = 100 << 20
 
 type studyAttachment struct {
-	Name string `json:"name"`
-	Kind string `json:"kind,omitempty"`
-	Text string `json:"text"`
+	Name       string `json:"name"`
+	Kind       string `json:"kind,omitempty"`
+	Text       string `json:"text"`
+	DocumentID string `json:"documentId,omitempty"`
+	Status     string `json:"status,omitempty"`
+	Units      int    `json:"units,omitempty"`
+	Unread     []int  `json:"unread,omitempty"`
+	Partial    bool   `json:"partial,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 func (s *Server) handleStudyAttachment(w http.ResponseWriter, r *http.Request) {
@@ -31,8 +34,6 @@ func (s *Server) handleStudyAttachment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusForbidden, "请从应用页面上传聊天附件")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 100*time.Second)
-	defer cancel()
 	r.Body = http.MaxBytesReader(w, r.Body, maxStudyAttachmentBytes+(64<<10))
 	form, err := r.MultipartReader()
 	if err != nil {
@@ -47,6 +48,8 @@ func (s *Server) handleStudyAttachment(w http.ResponseWriter, r *http.Request) {
 	defer part.Close()
 	name := filepath.Base(part.FileName())
 	if !sources.SupportsChatDocument(name) {
+		ctx, cancel := context.WithTimeout(r.Context(), 100*time.Second)
+		defer cancel()
 		lock := s.chatMediaLock("")
 		lock.Lock()
 		defer lock.Unlock()
@@ -64,7 +67,7 @@ func (s *Server) handleStudyAttachment(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusUnprocessableEntity, "附件未识别到文字，请使用清晰的图片或录音。")
 			return
 		}
-		httpx.WriteJSON(w, http.StatusOK, studyAttachment{Name: media.Name, Kind: media.Kind, Text: ai.TruncateTokens(media.Text, maxStudyAttachmentTokens)})
+		httpx.WriteJSON(w, http.StatusOK, studyAttachment{Name: media.Name, Kind: media.Kind, Text: media.Text})
 		return
 	}
 	file, err := os.CreateTemp("", "lwa-study-attachment-*")
@@ -72,21 +75,50 @@ func (s *Server) handleStudyAttachment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "暂时无法接收附件。")
 		return
 	}
-	defer os.Remove(file.Name())
 	size, copyErr := io.Copy(file, io.LimitReader(part, maxStudyAttachmentBytes+1))
 	closeErr := file.Close()
 	if size > maxStudyAttachmentBytes {
+		_ = os.Remove(file.Name())
 		httpx.Error(w, http.StatusRequestEntityTooLarge, "单份附件不能超过 100 MiB。")
 		return
 	}
 	if copyErr != nil || closeErr != nil {
+		_ = os.Remove(file.Name())
 		httpx.Error(w, http.StatusBadRequest, "这份附件没有上传完整，请重试。")
 		return
 	}
-	content, err := sources.ExtractChatDocument(ctx, file.Name(), name)
+	id := idgen.New("studyfile")
+	storePath, err := studyDocumentPath(id)
 	if err != nil {
-		httpx.Error(w, http.StatusUnprocessableEntity, "未能读取附件正文。请检查文档是否损坏、加密，或本机是否支持扫描页 OCR。")
+		_ = os.Remove(file.Name())
+		httpx.Error(w, http.StatusInternalServerError, "无法保存资料正文。")
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, studyAttachment{Name: name, Kind: "source", Text: ai.TruncateTokens(content, maxStudyAttachmentTokens)})
+	attachment := studyAttachment{Name: name, Kind: "source", DocumentID: id, Status: "processing"}
+	if r.Header.Get("Prefer") == "respond-async" {
+		s.studyDocumentJobs.Store(storePath, attachment)
+		release := workspacegate.Continue()
+		go func() {
+			defer release()
+			defer os.Remove(file.Name())
+			finished := parseStudyAttachment(context.Background(), attachment, file.Name(), storePath)
+			if finished.Status == "failed" {
+				// Keep the short failure result available to the polling client.
+				if err := storeStudyDocument(storePath, storedStudyDocument{Attachment: finished}); err != nil {
+					s.studyDocumentJobs.Store(storePath, finished)
+					return
+				}
+			}
+			s.studyDocumentJobs.Delete(storePath)
+		}()
+		httpx.WriteJSON(w, http.StatusAccepted, attachment)
+		return
+	}
+	defer os.Remove(file.Name())
+	result := parseStudyAttachment(r.Context(), attachment, file.Name(), storePath)
+	if result.Status == "failed" {
+		httpx.Error(w, http.StatusUnprocessableEntity, result.Error)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, result)
 }

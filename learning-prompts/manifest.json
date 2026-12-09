@@ -73,7 +73,7 @@
     },
     {
       "variables": [],
-      "sha256": "6ef2938a62c9a0bb219eb32b4b00a05b134391bcc2a68ef96cafe6afa1e55265",
+      "sha256": "8fd1824143b83bfd855d0b0ed34f75f1d5176d6c7999a1bd7f37ac4783d53472",
       "path": "learning-prompts/modes/general.md"
     },
     {
@@ -159,12 +159,12 @@
         "tool",
         "tools"
       ],
-      "sha256": "c781ca0af1519da668da50ca431140fac69e0bc42cb2bcd9271c08d3b8ef4000",
+      "sha256": "997073e9ef9ea47716fde434a411ac23ad2a79fd71792d7915a9a1397ab3034e",
       "path": "learning-prompts/teaching/runtime.json"
     },
     {
       "variables": [],
-      "sha256": "737bb7bdabb00f6c34aeabeee19a76336d4aa464c610c41b5902573a40077751",
+      "sha256": "4f87b7e1091058e97fbd0659bd24443361069b9257263bdfa53da0278c2e68b6",
       "path": "learning-prompts/teaching/teacher.md"
     },
     {

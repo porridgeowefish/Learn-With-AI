@@ -420,6 +420,6 @@ func studyUnitOutline(unit studyUnit) string {
 	if len(unit.Steps) == 0 {
 		return unit.Goal
 	}
-	return "按以下步骤逐项讲解。开场先讲清第一步，用具体例子说明。进度只计算已实际讲解的步骤。教学步骤：" +
+	return "开场先概述本单元的主题、范围和各步骤的关系，说明它在课程中的位置，再按以下步骤逐项讲解。例子用于说明相关概念。进度只计算已实际讲解的步骤。教学步骤：" +
 		strings.Join(unit.Steps, "；") + "。检验与复习任务：" + unit.ReviewTask
 }

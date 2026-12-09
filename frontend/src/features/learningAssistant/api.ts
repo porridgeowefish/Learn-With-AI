@@ -19,7 +19,7 @@ export interface CourseProposal {
 }
 
 export interface StudyLink { title: string; url: string; quote?: string }
-export interface StudyAttachment { name: string; text: string }
+export interface StudyAttachment { name: string; text: string; documentId?: string }
 export interface CreatedCourse { slug: string; title: string; planned: number }
 export interface StudyEvent {
   id: string;
@@ -67,13 +67,21 @@ export function assistantTurn(
   attachments: StudyAttachment[], folderId: string | undefined, reviewId: string | undefined, providerId: string, signal: AbortSignal,
 ) {
   return http.post<AssistantReply>('/api/learning-assistant', {
-    messages: messages.slice(-28).map(({ role, content }) => ({ role, content })),
-    attachments: attachments.map(({ name, text }) => ({ name, text })), folderId, reviewId, timeZone, providerId,
+    messages: messages.map(({ role, content }) => ({ role, content })),
+    attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })), folderId, reviewId, timeZone, providerId,
   }, { signal });
 }
 
-export const readAssistantSettlements = (requestIds: string[]) =>
-  http.post<Record<string, number>>('/api/learning-assistant/settlements', { requestIds });
+export async function readAssistantSettlements(requestIds: string[]) {
+  const settlements: Record<string, number> = {};
+  for (let start = 0; start < requestIds.length; start += 128) {
+    const batch = await http.post<Record<string, number>>('/api/learning-assistant/settlements', {
+      requestIds: requestIds.slice(start, start + 128),
+    });
+    Object.assign(settlements, batch);
+  }
+  return settlements;
+}
 
 export const confirmCourse = (course: CourseProposal, operationId: string, folderId: string | undefined, signal: AbortSignal) =>
   http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, folderId, timeZone }, { signal });
@@ -85,8 +93,19 @@ export const openStudyUnit = (slug: string, topicId: string) => http.post<{ slug
 export async function uploadStudyAttachment(file: File, signal: AbortSignal): Promise<ChatAttachment> {
   const form = new FormData();
   form.set('file', file);
-  const response = await fetch('/api/learning-assistant/attachments', { method: 'POST', body: form, signal });
-  const result = await response.json();
+  const response = await fetch('/api/learning-assistant/attachments', {
+    method: 'POST', body: form, headers: { Prefer: 'respond-async' }, signal,
+  });
+  let result = await response.json();
   if (!response.ok) throw new Error(result.error ?? '附件未能上传。');
-  return { ...result, attachmentId: crypto.randomUUID(), status: 'ready' };
+  if (result.status === 'processing' && !result.documentId) throw new Error('未收到资料解析编号。');
+  while (result.status === 'processing') {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    signal.throwIfAborted();
+    const status = await fetch('/api/learning-assistant/attachments/' + encodeURIComponent(result.documentId), { signal });
+    result = await status.json();
+    if (!status.ok) throw new Error(result.error ?? '资料解析进度暂时不可用。');
+  }
+  if (result.status === 'failed') throw new Error(result.error ?? '资料未能解析。');
+  return { ...result, attachmentId: result.documentId ?? crypto.randomUUID(), status: 'ready' };
 }

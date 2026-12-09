@@ -12,6 +12,7 @@ api /api/folders/{}
 api /api/health
 api /api/learning-assistant
 api /api/learning-assistant/attachments
+api /api/learning-assistant/attachments/
 api /api/learning-assistant/courses
 api /api/learning-assistant/settlements
 api /api/learning-assistant/transcribe
