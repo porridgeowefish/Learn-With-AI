@@ -1,4 +1,4 @@
-name: Installable release recovery
+name: Publish recovered v0.10.26 packages
 
 on:
   workflow_dispatch:
@@ -14,49 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  macos:
-    if: inputs.version == '0.10.26'
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: refs/tags/v0.10.26
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Build both macOS architectures from the release tag
-        env:
-          LWA_CLOUD_PROMPT_PUBLIC_KEY: ${{ vars.LWA_CLOUD_PROMPT_PUBLIC_KEY || vars.LLL_CLOUD_PROMPT_PUBLIC_KEY }}
-        run: |
-          test "$(git rev-parse HEAD)" = '65482e34f125591d087339ac7003ed9c0b19c374'
-          npm --prefix frontend ci
-          node tools/release/ci-run.js -- node tools/release/build-release.js --version 0.10.26 --targets darwin/amd64,darwin/arm64 --installers
-      - name: Validate both packages and run the native Intel installation smoke
-        run: |
-          for architecture in amd64 arm64; do
-            package="dist/releases/0.10.26/learn-with-ai-0.10.26-darwin-$architecture.pkg"
-            test -s "$package"
-            pkgutil --payload-files "$package" | grep -F 'Contents/MacOS/learn-with-ai' > /dev/null
-          done
-          sudo installer -pkg dist/releases/0.10.26/learn-with-ai-0.10.26-darwin-amd64.pkg -target /
-          node tools/release/ci-run.js -- node tools/release/smoke.js /Applications/learn-with-ai.app/Contents/MacOS/learn-with-ai
-          node tools/release/ci-run.js -- node tools/release/source-import-smoke.js /Applications/learn-with-ai.app/Contents/MacOS/learn-with-ai
-          printf '%s' '{"mode":"probe"}' | /Applications/learn-with-ai.app/Contents/MacOS/libexec/lll-speech
-          sudo rm -rf /Applications/learn-with-ai.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: learn-with-ai-darwin
-          path: |
-            dist/releases/0.10.26/*.tar.gz
-            dist/releases/0.10.26/*.pkg
-          if-no-files-found: error
-
   publish:
-    if: inputs.publish
-    needs: macos
+    if: inputs.publish && inputs.version == '0.10.26'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -69,24 +28,28 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: learn-with-ai-darwin
-          path: release
+          path: packages/darwin
+          github-token: ${{ github.token }}
+          run-id: 48360104923
       - uses: actions/download-artifact@v4
         with:
           name: learn-with-ai-windows
-          path: release
+          path: packages/windows
           github-token: ${{ github.token }}
           run-id: 48355316030
       - uses: actions/download-artifact@v4
         with:
           name: learn-with-ai-linux
-          path: release
+          path: packages/linux
           github-token: ${{ github.token }}
           run-id: 48355316030
-      - name: Publish the existing tag with all validated packages
+      - name: Collect and publish the 16 packages from the existing release tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           test "$(git rev-parse HEAD)" = '65482e34f125591d087339ac7003ed9c0b19c374'
+          mkdir release
+          find packages -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.msi' -o -name '*.deb' -o -name '*.pkg' \) -exec cp {} release/ \;
           test "$(find release -maxdepth 1 -type f | wc -l | tr -d ' ')" -eq 16
           gh release create v0.10.26 release/* --verify-tag --title 'Learn-With-AI 0.10.26' --notes-file .github/release-notes/v0.10.26.md --latest
