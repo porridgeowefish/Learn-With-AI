@@ -25,10 +25,11 @@ import (
 )
 
 type studyUnit struct {
-	Title      string `json:"title"`
-	Goal       string `json:"goal"`
-	ReviewTask string `json:"reviewTask"`
-	Date       string `json:"date"`
+	Title      string   `json:"title"`
+	Goal       string   `json:"goal"`
+	Steps      []string `json:"steps,omitempty"`
+	ReviewTask string   `json:"reviewTask"`
+	Date       string   `json:"date"`
 }
 
 type studyCourse struct {
@@ -84,6 +85,18 @@ func (c *studyCourse) prepare(today time.Time) error {
 			len(u.ReviewTask) == 0 || len(u.ReviewTask) > 600 {
 			return errors.New("学习方案需要不同的单元标题、具体目标和复习内容。")
 		}
+		if len(u.Steps) > 0 && (len(u.Steps) < 2 || len(u.Steps) > 5) {
+			return errors.New("每个学习单元需要 2 至 5 个教学步骤。")
+		}
+		steps := make(map[string]bool, len(u.Steps))
+		for index, step := range u.Steps {
+			step = strings.TrimSpace(step)
+			if step == "" || len(step) > 450 || steps[step] {
+				return errors.New("教学步骤需要具体且互不重复。")
+			}
+			u.Steps[index] = step
+			steps[step] = true
+		}
 		titles[u.Title] = true
 		for !slices.Contains(c.Weekdays, int(cursor.Weekday())) {
 			cursor = cursor.AddDate(0, 0, 1)
@@ -104,6 +117,7 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 	var in struct {
 		OperationID string      `json:"operationId"`
 		TimeZone    string      `json:"timeZone"`
+		FolderID    string      `json:"folderId"`
 		Course      studyCourse `json:"course"`
 	}
 	if err := httpx.ReadJSON(r, &in); err != nil || !studyOperationID.MatchString(in.OperationID) {
@@ -116,6 +130,13 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 		return
 	}
 	payload, _ := json.Marshal(in.Course)
+	if in.FolderID != "" {
+		// Bind the confirmation to the selected directory even if its title changes.
+		payload, _ = json.Marshal(struct {
+			Course studyCourse
+			Folder string
+		}{in.Course, in.FolderID})
+	}
 	digest := sha256.Sum256(payload)
 	slug := "study-" + in.OperationID
 	result := map[string]any{"slug": slug, "title": in.Course.Title, "planned": len(in.Course.Units)}
@@ -137,12 +158,23 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 			httpx.Error(w, http.StatusConflict, "这份确认记录已用于另一份学习方案。")
 			return
 		}
+		if !reserveStudyFolder(w, in.FolderID, slug) {
+			return
+		}
 		s.cache.Invalidate(slug)
 		httpx.WriteJSON(w, http.StatusOK, result)
 		return
 	}
+	if !reserveStudyFolder(w, in.FolderID, slug) {
+		return
+	}
 	if err := publishStudyCourse(slug, in.Course, fmt.Sprintf("%x", digest[:]), now); err != nil {
 		log.Printf("publish study course %s: %v", slug, err)
+		if store, openErr := projects.NewFolderStore(); openErr == nil && in.FolderID != "" {
+			if _, syncErr := s.syncDisciplineMapFolders(store); syncErr != nil {
+				log.Printf("clear stale study folder reservation: %v", syncErr)
+			}
+		}
 		httpx.Error(w, http.StatusInternalServerError, "学习主题和日历未能保存，请重试。")
 		return
 	}
@@ -157,8 +189,8 @@ func publishStudyCourse(slug string, course studyCourse, digest string, now time
 	for i, unit := range course.Units {
 		topic := projects.Topic{
 			ID: fmt.Sprintf("unit-%d", i+1), Title: unit.Title, ChapterTitle: "学习单元",
-			Goal: unit.Goal, TeachingOutline: unit.Goal,
-			InScope: []string{unit.Goal}, OwnedConcepts: []string{unit.Title},
+			Goal: unit.Goal, TeachingOutline: studyUnitOutline(unit),
+			InScope: studyUnitScope(unit), OwnedConcepts: []string{unit.Title},
 		}
 		fmt.Fprintf(&overview, "\n#### %s\n\n%s\n", unit.Title, strings.Join(strings.Fields(unit.Goal), " "))
 		catalog.Topics = append(catalog.Topics, topic)
@@ -190,7 +222,7 @@ func publishStudyCourse(slug string, course studyCourse, digest string, now time
 		plan.Items = append(plan.Items, projects.LearningTask{
 			ID: topic.ID, TopicID: topic.ID, TopicTitle: topic.Title, Status: "planned",
 			AddedAt: catalog.UpdatedAt, ScheduledDate: course.Units[index].Date,
-			Goal: topic.Goal, ReviewTask: course.Units[index].ReviewTask,
+			Goal: topic.Goal, Steps: course.Units[index].Steps, ReviewTask: course.Units[index].ReviewTask,
 		})
 	}
 	raw, err := json.MarshalIndent(plan, "", "  ")
@@ -375,4 +407,19 @@ func (s *Server) handleOpenStudyUnit(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cache.Invalidate(slug)
 	httpx.WriteJSON(w, http.StatusCreated, map[string]string{"slug": slug})
+}
+
+func studyUnitScope(unit studyUnit) []string {
+	if len(unit.Steps) == 0 {
+		return []string{unit.Goal}
+	}
+	return unit.Steps
+}
+
+func studyUnitOutline(unit studyUnit) string {
+	if len(unit.Steps) == 0 {
+		return unit.Goal
+	}
+	return "按以下步骤逐项讲解。开场先讲清第一步，用具体例子说明。进度只计算已实际讲解的步骤。教学步骤：" +
+		strings.Join(unit.Steps, "；") + "。检验与复习任务：" + unit.ReviewTask
 }

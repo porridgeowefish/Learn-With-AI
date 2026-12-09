@@ -5,6 +5,7 @@ import { ModelsPage } from './ModelsPage';
 import { AccountSettings } from './AccountSettings';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { LearningSettings } from './LearningSettings';
+import { VoiceSettings } from './VoiceSettings';
 import { Icon } from '@/shared/primitive/Icon';
 import type { ThemePreference } from '@/shared/lib/theme';
 import { useOnboardingStore } from '@/shared/store/slices/onboarding';
@@ -15,7 +16,7 @@ import tutorial from './tutorial.md?raw';
 import s from './SettingsPage.module.css';
 import { FONT_SIZES, useFontSize, type FontSize } from '@/shared/lib/fontSize';
 
-const categories = [ ['tutorial', '使用教程'], ['appearance', '外观'], ['models', '模型连接'], ['learning', '回复、搜索与记忆'], ['storage', '存储与数据'], ['usage', 'Token 用量'], ['about', '更新与关于'] ] as const;
+const categories = [ ['tutorial', '使用教程'], ['appearance', '外观'], ['models', '模型连接'], ['learning', '回复、搜索与记忆'], ['speech', '语音转写'], ['storage', '存储与数据'], ['usage', 'Token 用量'], ['about', '更新与关于'] ] as const;
 
 const visibleCategories = ([['account', '个人信息'], ...categories.filter(([id]) => id !== 'usage')] as const);
 export function SettingsPage() {
@@ -36,6 +37,7 @@ export function SettingsPage() {
       {section === 'appearance' && <AppearanceSection />}
       {section === 'models' && <ModelsPage />}
       {section === 'learning' && <LearningSettings />}
+      {section === 'speech' && <VoiceSettings />}
       {section === 'storage' && <WorkspaceSettings />}
       {section === 'usage' && <section className={s.appearance}><h2>Token 用量</h2><p>查看各模型与项目的历史使用情况。</p><Link to="/usage">打开用量统计</Link></section>}
       {section === 'about' && <><UpdatePanel /><OpenSourceSection /></>}

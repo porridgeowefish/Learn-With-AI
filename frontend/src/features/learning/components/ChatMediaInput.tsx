@@ -16,9 +16,14 @@ export interface ChatAttachment {
 }
 export const chatAttachmentURL = (slug: string, id: string) => `/api/projects/${encodeURIComponent(slug)}/conversation/attachments/${encodeURIComponent(id)}/file`;
 
-export function useChatMedia(slug: string) {
+type ChatMediaTransport = {
+  upload: (file: File, signal: AbortSignal) => Promise<ChatAttachment>;
+  transcribeURL: string;
+};
+
+export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
   const queryClient = useQueryClient();
-  const voice = useVoiceInput(slug);
+  const voice = useVoiceInput(slug, transport?.transcribeURL);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const language = 'auto';
   const [pending, setPending] = useState(false);
@@ -42,9 +47,9 @@ export function useChatMedia(slug: string) {
     setPending(true); setError('');
     try {
       for (const original of files) {
-        const isDocument = /\.(pdf|md|markdown|txt|pptx|docx|xlsx|csv)$/i.test(original.name);
-        if (isDocument) {
-          if (original.size > MAX_SOURCE_FILE_BYTES) throw new Error('文档不得超过100MiB');
+        const isDocument = /\.(pdf|md|markdown|txt|pptx|docx|xlsx|csv|tsv)$/i.test(original.name);
+        if (isDocument && original.size > MAX_SOURCE_FILE_BYTES) throw new Error("文档不得超过100MiB");
+        if (isDocument && !transport) {
           const body = new FormData(); body.set('operationId', crypto.randomUUID()); body.set('displayName', original.name); body.set('file', original);
           const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/sources`, { method: 'POST', body, signal: controller.signal });
           const data = await response.json();
@@ -55,10 +60,16 @@ export function useChatMedia(slug: string) {
           void queryClient.invalidateQueries({ queryKey: learningWorkspaceKeys.sources(slug) });
           continue;
         }
-        if (original.size > 20 * 1024 * 1024) throw new Error('附件不得超过20MiB');
+        if (!isDocument && original.size > 20 * 1024 * 1024) throw new Error('附件不得超过20MiB');
         const isAudio = original.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|webm|flac)$/i.test(original.name);
         const file = isAudio ? await audioFileToWave(original) : original;
         if (token !== generation.current || controller.signal.aborted) return;
+        if (transport) {
+          const attachment = await transport.upload(file, controller.signal);
+          if (token !== generation.current) return;
+          count.current++; nextFile++; setAttachments(current => [...current, attachment]);
+          continue;
+        }
         const body = new FormData(); body.append('file', file); body.append('language', isAudio ? selectedLanguage : 'zh-CN');
         const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/conversation/attachments`, { method: 'POST', body, signal: controller.signal });
         const data = await response.json();
@@ -103,7 +114,7 @@ export function ChatMediaInput({ media, children, leadingActions, accept, label 
       <span title={a.kind === 'source' ? sourceTitle : a.name}>{a.name}</span><button type="button" aria-label={`移除 ${a.name}`} onClick={() => media.remove(a.attachmentId)}>×</button>
     </div>)}</div>}
     <div className={s.controls}>
-      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.docx,.xlsx,.csv"} aria-label="上传附件" onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
+      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.docx,.xlsx,.csv,.tsv"} aria-label="上传附件" onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
       <button type="button" className={s.upload} aria-label={label} title={label} disabled={media.pending || media.hasRecording} onClick={() => input.current?.click()}><UploadIcon size={21} /></button>
       {leadingActions}
       {media.pending && <span role="status" className={s.status}>{media.voicePending ? '正在转写…' : '正在处理附件…'}</span>}

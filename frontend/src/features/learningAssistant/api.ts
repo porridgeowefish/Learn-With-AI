@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useHealth } from '@/app/api/health';
 import { http } from '@/shared/client';
+import type { ChatAttachment } from '@/features/learning';
 
 export interface StudyUnit {
   title: string;
   goal: string;
   reviewTask: string;
+  steps?: string[];
   date: string;
 }
 
@@ -62,29 +64,29 @@ export function useStudyCalendar() {
 
 export function assistantTurn(
   messages: { role: 'user' | 'assistant'; content: string }[],
-  attachments: StudyAttachment[], reviewId: string | undefined, providerId: string, signal: AbortSignal,
+  attachments: StudyAttachment[], folderId: string | undefined, reviewId: string | undefined, providerId: string, signal: AbortSignal,
 ) {
   return http.post<AssistantReply>('/api/learning-assistant', {
     messages: messages.slice(-28).map(({ role, content }) => ({ role, content })),
-    attachments, reviewId, timeZone, providerId,
+    attachments: attachments.map(({ name, text }) => ({ name, text })), folderId, reviewId, timeZone, providerId,
   }, { signal });
 }
 
 export const readAssistantSettlements = (requestIds: string[]) =>
   http.post<Record<string, number>>('/api/learning-assistant/settlements', { requestIds });
 
-export const confirmCourse = (course: CourseProposal, operationId: string, signal: AbortSignal) =>
-  http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, timeZone }, { signal });
+export const confirmCourse = (course: CourseProposal, operationId: string, folderId: string | undefined, signal: AbortSignal) =>
+  http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, folderId, timeZone }, { signal });
 
 export const openStudyUnit = (slug: string, topicId: string) => http.post<{ slug: string }>(
   `/api/projects/${encodeURIComponent(slug)}/units/${encodeURIComponent(topicId)}/open`,
 );
 
-export async function uploadStudyAttachment(file: File): Promise<StudyAttachment> {
+export async function uploadStudyAttachment(file: File, signal: AbortSignal): Promise<ChatAttachment> {
   const form = new FormData();
   form.set('file', file);
-  const response = await fetch('/api/learning-assistant/attachments', { method: 'POST', body: form });
+  const response = await fetch('/api/learning-assistant/attachments', { method: 'POST', body: form, signal });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? '附件未能上传。');
-  return result as StudyAttachment;
+  return { ...result, attachmentId: crypto.randomUUID(), status: 'ready' };
 }

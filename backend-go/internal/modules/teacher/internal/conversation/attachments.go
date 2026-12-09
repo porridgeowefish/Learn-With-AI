@@ -38,64 +38,11 @@ type MediaExtractor func(context.Context, string, string, []byte) (string, error
 var attachmentIDPattern = regexp.MustCompile(`^chat_[a-zA-Z0-9_-]{8,80}$`)
 
 func (s *Store) AddAttachment(ctx context.Context, name, language string, data []byte, extract MediaExtractor) (Attachment, error) {
-	if !speech.ValidLanguage(language) {
-		return Attachment{}, errors.New("目前只支持中文和英文")
-	}
-	if len(data) == 0 || len(data) > MaxAttachmentBytes {
-		return Attachment{}, errors.New("附件大小必须在20MiB以内")
-	}
-	name = strings.Map(func(r rune) rune {
-		if r < ' ' || r == 127 {
-			return -1
-		}
-		return r
-	}, filepath.Base(strings.ReplaceAll(name, "\\", "/")))
-	if len(name) > 240 || name == "" || !utf8.ValidString(name) {
-		return Attachment{}, errors.New("附件名称无效或过长")
-	}
-	a := Attachment{AttachmentID: idgen.New("chat"), Name: name, CreatedAt: time.Now().UTC()}
-	if len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WAVE" {
-		if err := speech.ValidateWave(data); err != nil {
-			return Attachment{}, err
-		}
-		a.Kind, a.MediaType = "audio", "audio/wav"
-	} else {
-		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-		if err != nil {
-			return Attachment{}, errors.New("请使用PNG、JPEG、GIF图片或PCM WAV音频")
-		}
-		if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 16_000_000 {
-			return Attachment{}, errors.New("图片超过1600万像素，请缩小后上传")
-		}
-		img, _, err := image.Decode(bytes.NewReader(data))
-		if err != nil {
-			return Attachment{}, errors.New("图片无法解码")
-		}
-		var out bytes.Buffer
-		if err = png.Encode(&out, img); err != nil {
-			return Attachment{}, errors.New("图片转换失败")
-		}
-		data = out.Bytes()
-		if len(data) > 8<<20 {
-			return Attachment{}, errors.New("图片解码后超过8MiB，请缩小后上传")
-		}
-		a.Kind, a.MediaType = "image", "image/png"
-	}
-	text, err := extract(ctx, a.Kind, language, data)
+	a, data, err := ExtractMediaAttachment(ctx, name, language, data, extract)
 	if err != nil {
 		return Attachment{}, err
 	}
-	if err := ctx.Err(); err != nil {
-		return Attachment{}, errors.New("附件解析已取消")
-	}
-	text = strings.TrimSpace(text)
-	if len(text) > 32<<10 || !utf8.ValidString(text) {
-		return Attachment{}, errors.New("提取文字超过限制，请分批发送")
-	}
-	a.Text, a.Status = text, "ready"
-	if text == "" {
-		a.Status = "empty"
-	}
+	a.AttachmentID, a.CreatedAt = idgen.New("chat"), time.Now().UTC()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// Recognition finishes before persistence. Never recreate a project deleted while it ran.
@@ -119,6 +66,69 @@ func (s *Store) AddAttachment(ctx context.Context, name, language string, data [
 		return Attachment{}, err
 	}
 	return a, nil
+}
+
+// ExtractMediaAttachment validates and processes the media before any storage.
+func ExtractMediaAttachment(ctx context.Context, name, language string, data []byte, extract MediaExtractor) (Attachment, []byte, error) {
+	if !speech.ValidLanguage(language) {
+		return Attachment{}, nil, errors.New("目前只支持中文和英文")
+	}
+	if len(data) == 0 || len(data) > MaxAttachmentBytes {
+		return Attachment{}, nil, errors.New("附件大小必须在20MiB以内")
+	}
+	name = strings.Map(func(r rune) rune {
+		if r < ' ' || r == 127 {
+			return -1
+		}
+		return r
+	}, filepath.Base(strings.ReplaceAll(name, "\\", "/")))
+	if len(name) > 240 || name == "" || !utf8.ValidString(name) {
+		return Attachment{}, nil, errors.New("附件名称无效或过长")
+	}
+	a := Attachment{Name: name}
+	if len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WAVE" {
+		if err := speech.ValidateWave(data); err != nil {
+			return Attachment{}, nil, err
+		}
+		a.Kind, a.MediaType = "audio", "audio/wav"
+	} else {
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil {
+			return Attachment{}, nil, errors.New("请使用PNG、JPEG、GIF图片或PCM WAV音频")
+		}
+		if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 16_000_000 {
+			return Attachment{}, nil, errors.New("图片超过1600万像素，请缩小后上传")
+		}
+		img, _, err := image.Decode(bytes.NewReader(data))
+		if err != nil {
+			return Attachment{}, nil, errors.New("图片无法解码")
+		}
+		var out bytes.Buffer
+		if err = png.Encode(&out, img); err != nil {
+			return Attachment{}, nil, errors.New("图片转换失败")
+		}
+		data = out.Bytes()
+		if len(data) > 8<<20 {
+			return Attachment{}, nil, errors.New("图片解码后超过8MiB，请缩小后上传")
+		}
+		a.Kind, a.MediaType = "image", "image/png"
+	}
+	text, err := extract(ctx, a.Kind, language, data)
+	if err != nil {
+		return Attachment{}, nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return Attachment{}, nil, errors.New("附件解析已取消")
+	}
+	text = strings.TrimSpace(text)
+	if len(text) > 32<<10 || !utf8.ValidString(text) {
+		return Attachment{}, nil, errors.New("提取文字超过限制，请分批发送")
+	}
+	a.Text, a.Status = text, "ready"
+	if text == "" {
+		a.Status = "empty"
+	}
+	return a, data, nil
 }
 
 func (s *Store) attachmentLocked(id string) (Attachment, error) {

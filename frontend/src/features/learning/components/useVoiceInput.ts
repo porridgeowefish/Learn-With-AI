@@ -12,7 +12,7 @@ class VoiceTranscription {
   private worker: Promise<void> | null = null;
   private failure: Error | null = null;
   readonly controller = new AbortController();
-  constructor(private slug: string, private rate: number, private onFailure: (error: Error) => void) {}
+  constructor(private endpoint: string, private rate: number, private onFailure: (error: Error) => void) {}
 
   append(data: Float32Array) {
     const capacity = Math.floor(this.rate * 30);
@@ -38,7 +38,7 @@ class VoiceTranscription {
     this.worker = (async () => {
       try {
         while (this.queue.length && !this.controller.signal.aborted) {
-          const response = await fetch(`/api/projects/${encodeURIComponent(this.slug)}/conversation/transcribe`, {
+          const response = await fetch(this.endpoint, {
             method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: this.queue[0], signal: this.controller.signal,
           });
           const result = await response.json();
@@ -71,7 +71,7 @@ interface Capture {
   processor: ScriptProcessorNode; mute: GainNode; timer: number;
 }
 
-export function useVoiceInput(slug: string) {
+export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encodeURIComponent(scope) + '/conversation/transcribe') {
   const [recording, setRecording] = useState(false);
   const [pending, setPending] = useState(false);
   const [hasRecording, setHasRecording] = useState(false);
@@ -96,7 +96,7 @@ export function useVoiceInput(slug: string) {
   useEffect(() => {
     setRecording(false); setPending(false); setHasRecording(false); setSeconds(0); setError('');
     return clear;
-  }, [slug, clear]);
+  }, [scope, endpoint, clear]);
   const cancelRecording = () => {
     clear(); setRecording(false); setPending(false); setHasRecording(false); setError(''); setSeconds(0);
   };
@@ -144,7 +144,7 @@ export function useVoiceInput(slug: string) {
       if (token !== generation.current) { stream.getTracks().forEach(track => track.stop()); await context.close(); return; }
       const source = context.createMediaStreamSource(stream), processor = context.createScriptProcessor(4096, 1, 1), mute = context.createGain();
       mute.gain.value = 0;
-      const current = new VoiceTranscription(slug, context.sampleRate, cause => {
+      const current = new VoiceTranscription(endpoint, context.sampleRate, cause => {
         if (token !== generation.current) return;
         releaseCapture(); setRecording(false); current.flush();
         setError(`转写暂未完成，录音已停止：${cause.message}。已识别内容保留，可重试转写。`);

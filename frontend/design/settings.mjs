@@ -151,6 +151,10 @@ export async function settings(ctx) {
     }
     return json(update);
   }
+  if (path === '/api/settings/speech') {
+    if (method === 'PUT') state.localSpeech = await request.json();
+    return json(state.localSpeech ?? { engine: 'system', python: '', model: '' });
+  }
   if (path === '/api/system/speech') return json({languages:['zh-CN','en-US'],available:true,setupHint:'设计预览仅返回示例转写，不识别真实录音。'});
   if (path === '/api/model-connections/models') return json({models:[{id:'demo',contextWindowTokens:32000}],source:'preset',verifiedAt:new Date().toISOString()});
   if (key === 'ask-ai/probe') return json({ok:true});

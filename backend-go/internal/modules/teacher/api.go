@@ -83,34 +83,45 @@ func StageExampleExchange(root, slug, operationID, question, answer string) erro
 
 type ChatAttachment = conversation.Attachment
 type SpeechCapability = speech.Capability
+type VoiceSettings = speech.VoiceSettings
+
+var ReadVoiceSettings = speech.VoiceConfiguration
+var SaveVoiceSettings = speech.SaveVoiceConfiguration
 
 const MaxChatAttachmentBytes = conversation.MaxAttachmentBytes
 
-func LocalSpeechCapability(ctx context.Context) SpeechCapability { return speech.Probe(ctx) }
+func LocalSpeechCapability(ctx context.Context) SpeechCapability { return speech.ProbeVoice(ctx) }
 
 // TranscribeVoice recognizes a bounded chunk without creating a chat attachment.
 // A recording may submit any number of chunks; the client owns their order.
 func TranscribeVoice(ctx context.Context, data []byte) (string, error) {
-	return speech.Recognize(ctx, "auto", data)
+	return speech.RecognizeVoice(ctx, "auto", data)
 }
 func ParseChatAttachment(ctx context.Context, slug, name, language string, data []byte) (ChatAttachment, error) {
 	st, err := conversation.New(slug)
 	if err != nil {
 		return ChatAttachment{}, err
 	}
-	return st.AddAttachment(ctx, name, language, data, func(ctx context.Context, kind, language string, data []byte) (string, error) {
-		if kind == "audio" {
-			return speech.Recognize(ctx, language, data)
+	return st.AddAttachment(ctx, name, language, data, extractChatMedia)
+}
+
+func ExtractChatAttachment(ctx context.Context, name, language string, data []byte) (ChatAttachment, error) {
+	attachment, _, err := conversation.ExtractMediaAttachment(ctx, name, language, data, extractChatMedia)
+	return attachment, err
+}
+
+func extractChatMedia(ctx context.Context, kind, language string, data []byte) (string, error) {
+	if kind == "audio" {
+		return speech.RecognizeVoice(ctx, language, data)
+	}
+	text, err := sources.ExtractChatImage(ctx, data, language)
+	if err != nil {
+		if strings.Contains(err.Error(), "limit") {
+			return "", errors.New("图片尺寸超过系统OCR限制，请缩小图片后重试")
 		}
-		text, err := sources.ExtractChatImage(ctx, data, language)
-		if err != nil {
-			if strings.Contains(err.Error(), "limit") {
-				return "", errors.New("图片尺寸超过系统OCR限制，请缩小图片后重试")
-			}
-			return "", errors.New("系统文字提取不可用，请安装中文或英文OCR语言包后重试")
-		}
-		return text, nil
-	})
+		return "", errors.New("系统文字提取不可用，请安装中文或英文OCR语言包后重试")
+	}
+	return text, nil
 }
 
 func ListTeacherUsage() ([]UsageConversation, error) { return usage.ListAll() }

@@ -164,7 +164,8 @@ export function Sidebar() {
           <button
             type="button"
             className={s.iconBtn}
-            title="新建分组"
+            title="新建目录"
+            aria-label="新建目录"
             onClick={() => setCreating(true)}
           >
             <PlusIcon />
@@ -266,6 +267,11 @@ export function Sidebar() {
                       />
                     );
                   })()}
+                  {!f.mapProjectSlug && <Link className={s.link}
+                    to={'/?' + new URLSearchParams({ folder: f.id })}>
+                    <Icon name="zap" size={15} className={s.linkIcon} />
+                    去学习助手创建
+                  </Link>}
                   {f.slugOrder.map((slug) => renderProject(slug))}
                 </div>
               )}
@@ -282,7 +288,8 @@ export function Sidebar() {
           <input
             className={`${s.folderInput} ${s.createInput}`}
             autoFocus
-            placeholder="分组名称，回车创建"
+            aria-label="目录名称"
+            placeholder="目录名称，回车创建"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onCompositionStart={() => { composingFolderName.current = true; }}

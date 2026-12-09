@@ -5,9 +5,9 @@ function day(offset = 0) {
 }
 
 const gameTheory = [
-  { title: '收益矩阵', goal: '用两家商店的定价决策列出参与者、策略和收益。', reviewTask: '给两家商店各写两个策略，画出四种组合的收益。' },
-  { title: '最佳回应', goal: '固定对手的策略，找出自己的最佳选择。', reviewTask: '改变一个收益数字，看看最佳回应会不会改变。' },
-  { title: '纳什均衡', goal: '在同一张矩阵里找到双方都不愿单独改变的结果。', reviewTask: '从一道新题中指出均衡，并解释为什么双方都不愿单独改变。' },
+  { title: '收益矩阵', steps: ['标出参与者和各自可选的价格', '在矩阵里读出一组价格对应的双方收益'], goal: '用两家商店的定价决策列出参与者、策略和收益。', reviewTask: '给两家商店各写两个策略，画出四种组合的收益。' },
+  { title: '最佳回应', steps: ['固定其中一家商店的价格', '比较另一家商店在两个选项下的收益'], goal: '固定对手的策略，找出自己的最佳选择。', reviewTask: '改变一个收益数字，看看最佳回应会不会改变。' },
+  { title: '纳什均衡', steps: ['分别标记双方的最佳回应', '检查交点是否有店家愿意单独改价'], goal: '在同一张矩阵里找到双方都不愿单独改变的结果。', reviewTask: '从一道新题中指出均衡，并解释为什么双方都不愿单独改变。' },
 ];
 
 function exampleCalendar() {
@@ -20,19 +20,29 @@ function exampleCalendar() {
 export async function learningAssistant({ path, method, request, json, state }) {
   state.studyCalendar ??= exampleCalendar();
   state.studyCourses ??= {};
+  if (path === '/api/learning-assistant/transcribe' && method === 'POST') {
+    return json({ text: '我想用两周学习收益矩阵。' });
+  }
   if (path === '/api/learning-calendar' && method === 'GET') {
     return json({ today: day(), items: state.studyCalendar });
   }
   if (path === '/api/learning-assistant/attachments' && method === 'POST') {
     const file = (await request.formData()).get('file');
-    return file ? json({ name: file.name, text: '预览资料' }) : json({ error: '请选择文件。' }, 400);
+    const kind = file?.type?.startsWith('image/') ? 'image' : file?.type?.startsWith('audio/') ? 'audio' : 'source';
+    return file ? json({ name: file.name, text: '预览资料', kind }) : json({ error: '请选择文件。' }, 400);
   }
   if (path === '/api/learning-assistant/courses' && method === 'POST') {
-    const { course, operationId } = await request.json();
+    const { course, operationId, folderId } = await request.json();
+    const folder = folderId && state.folders.find(item => item.id === folderId);
+    if (folderId && !folder) return json({ error: '找不到要规划的目录。' }, 404);
+    if (folder?.mapProjectSlug && folder.mapProjectSlug !== 'study-' + operationId) {
+      return json({ error: '这个目录已经有课程。' }, 409);
+    }
     const slug = 'study-' + operationId;
     const existing = state.studyCourses[slug];
     if (existing) return json({ slug, title: existing.title, planned: existing.units.length });
     state.studyCourses[slug] = course;
+    if (folder) folder.mapProjectSlug = slug;
     const now = new Date().toISOString();
     state.projects.unshift({ id: slug, slug, title: course.title, projectType: 'discipline-map', status: 'active',
       layoutVersion: 1, layoutStatus: 'current', overviewAvailable: true, createdAt: now, updatedAt: now });

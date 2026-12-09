@@ -28,3 +28,21 @@ Learn-With-AI 是一个学习工作台。你可以把资料、问题和练习留
 - **存储与数据**：在这里查看或迁移本地工作区。切换工作区前，先确认当前资料和对话所在位置。
 
 可以用上方的「开始屏幕向导」跟着界面操作。第一次学习不妨先完成一个小问题，留下一条自己的解释，再继续扩大学习范围。
+
+
+## 在目录里请学习助手规划
+
+在学习库点「＋」创建目录，再打开目录里的「去学习助手创建」。补充学习目标和时间安排。参考资料可以填「无」，也可把资料拖进对话框，让学习助手结合资料规划。确认后，从原目录打开课程。
+
+## 使用 Faster Whisper 转写语音
+
+在「设置 → 语音转写」选择 Faster Whisper。填写装有 Faster Whisper 的 Python 可执行文件，以及本地模型目录，然后点击「验证并保存」。
+
+1. 按官方说明在你选定的 Python 中安装 Faster Whisper。[Faster Whisper 安装说明](https://github.com/SYSTRAN/faster-whisper#installation)
+2. 准备一个完整的多语言 CTranslate2 模型目录。可以从同一个 Python 环境下载 small 模型，并打印目录路径。[small 模型](https://huggingface.co/Systran/faster-whisper-small)
+
+```sh
+python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Systran/faster-whisper-small'))"
+```
+
+3. 将打印出的目录填入「本地模型目录」。验证通过后，学习助手和教师下次录音或上传音频时都会使用所选引擎。模型准备完成后，转写可离线运行。

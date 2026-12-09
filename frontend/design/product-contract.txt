@@ -14,6 +14,7 @@ api /api/learning-assistant
 api /api/learning-assistant/attachments
 api /api/learning-assistant/courses
 api /api/learning-assistant/settlements
+api /api/learning-assistant/transcribe
 api /api/learning-calendar?
 api /api/learning-memories
 api /api/learning-memories/{}
@@ -22,6 +23,7 @@ api /api/learning/visuals/metadata?{}
 api /api/model-connections/models
 api /api/preferences
 api /api/projects
+api /api/projects/
 api /api/projects/{}
 api /api/projects/{}/activity
 api /api/projects/{}/assets
@@ -45,7 +47,6 @@ api /api/projects/{}/conversation/queue/{}/steer
 api /api/projects/{}/conversation/responses/active{}
 api /api/projects/{}/conversation/responses/{}/regenerate
 api /api/projects/{}/conversation/responses/{}/stop
-api /api/projects/{}/conversation/transcribe
 api /api/projects/{}/conversation/turns
 api /api/projects/{}/conversation/turns/queue
 api /api/projects/{}/conversation?limit=40&beforeSeq={}
@@ -70,6 +71,7 @@ api /api/settings/siwc
 api /api/settings/siwc/disconnect
 api /api/settings/siwc/models
 api /api/settings/siwc/start
+api /api/settings/speech
 api /api/system/speech
 api /api/system/update/{}
 api /api/system/update{}

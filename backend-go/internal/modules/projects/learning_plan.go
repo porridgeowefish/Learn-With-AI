@@ -12,16 +12,17 @@ import (
 )
 
 type LearningTask struct {
-	ID            string `json:"id"`
-	TopicID       string `json:"topicId,omitempty"`
-	TopicTitle    string `json:"topicTitle"`
-	Goal          string `json:"goal,omitempty"`
-	ReviewTask    string `json:"reviewTask,omitempty"`
-	Status        string `json:"status"`
-	AddedAt       string `json:"addedAt"`
-	StartedAt     string `json:"startedAt,omitempty"`
-	CompletedAt   string `json:"completedAt,omitempty"`
-	ScheduledDate string `json:"scheduledDate,omitempty"`
+	ID            string   `json:"id"`
+	TopicID       string   `json:"topicId,omitempty"`
+	TopicTitle    string   `json:"topicTitle"`
+	Goal          string   `json:"goal,omitempty"`
+	Steps         []string `json:"steps,omitempty"`
+	ReviewTask    string   `json:"reviewTask,omitempty"`
+	Status        string   `json:"status"`
+	AddedAt       string   `json:"addedAt"`
+	StartedAt     string   `json:"startedAt,omitempty"`
+	CompletedAt   string   `json:"completedAt,omitempty"`
+	ScheduledDate string   `json:"scheduledDate,omitempty"`
 }
 
 type LearningPlan struct {

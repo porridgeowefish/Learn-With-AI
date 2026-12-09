@@ -16,14 +16,15 @@ func (s *Server) handleSpeechCapability(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleVoiceTranscription(w http.ResponseWriter, r *http.Request) {
-	origin, err := url.Parse(r.Header.Get("Origin"))
-	if err != nil || (origin.Scheme != "http" && origin.Scheme != "https") || origin.Host != r.Host {
+	if !chatMediaOrigin(r) {
 		httpx.Error(w, http.StatusForbidden, "请从应用页面使用语音输入")
 		return
 	}
-	if _, err := teacher.NewConversation(r.PathValue("id")); err != nil {
-		learningWorkspaceError(w, err)
-		return
+	if slug := r.PathValue("id"); slug != "" {
+		if _, err := teacher.NewConversation(slug); err != nil {
+			learningWorkspaceError(w, err)
+			return
+		}
 	}
 	// This bounds each transport chunk, not the duration of the recording.
 	const maxChunkBytes = 60*32000 + 4096
@@ -56,8 +57,7 @@ func (s *Server) handleChatAttachment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Multipart requests can be sent cross-origin without preflight. Require our own page.
-	origin, err := url.Parse(r.Header.Get("Origin"))
-	if err != nil || (origin.Scheme != "http" && origin.Scheme != "https") || origin.Host != r.Host {
+	if !chatMediaOrigin(r) {
 		httpx.Error(w, http.StatusForbidden, "请从应用页面上传聊天附件")
 		return
 	}
@@ -109,4 +109,9 @@ func (s *Server) handleChatAttachmentFile(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Disposition", "inline")
 	_, _ = w.Write(data)
+}
+
+func chatMediaOrigin(r *http.Request) bool {
+	origin, err := url.Parse(r.Header.Get("Origin"))
+	return err == nil && (origin.Scheme == "http" || origin.Scheme == "https") && origin.Host == r.Host
 }

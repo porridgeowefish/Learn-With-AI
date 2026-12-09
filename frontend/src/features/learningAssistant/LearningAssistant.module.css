@@ -12,7 +12,7 @@
 .proposal { margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
 .proposal h2 { margin: 0 0 8px; font-size: 1.12rem; }
 .proposal ol { padding: 0; list-style: none; }
-.proposal li { display: grid; grid-template-columns: 4.65em minmax(0, 1fr); gap: 9px; padding-block: 7px; border-top: 1px solid var(--border); }
+.proposal > ol > li { display: grid; grid-template-columns: 4.65em minmax(0, 1fr); gap: 9px; padding-block: 7px; border-top: 1px solid var(--border); }
 .proposal time, .proposal p { color: var(--muted); font-size: .82rem; }
 .proposal p { margin: 2px 0 0; line-height: 1.5; }
 .links { display: flex; flex-wrap: wrap; gap: 13px; margin: 9px 0 0; font-size: .89rem; }
