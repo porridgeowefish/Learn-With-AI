@@ -1,3 +1,4 @@
+import { createStore, useStore } from 'zustand';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { learningWorkspaceKeys, MAX_SOURCE_FILE_BYTES } from '../api/learningWorkspace';
@@ -25,21 +26,33 @@ type ChatMediaTransport = {
   transcribeURL: string;
 };
 
-export function useChatMedia(slug: string, transport?: ChatMediaTransport) {
+export function createUploadSession() {
+  return {
+    store: createStore(() => ({ attachments: [] as ChatAttachment[], pending: false, error: '' })),
+    count: { current: 0 },
+    failedUpload: { current: null as { files: File[]; language: string } | null },
+    uploadController: { current: null as AbortController | null },
+    generation: { current: 0 },
+  };
+}
+
+export function useChatMedia(slug: string, transport?: ChatMediaTransport, session?: ReturnType<typeof createUploadSession>) {
   const queryClient = useQueryClient();
   const voice = useVoiceInput(slug, transport?.transcribeURL);
-  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const [local] = useState(createUploadSession);
+  const { store, count, failedUpload, uploadController, generation } = session ?? local;
+  const { attachments, pending, error } = useStore(store);
   const language = 'auto';
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const count = useRef(0);
-  const failedUpload = useRef<{ files: File[]; language: string } | null>(null);
-  const uploadController = useRef<AbortController | null>(null);
-  const generation = useRef(0);
+  const setAttachments = (update: ChatAttachment[] | ((items: ChatAttachment[]) => ChatAttachment[])) =>
+    store.setState(state => ({ attachments: typeof update === 'function' ? update(state.attachments) : update }));
+  const setPending = (value: boolean) => store.setState({ pending: value });
+  const setError = (value: string) => store.setState({ error: value });
   useEffect(() => {
-    setAttachments([]); count.current = 0; failedUpload.current = null; setPending(false); setError('');
+    if (session) return;
+    store.setState({ attachments: [], pending: false, error: '' });
+    count.current = 0; failedUpload.current = null;
     return () => { generation.current++; uploadController.current?.abort(); uploadController.current = null; };
-  }, [slug]);
+  }, [slug, session, store, count, failedUpload, generation, uploadController]);
 
   const addFiles = async (files: File[], selectedLanguage = language) => {
     if (uploadController.current || voice.hasRecording || voice.pending) return;

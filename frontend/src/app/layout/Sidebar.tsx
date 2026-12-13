@@ -1,3 +1,4 @@
+import { useReviewInvitation } from '@/features/learningAssistant/invitation';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useProjectStore, useUiStore } from '@/shared/store';
@@ -34,6 +35,11 @@ const QUICK_LINKS: ReadonlyArray<{ to: string; label: string; icon: IconName }> 
 export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { due } = useReviewInvitation();
+  const recentFolder = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (location.pathname === '/') recentFolder.current = new URLSearchParams(location.search).get('folder');
+  }, [location]);
   const selectedProjectId = useProjectStore((state) => state.selectedProjectId);
   const selectProject = useProjectStore((state) => state.selectProject);
   const { data: projectsData, isLoading } = useProjects();
@@ -159,6 +165,11 @@ export function Sidebar() {
             {q.label}
           </Link>
         ))}
+        {location.pathname !== '/' && recentFolder.current && layout.folders.some(folder => folder.id === recentFolder.current) &&
+          <Link className={s.link} to={'/?' + new URLSearchParams({ folder: recentFolder.current })}>继续专题对话</Link>}
+        {location.pathname !== '/' && due ? <Link className={s.link} to={'/?' + new URLSearchParams({ review: due.id })}>
+          <Icon name="book" size={19} className={s.linkIcon} />学习助手邀你复习
+        </Link> : null}
         <div className={s.sectionRow}>
           <div className={s.section}>学习库</div>
           <button

@@ -13,7 +13,7 @@ const gameTheory = [
 function exampleCalendar() {
   return [
     { id: 'example-study', kind: 'study', date: day(), title: '向量的几何意义', detail: '用箭头解释方向和长度，再用坐标写出同一个向量。', course: '数学与物理基础', slug: 'math-map', completed: false },
-    { id: 'example-review', kind: 'review', date: day(1), title: '线性变换', detail: '用把方格纸拉长的例子回忆线性变换的性质。', course: '数学与物理基础', slug: 'math-map', completed: false },
+    { id: 'example-review', kind: 'review', date: day(), title: '线性变换', detail: '用把方格纸拉长的例子回忆线性变换的性质。', course: '数学与物理基础', slug: 'math-map', completed: false },
   ];
 }
 
@@ -90,16 +90,39 @@ export async function learningAssistant({ path, method, request, json, state }) 
   }
   if (path === '/api/learning-assistant/settlements' && method === 'POST') return json({});
   if (path !== '/api/learning-assistant' || method !== 'POST') return;
-  const { messages, reviewId, providerId } = await request.json();
+  const { messages, reviewId, reviewStage, assisted, providerId } = await request.json();
   const reply = data => json({ ...data, ...(providerId?.startsWith('lwa-cloud:') && {
     creditUsage: { units: 1250, pending: false },
   }) });
   const turns = messages.filter(message => message.role === 'user');
   if (reviewId) {
-    if (turns.at(-1)?.content.startsWith('现在来复习')) return reply({ reply: '假设你开了一家书店，附近另一家书店先降价。你会如何判断自己跟不跟？' });
     const task = state.studyCalendar.find(item => item.id === reviewId);
-    if (task) task.completed = true;
-    return reply({ reply: '你已经把这个判断用进了一个具体场景。', completedReview: reviewId });
+    const answer = turns.at(-1)?.content.trim() ?? '';
+    const linear = reviewId === 'example-review' || task?.title === '线性变换';
+    if (reviewStage === 'start') return reply({ reply: linear ? '判断题：线性变换一定把零向量映射到零向量。对还是错？' : '填空题：请写出「' + task.title + '」的一个关键词。' });
+    if (reviewStage === 'recall') {
+      if (linear && !/^(对|正确|是)/.test(answer)) return reply({ needsPractice: true, reply: '想一想零倍的向量。线性变换能把原点移走吗？请判断“原点保持不变”是否正确。' });
+      return reply({ recallPassed: true, reply: linear ? '答对了。请用数乘性质解释为什么。' : task.detail });
+    }
+    if (linear && !/零|0/.test(answer)) return reply({ needsPractice: true, reply: '试着把数乘中的系数取成零，再解释一次。' });
+    task.completed = true;
+    task.date = day();
+    const group = task.group ?? task.id;
+    const next = state.studyCalendar.filter(item => item.group === group && !item.completed);
+    if (!next.length) {
+      const followUp = { ...task, group, id: task.id + '-next', completed: false };
+      next.push(followUp);
+      state.studyCalendar.push(followUp);
+    }
+    let gap = assisted ? 1 : (task.gap ?? 1) * 2;
+    let offset = 0;
+    for (const item of next) {
+      item.gap = gap;
+      offset += gap;
+      item.date = day(offset);
+      gap *= 2;
+    }
+    return reply({ reply: '你已经解释了关键依据，这轮复习完成了。', completedReview: reviewId });
   }
   if (turns.length === 1) return reply({ reply: '我们可以用两家商店定价串起收益矩阵、最佳回应和纳什均衡。你想用它分析什么？你现在的基础和可学习时间怎样？' });
   return reply({ reply: '我按三个具体问题排了一个方案。你看这个顺序和每天的安排合适吗？',
@@ -114,6 +137,6 @@ export function recordPreviewStudyCompletion(state, lessonSlug) {
   event.completed = true;
   const task = state.studyCourses[event.slug]?.units.find(unit => unit.title === event.title);
   for (const space of [1, 3, 7]) {
-    state.studyCalendar.push({ ...event, id: event.id + '-review-' + space, kind: 'review', date: day(space), detail: task?.reviewTask, completed: false });
+    state.studyCalendar.push({ ...event, group: event.id, id: event.id + '-review-' + space, kind: 'review', date: day(space), detail: task?.reviewTask, completed: false });
   }
 }

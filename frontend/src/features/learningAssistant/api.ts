@@ -38,7 +38,15 @@ export interface AssistantCreditUsage {
   pendingRequests?: string[];
 }
 
+export interface ReviewProgress {
+  reviewId: string;
+  reviewStage: 'start' | 'recall' | 'output';
+  assisted?: boolean;
+}
+
 export interface AssistantReply {
+  recallPassed?: boolean;
+  needsPractice?: boolean;
   reply: string;
   course?: CourseProposal;
   links?: StudyLink[];
@@ -64,11 +72,11 @@ export function useStudyCalendar() {
 
 export function assistantTurn(
   messages: { role: 'user' | 'assistant'; content: string }[],
-  attachments: StudyAttachment[], folderId: string | undefined, reviewId: string | undefined, providerId: string, signal: AbortSignal,
+  attachments: StudyAttachment[], folderId: string | undefined, review: ReviewProgress | undefined, providerId: string, signal: AbortSignal,
 ) {
   return http.post<AssistantReply>('/api/learning-assistant', {
     messages: messages.map(({ role, content }) => ({ role, content })),
-    attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })), folderId, reviewId, timeZone, providerId,
+    attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })), folderId, ...review, timeZone, providerId,
   }, { signal });
 }
 

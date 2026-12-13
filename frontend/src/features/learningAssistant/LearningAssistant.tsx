@@ -1,3 +1,6 @@
+import { useReviewInvitation } from './invitation';
+import { useStore } from 'zustand';
+import { threadFor, type Message } from './thread';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,27 +13,10 @@ import { useHealth } from '@/app/api/health';
 import { qk } from '@/shared/queryKeys';
 import { useFolders } from '@/features/projects';
 import {
-  assistantTurn, calendarKey, confirmCourse, readAssistantSettlements, uploadStudyAttachment, useStudyCalendar,
-  type AssistantCreditUsage, type CourseProposal, type CreatedCourse, type StudyAttachment, type StudyLink,
+  assistantTurn, calendarKey, confirmCourse, readAssistantSettlements, uploadStudyAttachment,
+  type AssistantCreditUsage, type ReviewProgress,
 } from './api';
 import s from './LearningAssistant.module.css';
-
-interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  links?: StudyLink[];
-  proposal?: CourseProposal;
-  created?: CreatedCourse;
-  reviewId?: string;
-  reminder?: boolean;
-  attachmentNames?: string[];
-  studyAttachments?: StudyAttachment[];
-  creditUsage?: AssistantCreditUsage;
-  failed?: boolean;
-  failureCode?: string;
-  errorDetails?: string;
-}
 
 const STORAGE_PREFIX = 'lwa.study-assistant.v2:';
 const confirmation = /^(?:(?:好(?:的)?|没问题)[，,、 ]*)?(?:(?:我)?确认(?:这个|这份|该)?(?:学习)?(?:计划|方案)?|同意(?:这个|这份)?(?:计划|方案)?|(?:就)?按(?:照)?(?:这个|这份)?(?:计划|方案)?(?:来|安排|执行)|可以[，,、 ]*(?:创建|开始)(?:学习主题|课程)?|就这么定了)\s*[。！!]?$/;
@@ -39,16 +25,6 @@ const openReasoning = () => undefined;
 const waitingMessage: ConversationMessage = { id: 'assistant-loading', role: 'teacher', status: 'completed', blocks: [], createdAt: '' };
 const mediaTransport = { upload: uploadStudyAttachment, transcribeURL: "/api/learning-assistant/transcribe" };
 const starters = ['我想学博弈论', '帮我安排一门课的学习计划', '我之前学过什么？'];
-
-function loadThread(storageKey?: string): Message[] {
-  if (!storageKey) return [];
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
 
 function toConversationMessage(item: Message): ConversationMessage {
   return {
@@ -81,28 +57,25 @@ export function LearningAssistant() {
   if (health.isPending || (folderId && folders.isPending)) return <div className={chatStyles.loading} role="status">正在准备对话…</div>;
   const folder = folders.data?.folders.find(item => item.id === folderId);
   if (folderId && !folder) return <div className={chatStyles.loading} role="alert">找不到要规划的目录。<Link to="/">返回学习助手</Link></div>;
-  const storageKey = workspace ? STORAGE_PREFIX + workspace + (folderId ? ':folder:' + folderId : '') : undefined;
-  return <StudyChat key={storageKey ?? folderId} storageKey={storageKey} folderId={folderId} folderName={folder?.name} />;
+  if (!workspace) return <div role="alert">工作区暂时不可用。<button onClick={() => void health.refetch()}>重试</button></div>;
+  const storageKey = STORAGE_PREFIX + workspace + (folderId ? ':folder:' + folderId : '');
+  return <StudyChat key={storageKey} storageKey={storageKey} folderId={folderId} folderName={folder?.name} />;
 }
 
-function StudyChat({ storageKey, folderId, folderName }: { storageKey?: string; folderId?: string; folderName?: string }) {
-  const [messages, setMessages] = useState(() => loadThread(storageKey));
-  const [input, setInput] = useState(() => folderName && !messages.length ? notesForFolder(folderName) : '');
-  const media = useChatMedia(folderId ?? 'learning-assistant', mediaTransport);
+function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; folderId?: string; folderName?: string }) {
+  const client = useQueryClient();
+  const { store, setMessages, setInput, uploads } = threadFor(client, storageKey, folderName ? notesForFolder(folderName) : '');
+  const { messages, input, activeReview, waiting, error, retry } = useStore(store);
+  const media = useChatMedia(folderId ?? 'learning-assistant', mediaTransport, uploads);
   const voiceBusy = useRef(false);
   const voiceVersion = useRef(0);
   const textbox = useRef<HTMLTextAreaElement>(null);
   const attachments = media.attachments;
-  const [activeReview, setActiveReview] = useState<string>();
-  const [waiting, setWaiting] = useState<'reply' | 'course'>();
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState<() => void>();
-  const request = useRef<AbortController>();
   const viewport = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const [search, setSearch] = useSearchParams();
-  const query = useStudyCalendar();
-  const client = useQueryClient();
+  const { reviews, due, dismiss } = useReviewInvitation();
+
   const cloud = useQuery({ queryKey: ['cloud-account'], queryFn: readCloudStatus, retry: false });
   const settings = useAskAiSettings();
   const [selection, setSelection] = useState(() => {
@@ -134,52 +107,34 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey?: string; 
       return { ...item, creditUsage: { units, pendingRequests, pending: pendingRequests.length > 0 } };
     }));
     void client.invalidateQueries({ queryKey: ['cloud-account'] });
-  }, [settlements.data, client]);
-  const lastReply = [...messages].reverse().find(item => item.role === 'assistant' && !item.reminder && !item.failed);
-  const proposal = lastReply?.proposal && !messages.some(item => item.id === lastReply.id + ':created') ? lastReply : undefined;
+  }, [settlements.data, client, setMessages]);
+  const lastReply = [...messages].reverse().find(item => item.role === 'assistant' && !item.reminder && !item.reviewId && !item.failed);
+  const proposal = !activeReview && lastReply?.proposal && !messages.some(item => item.id === lastReply.id + ':created') ? lastReply : undefined;
 
-  useEffect(() => () => { request.current?.abort(); voiceVersion.current++; }, []);
+  useEffect(() => () => { voiceVersion.current++; }, []);
   useEffect(() => {
-    try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(messages)); }
-    catch { /* Keep the open conversation usable when storage is unavailable. */ }
     if (viewport.current && follow.current) viewport.current.scrollTop = viewport.current.scrollHeight;
   }, [messages, waiting, storageKey]);
 
+  const selected = search.get('review');
+  const suggested = !folderId && (reviews?.find(item => item.id === selected) ?? due);
+  const clearSelection = () => {
+    if (selected) setSearch(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('review');
+      return next;
+    }, { replace: true });
+  };
   useEffect(() => {
-    if (folderId || !query.data) return;
-    const { today, items } = query.data;
-    const selected = search.get('review');
-    const due = items.filter(item => item.kind === 'review' && !item.completed && (
-      item.id === selected || item.date <= today
-    ));
-    if (!due.length) return;
-    setMessages(previous => {
-      const seen = new Set(previous.map(item => item.id));
-      const unseen = due.filter(item => !seen.has('reminder:' + item.id));
-      if (!unseen.length) return previous;
-      return [...previous, ...unseen.map(item => ({
-        id: 'reminder:' + item.id, role: 'assistant' as const, reviewId: item.id, reminder: true,
-        content: item.course
-          ? `该复习「${item.course}」里的「${item.title}」了。先试着回忆，再用一个新例子检验自己能不能用上它。
-
-${item.detail ?? ''}`
-          : `有一项复习可以接着做。
-
-${item.title}
-
-${item.detail ?? ''}`,
-      }))];
-    });
-    if (selected) setSearch(previous => { const next = new URLSearchParams(previous); next.delete('review'); return next; }, { replace: true });
-  }, [query.data, search, setSearch, folderId]);
+    if (activeReview && reviews && !waiting && !reviews.some(item => item.id === activeReview.reviewId)) {
+      store.setState({ activeReview: undefined });
+    }
+  }, [activeReview, reviews, waiting, store]);
 
   async function run(kind: 'reply' | 'course', work: (signal: AbortSignal) => Promise<void>) {
-    if (request.current) return;
+    if (store.getState().waiting) return;
     const controller = new AbortController();
-    request.current = controller;
-    setWaiting(kind);
-    setError('');
-    setRetry(undefined);
+    store.setState({ waiting: kind, error: '', retry: undefined });
     try {
       await work(controller.signal);
     } catch (problem) {
@@ -196,13 +151,12 @@ ${item.detail ?? ''}`,
             void client.invalidateQueries({ queryKey: ['cloud-account'] });
           }
         } else {
-          setError(detail);
+          store.setState({ error: detail });
         }
-        setRetry(() => () => void run(kind, work));
+        store.setState({ retry: () => void run(kind, work) });
       }
     } finally {
-      if (request.current === controller) request.current = undefined;
-      if (!controller.signal.aborted) setWaiting(undefined);
+      store.setState({ waiting: undefined });
     }
   }
 
@@ -223,34 +177,40 @@ ${item.detail ?? ''}`,
     });
   };
 
-  const send = (text = input, reviewId = activeReview, voiceReady = false) => {
+  const send = (text = input, review: ReviewProgress | undefined = activeReview, voiceReady = false) => {
     const content = text.trim();
-    if ((!content && !attachments.length) || request.current || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
+    if ((!content && !attachments.length) || store.getState().waiting || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
     follow.current = true;
+    if (review) store.setState({ activeReview: review });
     const user = { ...message('user', content || '请参考我发来的资料，和我讨论怎样安排学习。'),
       attachmentNames: attachments.map(file => file.partial
         ? file.name + (file.unread?.length ? '（未识别的页：' + file.unread.join('、') + '）' : '（部分识别）')
         : file.name),
       studyAttachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })),
     };
-    const history = [...messages, user];
+    const history = [...store.getState().messages, user];
     setMessages(history);
     setInput('');
-    if (proposal && !reviewId && !attachments.length && confirmation.test(content)) {
+    if (proposal && !review && !attachments.length && confirmation.test(content)) {
       create(proposal);
       return;
     }
     const contextAttachments = history.flatMap(item => item.studyAttachments ?? []);
     media.clear();
     void run('reply', async signal => {
-      const result = await assistantTurn(history.filter(item => !item.failed), contextAttachments, folderId, reviewId, selectedProvider.current, signal);
+      const result = await assistantTurn(history.filter(item => !item.failed && !item.reminder), contextAttachments, folderId, review, selectedProvider.current, signal);
       setMessages(previous => [...previous, {
-        ...message('assistant', result.reply), links: result.links, proposal: result.course, creditUsage: result.creditUsage,
+        ...message('assistant', result.reply), reviewId: review?.reviewId, links: result.links, proposal: result.course, creditUsage: result.creditUsage,
       }]);
       if (result.creditUsage) void client.invalidateQueries({ queryKey: ['cloud-account'] });
       if (result.completedReview) {
-        setActiveReview(undefined);
-        void client.invalidateQueries({ queryKey: calendarKey });
+        store.setState({ activeReview: undefined });
+        await client.invalidateQueries({ queryKey: calendarKey });
+      } else if (review) {
+        store.setState({ activeReview: { ...review,
+          reviewStage: result.recallPassed || review.reviewStage === "output" ? "output" : "recall",
+          assisted: review.assisted || result.needsPractice || (review.reviewStage === "recall" && !result.recallPassed),
+        } });
       }
     });
   };
@@ -275,7 +235,6 @@ ${item.detail ?? ''}`,
     }
   };
 
-  const reviews = new Map(query.data?.items.filter(item => item.kind === 'review').map(item => [item.id, item]));
   return <div className={chatStyles.teacher} data-tour="welcome"><div className={chatStyles.conversationPane}>
     <div className={chatStyles.transcript} ref={viewport} aria-busy={waiting === 'reply'} onScroll={event => {
       const element = event.currentTarget;
@@ -310,11 +269,6 @@ ${item.detail ?? ''}`,
                 <Link to={"/project/" + item.created.slug}>打开课程目录 <span aria-hidden="true">↗</span></Link>
                 <Link to="/learning-calendar">查看学习日历 <span aria-hidden="true">↗</span></Link>
               </div>}
-              {item.reviewId && reviews.has(item.reviewId) && !reviews.get(item.reviewId)?.completed &&
-                <button className={s.secondary} type="button" disabled={!!waiting} onClick={() => {
-                  setActiveReview(item.reviewId);
-                  send(`现在来复习「${reviews.get(item.reviewId!)?.title}」。请给我一个能用上它的短场景。`, item.reviewId);
-                }}>现在复习</button>}
           </TeacherMessage>)}
           {waiting === 'reply' && <TeacherMessage slug="" message={waitingMessage} speaker="学习助手" streaming feedback={false}
             sourceNames={noSourceNames} reasoningOpen={false} setReasoningOpen={openReasoning} />}
@@ -323,6 +277,24 @@ ${item.detail ?? ''}`,
       </div>
     </div>
     <div className={chatStyles.composerDock}>
+      {activeReview ? <div className={s.review} role="status">
+        <span>{reviews?.find(item => item.id === activeReview.reviewId)?.title} · {activeReview.reviewStage === 'output' ? '用自己的话解释或应用' : '快速回忆'}</span>
+        <button className={s.secondary} disabled={!!waiting} onClick={() => {
+          store.setState({ activeReview: undefined, retry: undefined });
+          dismiss();
+        }}>退出复习</button>
+      </div> : suggested && !waiting && !retry && <aside className={s.review} aria-label="学习助手复习邀请">
+        <span><strong>一起复习「{suggested.title}」吧</strong>
+          <small>{suggested.course && suggested.course + ' · '}先做一道小题，再用自己的话讲一讲。</small>
+        </span>
+        <button className={s.primary} disabled={!!input.trim() || !!attachments.length || media.pending || media.hasRecording || cloud.isPending || settings.isPending}
+          title={input.trim() || attachments.length ? '请先处理当前草稿和附件' : undefined}
+          onClick={() => {
+            clearSelection();
+            send('现在来复习「' + suggested.title + '」。', { reviewId: suggested.id, reviewStage: 'start' });
+          }}>现在复习</button>
+        <button className={s.secondary} onClick={() => { clearSelection(); dismiss(); }}>今天不再提醒</button>
+      </aside>}
       {error && <div className={chatStyles.error} role="alert">{error}</div>}
       {retry && <div className={chatStyles.failureActions}><button type="button" onClick={retry}>重试</button></div>}
       <ChatComposerFrame tour="assistant-composer" input={input} onInput={setInput} textareaRef={textbox}

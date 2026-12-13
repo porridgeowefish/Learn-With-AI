@@ -262,7 +262,7 @@ func readReviewResults() (map[string]string, error) {
 	return results, json.Unmarshal(raw, &results)
 }
 
-func saveCompletedReview(event studyEvent, when time.Time) error {
+func saveCompletedReview(event studyEvent, when time.Time, assisted bool) error {
 	reviewResultsLock.Lock()
 	defer reviewResultsLock.Unlock()
 	results, err := readReviewResults()
@@ -273,6 +273,9 @@ func saveCompletedReview(event studyEvent, when time.Time) error {
 		return nil
 	}
 	results[event.ID] = when.Format(time.DateOnly)
+	if assisted {
+		results[event.ID+"/assisted"] = "true"
+	}
 	raw, err := json.Marshal(results)
 	if err != nil {
 		return err
@@ -290,12 +293,14 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 		return nil, err
 	}
 	completions := map[string]time.Time{}
+	lessons := map[string]studyEvent{}
+	concepts := map[string][]string{}
 	for _, p := range all {
 		if p.ProjectType != projects.ProjectTypeSystemLearning {
 			continue
 		}
 		source, err := projects.CourseSource(p.Slug)
-		if err != nil || source.MapID == "" || source.BindingStatus == "unresolved" {
+		if err != nil || source.BindingStatus == "unresolved" {
 			continue
 		}
 		summaries, err := teacher.TeachingSummaries(p.Slug)
@@ -303,10 +308,21 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 			continue
 		}
 		key := source.MapID + "/" + source.MapVersionID + "/" + source.TopicID
+		if source.MapID == "" {
+			key = "lesson/" + p.ID
+		}
 		for _, summary := range summaries {
-			if summary.Status != "revoked" && summary.Status != "superseded" &&
-				(completions[key].IsZero() || summary.CreatedAt.Before(completions[key])) {
+			if summary.Status == "revoked" || summary.Status == "superseded" || summary.CreatedAt.IsZero() {
+				continue
+			}
+			if completions[key].IsZero() || summary.CreatedAt.Before(completions[key]) {
 				completions[key] = summary.CreatedAt
+				lessons[key] = studyEvent{ID: key, Title: p.Title, Slug: p.Slug, TopicID: source.TopicID}
+			}
+			for _, concept := range summary.Concepts {
+				if !slices.Contains(concepts[key], concept) {
+					concepts[key] = append(concepts[key], concept)
+				}
 			}
 		}
 	}
@@ -333,6 +349,7 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 		for _, unit := range plan.Items {
 			key := p.ID + "/" + projection.MapVersionID + "/" + unit.TopicID
 			completed := completions[key]
+			delete(lessons, key)
 			if completed.IsZero() {
 				completed, _ = time.Parse(time.RFC3339Nano, unit.CompletedAt)
 			}
@@ -349,16 +366,20 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 			if task == "" {
 				task = "先回忆「" + unit.TopicTitle + "」的关键判断，再用一个新场景解释它。"
 			}
-			for _, days := range []int{1, 3, 7} {
-				review := event
-				review.ID = fmt.Sprintf("%s/review/%d", event.ID, days)
-				review.Kind = "review"
-				review.Date = completed.In(now.Location()).AddDate(0, 0, days).Format(time.DateOnly)
-				review.Detail = task
-				review.Completed = results[review.ID] != ""
-				items = append(items, review)
+			if len(concepts[key]) > 0 {
+				task += "\n课堂要点：" + strings.Join(concepts[key], "、")
 			}
+			items = append(items, spacedReviews(event, task, completed.In(now.Location()), now, results)...)
 		}
+	}
+	// Completed classrooms without a calendar plan still participate once
+	// their summary identifies concrete material to review.
+	for key, lesson := range lessons {
+		if len(concepts[key]) == 0 {
+			continue
+		}
+		task := "结合课堂要点解释或举例：" + strings.Join(concepts[key], "、")
+		items = append(items, spacedReviews(lesson, task, completions[key].In(now.Location()), now, results)...)
 	}
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].Date != items[j].Date {
@@ -422,4 +443,41 @@ func studyUnitOutline(unit studyUnit) string {
 	}
 	return "开场先概述本单元的主题、范围和各步骤的关系，说明它在课程中的位置，再按以下步骤逐项讲解。例子用于说明相关概念。进度只计算已实际讲解的步骤。教学步骤：" +
 		strings.Join(unit.Steps, "；") + "。检验与复习任务：" + unit.ReviewTask
+}
+
+// Keep legacy calendar IDs. Later intervals grow after independent retrieval
+// and restart at one day when the learner needed help.
+func spacedReviews(unit studyEvent, task string, learned, now time.Time, results map[string]string) []studyEvent {
+	var reviews []studyEvent
+	due, gap := learned.AddDate(0, 0, 1), 1
+	for round := 1; ; round++ {
+		suffix := fmt.Sprintf("round-%d", round)
+		if round <= 3 {
+			suffix = []string{"1", "3", "7"}[round-1]
+		}
+		item := unit
+		item.ID = unit.ID + "/review/" + suffix
+		item.Kind, item.Detail = "review", task
+		item.Date = due.Format(time.DateOnly)
+		done, err := time.ParseInLocation(time.DateOnly, results[item.ID], learned.Location())
+		item.Completed = err == nil
+		if item.Completed {
+			item.Date = results[item.ID]
+			due = done
+		}
+		if !item.Completed && due.Before(now) {
+			due = now
+		}
+		reviews = append(reviews, item)
+		if !item.Completed && round >= 3 {
+			break
+		}
+		if results[item.ID+"/assisted"] == "true" {
+			gap = 1
+		} else {
+			gap *= 2
+		}
+		due = due.AddDate(0, 0, gap)
+	}
+	return reviews
 }
