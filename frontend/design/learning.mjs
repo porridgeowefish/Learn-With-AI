@@ -413,7 +413,7 @@ function conversation(ctx, s, parts, b) {
     const controls = ctx.state.settings?.learning;
     if (controls?.length === 'short' && !answer.includes('```')) answer = answer.split('。')[0] + '。';
     if (controls?.length === 'long' && !answer.includes('```')) answer += '\n\n我们可以再用坐标验证：先向东走 3 步，再向北走 4 步，得到位移 (3, 4)。横纵坐标分别记录两个方向的变化。';
-    const searched = controls?.search.enabled && b.options?.webSearch && !visual;
+    const searched = controls?.search.enabled && !visual && /搜索|联网|最新/.test(b.content || "");
     if (searched) {
       const searchText = '\n\n搜索结果演示：[向量资料](https://zh.wikipedia.org/wiki/向量)。';
       const footer = answer.indexOf('\n\n```suggested-replies\n');

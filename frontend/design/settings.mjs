@@ -104,8 +104,8 @@ export async function settings(ctx) {
     const saved = state.settings.learning ||= {length:'medium',effort:'medium',showReasoning:true,memoryEnabled:false,search:{enabled:false,provider:'yuanbao',providerId:'',hasKey:false}};
     if (method === 'PUT') {
       const input = await request.json();
+      if (saved.search.enabled && !input.search.enabled) input.search = {...saved.search};
       if (input.search.enabled && !((input.search.provider==='chatgpt' && input.search.providerId) || (['zhipu','deepseek','yuanbao'].includes(input.search.provider) && (input.search.apiKey || (saved.search.provider===input.search.provider && saved.search.hasKey))) || (input.search.provider==='zhipu-plan' && (state.settings['ask-ai']?.providers || []).some(p=>p.baseURL?.startsWith('https://open.bigmodel.cn/api/coding/') || p.baseURL==='https://open.bigmodel.cn/api/anthropic')))) {
-        saved.search.enabled=false;
         return json({error:'请完成搜索配置后再开启'},400);
       }
       input.search.hasKey=!!input.search.apiKey || (input.search.provider===saved.search.provider && saved.search.hasKey) || input.search.provider==='zhipu-plan';

@@ -90,6 +90,9 @@ export interface DisciplineLearningTask {
   topicTitle: string;
   status: DisciplineLearningTaskStatus;
   scheduledDate?: string;
+  goal?: string;
+  steps?: string[];
+  reviewTask?: string;
   addedAt: string;
   startedAt?: string;
   completedAt?: string;

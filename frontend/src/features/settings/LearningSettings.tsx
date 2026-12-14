@@ -32,17 +32,13 @@ export function LearningSettings() {
       </div>
     </section>
     <section className={s.card} aria-labelledby="search-settings-title">
-      <header className={s.header}><div><h2 id="search-settings-title" className={s.title}>联网搜索</h2><p className={s.description}>配置后，在对话框中按需开启搜索。</p></div>
-        <Toggle label="启用联网搜索" checked={cfg.search.enabled} disabled={save.isPending} onChange={enabled => {
-          save.reset();
-          if (enabled) setSearchDraft({ ...cfg.search });
-          else { setSearchDraft(undefined); update({ search: { ...cfg.search, enabled: false } }); }
-        }} />
+      <header className={s.header}><div><h2 id="search-settings-title" className={s.title}>联网搜索</h2><p className={s.description}>配置成功后，所有对话均由模型按需搜索。</p></div>
+        {!cfg.search.enabled && !searchDraft && <Button variant="outline" size="sm" onClick={() => { save.reset(); setSearchDraft({ ...cfg.search }); }}>配置联网搜索</Button>}
       </header>
       {cfg.search.enabled && !searchDraft && <div className={s.row}><span className={s.hint}>{({chatgpt:'ChatGPT 原生搜索', 'zhipu-plan':'智谱 Plan · 自动复用模型连接', zhipu:'智谱普通 API', deepseek:'DeepSeek 搜索', yuanbao:'元宝搜索'} as Record<string,string>)[cfg.search.provider]}</span><Button variant="ghost" size="sm" onClick={() => setSearchDraft({ ...cfg.search })}>修改配置</Button></div>}
       <p className={s.hint}>默认使用元宝搜索。复习稿生成与划词搜索使用元宝服务，需要在此启用元宝并填写服务 API Key。</p>
       {searchDraft && <div className={s.configuration}>
-        <p className={s.hint}>完成配置并验证后，开关才会保持开启。验证会执行一次搜索。</p>
+        <p className={s.hint}>验证会执行一次搜索。验证通过后，新配置将用于所有对话。</p>
         <label className={s.field}>搜索来源<select aria-label="搜索来源" className={s.input} value={searchDraft.provider} disabled={save.isPending} onChange={e => setSearchDraft({ ...searchDraft, provider: e.target.value, providerId: '', apiKey: '', hasKey: false })}>
           <option value="">选择搜索来源</option><option value="chatgpt">ChatGPT 原生搜索</option><option value="zhipu-plan">智谱 Coding Plan（复用连接）</option><option value="zhipu">智谱普通 API（按次计费）</option><option value="deepseek">DeepSeek 搜索</option><option value="yuanbao">元宝搜索</option>
         </select></label>

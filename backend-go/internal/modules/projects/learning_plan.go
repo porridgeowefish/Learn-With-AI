@@ -32,8 +32,9 @@ type LearningPlan struct {
 }
 
 type LearningSchedule struct {
-	StartDate string `json:"startDate"`
-	Weekdays  []int  `json:"weekdays"`
+	StartDate   string `json:"startDate"`
+	Weekdays    []int  `json:"weekdays"`
+	UnitsPerDay int    `json:"unitsPerDay,omitempty"`
 }
 
 var learningPlanLocks sync.Map
@@ -65,7 +66,7 @@ func (schedule LearningSchedule) Valid() bool {
 	if _, err := time.Parse(time.DateOnly, schedule.StartDate); err != nil {
 		return false
 	}
-	if len(schedule.Weekdays) < 1 || len(schedule.Weekdays) > 7 {
+	if schedule.UnitsPerDay < 0 || schedule.UnitsPerDay > 200 || len(schedule.Weekdays) < 1 || len(schedule.Weekdays) > 7 {
 		return false
 	}
 	for _, day := range schedule.Weekdays {
@@ -106,7 +107,9 @@ func EnsureScheduledLearningPlan(root string, topics []Topic, schedule LearningS
 		plan.Items = append(plan.Items, LearningTask{
 			ID: topic.ID, TopicID: topic.ID, TopicTitle: topic.Title, Status: "planned", AddedAt: now, ScheduledDate: cursor.Format(time.DateOnly),
 		})
-		cursor = cursor.AddDate(0, 0, 1)
+		if len(plan.Items)%max(1, schedule.UnitsPerDay) == 0 {
+			cursor = cursor.AddDate(0, 0, 1)
+		}
 		if len(plan.Items) == 200 {
 			break
 		}

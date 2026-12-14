@@ -224,7 +224,11 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	learnerText := messageText(learner)
 	textBlockID, reasoningBlockID := idgen.New("blk"), idgen.New("blk")
 	emit(StreamFrame{Type: "turn-accepted", Data: map[string]any{"learnerMessageId": learner.ID, "responseId": responseID}})
-	if _, err := conversation.Append("teacher-response-started", map[string]any{"responseId": responseID, "teacherMessageId": teacherMessageID, "triggeringLearnerMessageId": learner.ID, "reasoningEffort": options.Effort, "showReasoning": profile.Settings.ShowReasoning, "webSearch": options.WebSearch && profile.Settings.Search.Enabled}); err != nil {
+	searcher := resolveSearcher()
+	if !profile.Settings.Search.Enabled {
+		searcher = nil
+	}
+	if _, err := conversation.Append("teacher-response-started", map[string]any{"responseId": responseID, "teacherMessageId": teacherMessageID, "triggeringLearnerMessageId": learner.ID, "reasoningEffort": options.Effort, "showReasoning": profile.Settings.ShowReasoning, "webSearch": searcher != nil}); err != nil {
 		return err
 	}
 	emit(StreamFrame{Type: "message-started", Data: map[string]any{"teacherMessageId": teacherMessageID}})
@@ -234,9 +238,18 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	promptCtx := ai.CloudPromptContext(ctx, "teacher/general")
 	var composition ai.ComposedPrompt
 	if err == nil {
-		composition, err = composeTeacherHistory(promptCtx, slug, conversation, map[string]string{"webSearchEnabled": strconv.FormatBool(options.WebSearch && profile.Settings.Search.Enabled), "sourcesEnabled": "true"}, history)
+		composition, err = composeTeacherHistory(promptCtx, slug, conversation, map[string]string{"webSearchEnabled": strconv.FormatBool(searcher != nil), "sourcesEnabled": "true"}, history)
 	}
 	turnInstructions, providerMessages := "", composition.Messages
+	if err == nil {
+		provenance := map[string]any{"responseId": responseID, "version": composition.ResourceVersion}
+		for _, fragment := range composition.Fragments {
+			if fragment.Resource == "teaching/teacher" {
+				provenance["teacherSHA256"] = fragment.SHA256
+			}
+		}
+		_, _ = conversation.Append("teacher-prompt-composed", provenance)
+	}
 	if err != nil {
 		message := conversationstore.Message{ID: teacherMessageID, Role: "teacher", Status: "failed", FailureCode: "context_preparation_failed", Blocks: []conversationstore.Block{}, CreatedAt: time.Now().UTC(), CompletedAt: time.Now().UTC()}
 		_, _ = conversation.RecordMessage(message)
@@ -254,18 +267,9 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	}
 
 	var tools []ai.Tool
-	searcher := resolveSearcher()
-	if !options.WebSearch || !profile.Settings.Search.Enabled {
-		searcher = nil
-	}
+
 	if searcher != nil {
-		tools = append(tools, ai.Tool{Name: "search_web", Description: promptText("tools/web-search/description"), Schema: map[string]any{
-			"type": "object", "additionalProperties": false,
-			"properties": map[string]any{
-				"query": map[string]any{"type": "string", "maxLength": maxSearchQueryRunes, "description": "不超过70个字符的简短检索词，用最可能命中的自然语言关键词。"},
-			},
-			"required": []string{"query"},
-		}})
+		tools = append(tools, WebSearchTool())
 	}
 
 	budget := ai.BudgetForProvider(effectiveProviderID)
@@ -747,4 +751,14 @@ func ProviderFailureCode(err error) string {
 		return "teacher_network_error"
 	}
 	return "teacher_provider_unavailable"
+}
+
+func WebSearchTool() ai.Tool {
+	return ai.Tool{Name: "search_web", Description: promptText("tools/web-search/description"), Schema: map[string]any{
+		"type": "object", "additionalProperties": false,
+		"properties": map[string]any{
+			"query": map[string]any{"type": "string", "maxLength": maxSearchQueryRunes, "description": "不超过70个字符的简短检索词，用最可能命中的自然语言关键词。"},
+		},
+		"required": []string{"query"},
+	}}
 }

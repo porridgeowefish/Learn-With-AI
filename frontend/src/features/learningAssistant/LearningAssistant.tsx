@@ -1,3 +1,4 @@
+import { DraftEditor } from './PlanEditor';
 import { useReviewInvitation } from './invitation';
 import { useStore } from 'zustand';
 import { threadFor, type Message } from './thread';
@@ -109,6 +110,7 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
     void client.invalidateQueries({ queryKey: ['cloud-account'] });
   }, [settlements.data, client, setMessages]);
   const lastReply = [...messages].reverse().find(item => item.role === 'assistant' && !item.reminder && !item.reviewId && !item.failed);
+  const [editingPlan, setEditingPlan] = useState(false);
   const proposal = !activeReview && lastReply?.proposal && !messages.some(item => item.id === lastReply.id + ':created') ? lastReply : undefined;
 
   useEffect(() => () => { voiceVersion.current++; }, []);
@@ -263,6 +265,9 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
                   <time dateTime={unit.date}>{unit.date.slice(5).replace('-', '月')}日</time>
                   <div><strong>{unit.title}</strong><p>{unit.goal}</p>{!!unit.steps?.length && <ul>{unit.steps.map(step => <li key={step}>{step}</li>)}</ul>}<p>复习任务：{unit.reviewTask}</p></div>
                 </li>)}</ol>
+                {proposal?.id === item.id && <button type="button" className={s.secondary} disabled={!!waiting} onClick={() => setEditingPlan(true)}>调整安排</button>}
+                {editingPlan && proposal?.id === item.id && <DraftEditor course={item.proposal} close={() => setEditingPlan(false)}
+                  change={course => setMessages(previous => previous.map(entry => entry.id === item.id ? { ...entry, proposal: course } : entry))} />}
                 {proposal?.id === item.id && <button className={s.primary} type="button" disabled={!!waiting} onClick={() => create(item)}>{folderId ? "确认并创建到目录" : "确认并创建学习主题"}</button>}
               </section>}
               {item.created && <div className={s.links}>

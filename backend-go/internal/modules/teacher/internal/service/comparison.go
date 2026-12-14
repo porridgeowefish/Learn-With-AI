@@ -213,7 +213,7 @@ func (s *Service) prepareComparisonTeaching(ctx context.Context, slug, providerI
 		// A custom connection never sends its local history, saved instructions,
 		// preference, memory or source content to the comparison service.
 		for _, fragment := range prepared.composition.Fragments {
-			if fragment.Resource == "" || fragment.Resource == "tools/sources/instructions" || fragment.Resource == "tools/web-search/instructions" {
+			if fragment.Resource == "" || fragment.Resource == "tools/sources/instructions" {
 				continue
 			}
 			if fragment.Resource == "teaching/teacher" {
@@ -237,11 +237,11 @@ func (s *Service) prepareComparisonTeaching(ctx context.Context, slug, providerI
 		}
 		messages = append(messages, ai.GatewayMessage{Role: "user", Content: input.Question})
 		for _, tool := range prepared.tools {
-			if tool.Name == visualTool.Name {
+			if tool.Name == visualTool.Name || tool.Name == "search_web" {
 				tools = append(tools, tool)
 			}
 		}
-		prepared.searcher = nil
+
 	}
 	if teaching.TeacherIndex < 0 || len(messages) > 128 {
 		return nil, errors.New("invalid shared teaching composition")

@@ -226,6 +226,9 @@ func (u *updater) download(ctx context.Context, target UpdateInfo) {
 	if outcome = u.validate(partial, target.Latest); outcome != nil {
 		return
 	}
+	if outcome = os.WriteFile(filepath.Join(dir, "version.txt"), []byte(target.Latest), 0600); outcome != nil {
+		return
+	}
 	if outcome = os.Rename(partial, file); outcome != nil {
 		return
 	}

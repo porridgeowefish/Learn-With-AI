@@ -29,6 +29,7 @@ type Options struct {
 	Version string
 }
 type Engine struct {
+	version     string
 	URL         string
 	Workspace   string
 	Done        chan struct{}
@@ -61,7 +62,7 @@ func Start(options Options) (*Engine, error) {
 	os.Setenv("LEARN_WITH_AI_SERVER_PORT", strconv.Itoa(port))
 	workspaceservice.ProducerVersion = options.Version
 	app := bootstrap.Build()
-	engine := &Engine{URL: fmt.Sprintf("http://127.0.0.1:%d", port), Workspace: paths.WORKSPACE, Done: make(chan struct{}), app: app, instance: instance}
+	engine := &Engine{version: options.Version, URL: fmt.Sprintf("http://127.0.0.1:%d", port), Workspace: paths.WORKSPACE, Done: make(chan struct{}), app: app, instance: instance}
 	if instance.IsDefault() {
 		engine.unpublish = httpserver.PublishTransferEndpoint(engine.URL)
 	}

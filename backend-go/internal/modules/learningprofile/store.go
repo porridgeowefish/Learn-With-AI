@@ -102,6 +102,9 @@ func Read() (State, error) {
 	if err == nil && st.Settings.Search.Provider == "" {
 		st.Settings.Search.Provider = "yuanbao"
 	}
+	if err == nil && !st.Settings.Search.Enabled {
+		st.Settings.Search.Enabled = searchConfigured(st.Settings.Search)
+	}
 	return st, err
 }
 
@@ -146,6 +149,18 @@ func write(st State) error {
 	}
 	return os.Rename(f.Name(), filepath.Join(paths.WORKSPACE, "learning-profile.json"))
 }
+func searchConfigured(s SearchSettings) bool {
+	switch s.Provider {
+	case "chatgpt":
+		return s.ProviderID != ""
+	case "zhipu", "deepseek", "yuanbao":
+		return strings.TrimSpace(s.APIKey) != ""
+	case "zhipu-plan":
+		return PlanProvider(s.ProviderID) != nil
+	}
+	return false
+}
+
 func SaveSettings(cfg Settings) error {
 	if cfg.Length != "short" && cfg.Length != "medium" && cfg.Length != "long" {
 		return errors.New("请选择回复长度")
@@ -162,7 +177,7 @@ func SaveSettings(cfg Settings) error {
 	if cfg.Search.APIKey == "" && cfg.Search.Provider == st.Settings.Search.Provider {
 		cfg.Search.APIKey = st.Settings.Search.APIKey
 	}
-	if cfg.Search.Enabled && !((cfg.Search.Provider == "chatgpt" && cfg.Search.ProviderID != "") || ((cfg.Search.Provider == "zhipu" || cfg.Search.Provider == "deepseek" || cfg.Search.Provider == "yuanbao") && strings.TrimSpace(cfg.Search.APIKey) != "") || (cfg.Search.Provider == "zhipu-plan" && PlanProvider(cfg.Search.ProviderID) != nil)) {
+	if cfg.Search.Enabled && !searchConfigured(cfg.Search) {
 		return errors.New("请先完成联网搜索配置")
 	}
 	cfg.Search.HasKey = cfg.Search.APIKey != ""

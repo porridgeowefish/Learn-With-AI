@@ -184,6 +184,23 @@ func RunWindow(engine *Engine, smokeResult string) error {
 	// Untrusted links never receive a filesystem or arbitrary process bridge.
 	origin, _ := json.Marshal(engine.URL)
 	view.Init(fmt.Sprintf(`(()=>{const origin=%s;if(window!==window.top||location.origin!==origin)return;document.addEventListener('click',event=>{const a=event.target.closest?.('a[href]');if(!a)return;let u;try{u=new URL(a.href,location.href)}catch{return}if(u.origin!==origin){event.preventDefault();event.stopImmediatePropagation();if(u.protocol==='https:'||u.protocol==='http:')window.lllOpenExternal(u.href).catch(()=>{});}else if(a.target==='_blank'&&!a.download){event.preventDefault();location.href=u.href}},true);window.open=(url)=>{const u=new URL(url,location.href);if(u.origin===origin){location.href=u.href}else if(u.protocol==='https:'||u.protocol==='http:'){window.lllOpenExternal(u.href).catch(()=>{})}return null}})();`, origin))
+	if smokeResult == "" && installedUpdateSupported() {
+		var once sync.Once
+		if err := view.Bind("lllUpdateReady", func() {
+			once.Do(func() { go cleanupUpdates(filepath.Dir(updateResultFile()), engine.version, time.Now()) })
+		}); err == nil {
+			view.Init(fmt.Sprintf(`if(window===window.top && location.origin===%s)window.addEventListener("DOMContentLoaded",()=>{
+                const end=Date.now()+60000;
+                async function check(){
+                    if(document.querySelector("#root main")?.clientHeight && document.querySelector("aside")?.clientHeight){
+                        try{const r=await fetch("/api/health",{cache:"no-store"});if(r.ok && (await r.json()).workspace){await window.lllUpdateReady();return}}catch{}
+                    }
+                    if(Date.now()<end)setTimeout(check,500)
+                }
+                check()
+            });`, origin))
+		}
+	}
 	var smokeErr error
 	var smokeOnce sync.Once
 	timer := time.NewTimer(45 * time.Second)

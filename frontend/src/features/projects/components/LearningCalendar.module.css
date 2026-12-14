@@ -75,3 +75,5 @@
   .event { padding: 2px 3px; font-size: .62rem; }
   .event i { width: 4px; height: 4px; }
 }
+.manage { padding: 9px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--accent-ink); cursor: pointer; }
+.task .edit { margin-right: 16px; }

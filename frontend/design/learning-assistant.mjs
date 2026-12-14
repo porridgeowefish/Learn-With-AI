@@ -12,7 +12,7 @@ const gameTheory = [
 
 function exampleCalendar() {
   return [
-    { id: 'example-study', kind: 'study', date: day(), title: '向量的几何意义', detail: '用箭头解释方向和长度，再用坐标写出同一个向量。', course: '数学与物理基础', slug: 'math-map', completed: false },
+    { id: 'example-study', taskId: 'example-study', kind: 'study', date: day(), title: '向量的几何意义', detail: '用箭头解释方向和长度，再用坐标写出同一个向量。', course: '数学与物理基础', slug: 'math-map', completed: false },
     { id: 'example-review', kind: 'review', date: day(), title: '线性变换', detail: '用把方格纸拉长的例子回忆线性变换的性质。', course: '数学与物理基础', slug: 'math-map', completed: false },
   ];
 }
@@ -22,6 +22,33 @@ export async function learningAssistant({ path, method, request, json, state }) 
   state.studyCourses ??= {};
   if (path === '/api/learning-assistant/transcribe' && method === 'POST') {
     return json({ text: '我想用两周学习收益矩阵。' });
+  }
+  const planRoute = /^\/api\/projects\/([^/]+)\/learning-plan$/.exec(path);
+  if (planRoute) {
+    const slug = planRoute[1];
+    const title = state.projects.find(p => p.slug === slug)?.title;
+    state.studyPlans ??= {};
+    const tasks = state.studyCalendar.filter(event => event.kind === 'study' && event.slug === slug);
+    const plan = state.studyPlans[slug] ??= { schemaVersion: 1, updatedAt: '', items: tasks.map(event => ({
+      id: event.taskId ?? event.id, topicId: event.topicId, topicTitle: event.title, goal: event.detail,
+      scheduledDate: event.date, status: 'planned', addedAt: new Date().toISOString(),
+      ...state.studyCourses[slug]?.units.find(unit => unit.title === event.title),
+    })) };
+    if (method === 'GET') return json(plan);
+    if (method === 'PUT') {
+      const next = await request.json();
+      if (plan.updatedAt !== next.updatedAt) return json({error:'计划已有更新，请重新打开后调整。'},409);
+      next.updatedAt = new Date().toISOString();
+      state.studyPlans[slug] = next;
+      state.studyCalendar = state.studyCalendar.filter(event => event.slug !== slug || event.kind !== 'study');
+      for (const item of next.items) {
+        const old = tasks.find(event => (event.taskId ?? event.id) === item.id);
+        state.studyCalendar.push({id: old?.id ?? slug + '/' + item.id, slug, course: title, kind: 'study',
+          taskId: item.id, topicId: item.topicId, title: item.topicTitle, date: item.scheduledDate,
+          detail: item.goal, completed: item.status === 'completed' || !!(item.topicId && old?.completed) });
+      }
+      return json(next);
+    }
   }
   if (path === '/api/learning-calendar' && method === 'GET') {
     return json({ today: day(), items: state.studyCalendar });
@@ -58,7 +85,7 @@ export async function learningAssistant({ path, method, request, json, state }) 
     state.projects.unshift({ id: slug, slug, title: course.title, projectType: 'discipline-map', status: 'active',
       layoutVersion: 1, layoutStatus: 'current', overviewAvailable: true, createdAt: now, updatedAt: now });
     state.studyCalendar.push(...course.units.map((unit, index) => ({
-      id: slug + '-unit-' + index, kind: 'study', date: unit.date, title: unit.title, detail: unit.goal,
+      id: slug + '-unit-' + index, taskId: 'unit-' + (index + 1), kind: 'study', date: unit.date, title: unit.title, detail: unit.goal,
       course: course.title, slug, topicId: 'unit-' + (index + 1), completed: false,
     })));
     return json({ slug, title: course.title, planned: course.units.length }, 201);
@@ -127,7 +154,7 @@ export async function learningAssistant({ path, method, request, json, state }) 
   if (turns.length === 1) return reply({ reply: '我们可以用两家商店定价串起收益矩阵、最佳回应和纳什均衡。你想用它分析什么？你现在的基础和可学习时间怎样？' });
   return reply({ reply: '我按三个具体问题排了一个方案。你看这个顺序和每天的安排合适吗？',
     course: { title: '博弈论', startDate: day(), weekdays: [0, 1, 2, 3, 4, 5, 6],
-      units: gameTheory.map((unit, index) => ({ ...unit, date: day(index) })) },
+      units: gameTheory.map((unit, index) => ({ ...unit, date: day(Math.floor(index / 2)) })) },
   });
 }
 

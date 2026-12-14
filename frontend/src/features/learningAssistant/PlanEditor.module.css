@@ -1,0 +1,28 @@
+.dialog { box-sizing:border-box; width:min(760px,94vw); max-height:90dvh; padding:22px; color:var(--fg); background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow:0 16px 56px #0002; }
+.dialog::backdrop { background:rgb(20 26 33 / .36); }
+.dialog h2 { font-size:1.22rem; margin:0; }
+.dialog header, .editor footer, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.dialog header { justify-content:space-between; }
+.dialog :is(button,select,input,textarea) { box-sizing:border-box; max-width:100%; font:inherit; font-size:.88rem; border:1px solid var(--border); color:var(--fg); border-radius:8px; padding:8px 10px; background:var(--bg); }
+.dialog :is(button,select) { cursor:pointer; }
+.dialog button:disabled { opacity:.55; cursor:default; }
+.dialog button:hover, .list button[aria-pressed=true] { border-color:var(--accent); color:var(--accent-ink); }
+.editor { padding:0; border:0; margin:18px 0 0; min-width:0; }
+.columns { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:20px; }
+.list,.fields { display:flex; flex-direction:column; gap:10px; min-width:0; overflow-y:auto; max-height:60dvh; padding:3px; }
+.list button { text-align:left; overflow-wrap:anywhere; flex-shrink:0; }
+.list button[aria-pressed=true] { background:color-mix(in srgb,var(--accent) 9%,var(--bg)); }
+.dialog small { display:block; color:var(--muted); margin-bottom:3px; }
+.fields label { font-size:.83rem; }
+.fields :is(input:not([type=checkbox]),textarea) { display:block; width:100%; margin-top:4px; resize:vertical; }
+.dialog .remove { align-self:flex-start; color:var(--danger,#bc4545); }
+.editor footer { border-top:1px solid var(--border); margin-top:16px; padding-top:14px; }
+.editor footer small { margin-right:auto; }
+.editor .save, .editor .save:hover { background:var(--accent-ink); color:var(--bg); }
+.editor [role=alert] { color:var(--danger,#bc4545); }
+@media(max-width:620px) {
+  .dialog { padding:14px; }
+  .columns { grid-template-columns:1fr; gap:10px; }
+  .list { max-height:22dvh; }
+  .fields { max-height:none; }
+}

@@ -21,6 +21,9 @@ func (s *Server) learningProfile(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, 400, "配置格式无效")
 			return
 		}
+		if st.Settings.Search.Enabled && !cfg.Search.Enabled {
+			cfg.Search = st.Settings.Search
+		}
 		if cfg.Search.APIKey == "" && cfg.Search.Provider == st.Settings.Search.Provider {
 			cfg.Search.APIKey = st.Settings.Search.APIKey
 		}
@@ -33,15 +36,15 @@ func (s *Server) learningProfile(w http.ResponseWriter, r *http.Request) {
 		if cfg.Search.Enabled && (!previousSearch.Enabled || requestedSearch != previousSearch) {
 			search := teacher.SearchFromSettings(cfg.Search)
 			if search == nil {
-				cfg.Search.Enabled = false
+				cfg.Search = st.Settings.Search
 				_ = learningprofile.SaveSettings(cfg)
 				httpx.Error(w, 400, "请完成搜索配置后再开启")
 				return
 			}
 			if _, e = search.Search(r.Context(), "OpenAI official website"); e != nil {
-				cfg.Search.Enabled = false
+				cfg.Search = st.Settings.Search
 				_ = learningprofile.SaveSettings(cfg)
-				httpx.Error(w, 400, "搜索验证失败，已关闭联网搜索："+e.Error())
+				httpx.Error(w, 400, "搜索验证失败，已保留原配置："+e.Error())
 				return
 			}
 		}

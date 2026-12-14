@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/shared/queryKeys';
-import { openStudyUnit, useStudyCalendar, type StudyEvent } from '@/features/learningAssistant';
+import { CalendarEditor, openStudyUnit, useStudyCalendar, type StudyEvent } from '@/features/learningAssistant';
 import s from './LearningCalendar.module.css';
 
 const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
@@ -15,6 +15,7 @@ function dayKey(date: Date) {
 
 export function LearningCalendar() {
   const calendar = useStudyCalendar();
+  const [editor, setEditor] = useState<{ slug?: string; selected?: string }>();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [selected, setSelected] = useState(() => dayKey(new Date()));
@@ -52,7 +53,8 @@ export function LearningCalendar() {
 
   return <main className={s.page} aria-label="学习日历" data-tour="welcome">
     <div className={s.content}>
-      <header className={s.heading}><h1>学习日历</h1></header>
+      <header className={s.heading}><h1>学习日历</h1><button type="button" className={s.manage} onClick={() => setEditor({})}>管理学习安排</button></header>
+      {editor && <CalendarEditor {...editor} date={selected} close={() => setEditor(undefined)} />}
       {calendar.isError && <p role="alert">暂时无法读取学习日历。<button type="button" onClick={() => void calendar.refetch()}>重试</button></p>}
       <div className={s.layout}>
         <section className={s.month} aria-label="月历">
@@ -102,6 +104,7 @@ export function LearningCalendar() {
                 {item.detail && <p>{item.detail}</p>}
                 {item.kind === 'review' && !item.completed &&
                   <Link to={'/?' + new URLSearchParams({ review: item.id })}>去复习 <span aria-hidden="true">→</span></Link>}
+                {item.kind === 'study' && item.slug && <button type="button" className={s.edit} onClick={() => setEditor({slug: item.slug, selected: item.taskId})}>调整安排</button>}
                 {item.kind === 'study' && item.slug && item.topicId &&
                   <button type="button" disabled={open.isPending} onClick={() => open.mutate(item)}>
                     {open.isPending && open.variables?.id === item.id ? '正在打开…' : '进入课堂'} <span aria-hidden="true">→</span>

@@ -53,12 +53,13 @@ type Pack struct {
 func (p Pack) signedPayload() ([]byte, error) {
 	if p.Format != 1 || p.Content.Version == "" || len(p.Content.Version) > 80 ||
 		len(p.Content.Scene) > 128 || len(p.Content.Experiment) > 80 || len(p.Content.Variant) > 40 ||
-		len(p.Content.Resources) == 0 || len(p.Content.Resources) > len(names) {
+		len(p.Content.Resources) == 0 || len(p.Content.Resources) > len(names)+1 {
 		return nil, errors.New("invalid prompt pack metadata")
 	}
 	total := 0
 	for id, text := range p.Content.Resources {
-		allowed := false
+		// Newer servers also sign notes. Verify the entire pack without requiring a local notes template.
+		allowed := id == "auxiliary/notes"
 		for _, name := range names {
 			allowed = allowed || name == id
 		}

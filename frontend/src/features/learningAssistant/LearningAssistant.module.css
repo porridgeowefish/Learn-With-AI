@@ -25,3 +25,4 @@
 .review { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 auto 8px; padding: 10px 14px; background: var(--surface-tint); border: 1px solid var(--border); border-radius: 12px; font-size: .88rem; }
 .review span { flex: 1 1 16em; overflow-wrap: anywhere; }
 .review small { display: block; margin-top: 4px; color: var(--muted); }
+.proposal > .secondary { margin-right: 10px; }

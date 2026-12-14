@@ -20,7 +20,6 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
   const settings = useAskAiSettings();
   const profile = useLearningProfile();
   const [chosenEffort, setChosenEffort] = useState(() => localStorage.getItem(conversationEffortKey(slug)) ?? '');
-  const [webSearch, setWebSearch] = useState(false);
   const models = (settings.data?.providers ?? []).filter(provider => provider.id && provider.model && (provider.kind === 'siwc' || provider.baseURL));
   const managedModel = cloudStatus?.signedIn ? cloudStatus.selectedModel : undefined;
   const managedId = managedModel ? managedProviderPrefix + managedModel : '';
@@ -38,11 +37,10 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
   const preferredEffort = chosenEffort || profile.data?.settings.effort || 'medium';
   const effort = capabilities.includes(preferredEffort) ? preferredEffort : capabilities.includes('medium') ? 'medium' : '';
   const searchEnabled = !!profile.data?.settings.search.enabled;
-  useEffect(() => { if (!searchEnabled) setWebSearch(false); }, [searchEnabled]);
   const allowOpening = !!providerId && (providerId.startsWith(managedProviderPrefix) ? !!cloudStatus?.signedIn : models.some(model => model.id === providerId));
   useEffect(() => {
-    session.configure({ providerId, allowOpening, options: { effort, webSearch: searchEnabled && webSearch } });
-  }, [session.configure, providerId, allowOpening, effort, webSearch, searchEnabled]);
+    session.configure({ providerId, allowOpening, options: { effort, webSearch: searchEnabled } });
+  }, [session.configure, providerId, allowOpening, effort, searchEnabled]);
   const [input, setInput] = useState('');
   const inputValue = useRef('');
   const [voiceFinalizing, setVoiceFinalizing] = useState(false);
@@ -78,7 +76,7 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
       content: previous?.content ?? content,
       attachments: previous?.attachments ?? media.attachments,
       providerId: selectedProviderId,
-      options: { effort, webSearch: searchEnabled && webSearch },
+      options: { effort, webSearch: searchEnabled },
     };
     submitting.current = true; submittingVersion.current = snapshot; pendingOperation.current = item.operationId; setPending(true);
     let accepted = false;
@@ -112,7 +110,7 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
     voiceBusy.current = true; setVoiceFinalizing(true);
     const token = ++voiceGeneration.current;
     const snapshot = { version: version.current, input: inputValue.current, generation: token };
-    const item: TeacherSubmission = { operationId: crypto.randomUUID(), content: '', attachments: [...media.attachments], providerId: providerId || undefined, options: { effort, webSearch: searchEnabled && webSearch } };
+    const item: TeacherSubmission = { operationId: crypto.randomUUID(), content: '', attachments: [...media.attachments], providerId: providerId || undefined, options: { effort, webSearch: searchEnabled } };
     try {
       const text = await media.stopRecording();
       if (!mounted.current || token !== voiceGeneration.current || text === undefined) return;
@@ -142,11 +140,7 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
       onSend={() => { if (media.hasRecording) void finishVoice(true); else void send(input); }}
       onDrop={media.onDrop} onPaste={media.onPaste}
       placeholder={waitingForVote ? '提交回答选择后可继续提问' : session.live ? '教师正在回答…发送将进入等待队列' : `和 ${title} 的教师继续讨论…`}>
-      <ChatMediaInput media={media} leadingActions={searchEnabled && <label className={s.searchToggle}>
-        <span>联网搜索</span>
-        <input type="checkbox" role="switch" aria-label="联网搜索" checked={webSearch} onChange={event => setWebSearch(event.target.checked)} />
-        <span className={s.searchTrack} aria-hidden="true" />
-      </label>}>
+      <ChatMediaInput media={media} leadingActions={searchEnabled && <span className={s.searchStatus}>自动联网</span>}>
         {!media.hasRecording && !media.voicePending && (<TeacherModelPicker status={cloudStatus} selected={providerId} onSelect={selectProvider}
             localModels={models.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))} />)}
         {!media.hasRecording && !media.voicePending && <span className={s.reasoningControl}>

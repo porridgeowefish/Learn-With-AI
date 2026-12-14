@@ -15,6 +15,7 @@ export interface CourseProposal {
   title: string;
   startDate: string;
   weekdays: number[];
+  unitsPerDay?: number;
   units: StudyUnit[];
 }
 
@@ -30,6 +31,7 @@ export interface StudyEvent {
   course?: string;
   slug?: string;
   topicId?: string;
+  taskId?: string;
   completed: boolean;
 }
 export interface AssistantCreditUsage {
@@ -71,10 +73,12 @@ export function useStudyCalendar() {
 }
 
 export function assistantTurn(
-  messages: { role: 'user' | 'assistant'; content: string }[],
+  messages: { role: 'user' | 'assistant'; content: string; proposal?: CourseProposal; created?: CreatedCourse }[],
   attachments: StudyAttachment[], folderId: string | undefined, review: ReviewProgress | undefined, providerId: string, signal: AbortSignal,
 ) {
+  const latest = [...messages].reverse().find(item => item.proposal || item.created);
   return http.post<AssistantReply>('/api/learning-assistant', {
+    draft: review ? undefined : latest?.proposal,
     messages: messages.map(({ role, content }) => ({ role, content })),
     attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })), folderId, ...review, timeZone, providerId,
   }, { signal });

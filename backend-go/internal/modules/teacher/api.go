@@ -67,6 +67,9 @@ func FeynmanSystemPrompt(review string) string { return service.FeynmanSystemPro
 type WebSearcher = websearch.Searcher
 type WebSearchResult = websearch.Result
 
+func WebSearchTool() ai.Tool                               { return service.WebSearchTool() }
+func FormatSearchResults(results []WebSearchResult) string { return websearch.FormatResults(results) }
+
 func ConfiguredWebSearch() WebSearcher { return websearch.Configured() }
 
 func ConfiguredYuanbaoSearch() WebSearcher { return websearch.ConfiguredYuanbao() }

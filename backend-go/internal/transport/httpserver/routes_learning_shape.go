@@ -245,6 +245,17 @@ func (s *Server) handlePutDisciplineLearningPlan(w http.ResponseWriter, r *http.
 	planLock := workspace.LearningPlanLock(root)
 	planLock.Lock()
 	defer planLock.Unlock()
+	if revision := r.Header.Get("If-Match"); revision != "" {
+		current, err := workspace.ReadLearningPlan(filepath.Join(root, "learning-plan.json"))
+		if err != nil {
+			httpx.Error(w, 500, "读取学习计划失败")
+			return
+		}
+		if revision != `"`+current.UpdatedAt+`"` {
+			httpx.Error(w, 409, "计划已有更新，请重新打开后调整。")
+			return
+		}
+	}
 	if r.Header.Get("If-None-Match") == "*" {
 		current, err := workspace.ReadLearningPlan(filepath.Join(root, "learning-plan.json"))
 		if err != nil {
@@ -265,7 +276,7 @@ func (s *Server) handlePutDisciplineLearningPlan(w http.ResponseWriter, r *http.
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	now := time.Now().UTC().Format(time.RFC3339)
+	now := time.Now().UTC().Format(time.RFC3339Nano)
 	for i := range plan.Items {
 		item := &plan.Items[i]
 		if item.Status == "in-progress" && item.StartedAt == "" {

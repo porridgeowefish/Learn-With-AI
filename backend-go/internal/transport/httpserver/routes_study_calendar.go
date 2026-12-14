@@ -33,10 +33,11 @@ type studyUnit struct {
 }
 
 type studyCourse struct {
-	Title     string      `json:"title"`
-	StartDate string      `json:"startDate"`
-	Weekdays  []int       `json:"weekdays"`
-	Units     []studyUnit `json:"units"`
+	Title       string      `json:"title"`
+	StartDate   string      `json:"startDate"`
+	Weekdays    []int       `json:"weekdays"`
+	UnitsPerDay int         `json:"unitsPerDay,omitempty"`
+	Units       []studyUnit `json:"units"`
 }
 
 type studyEvent struct {
@@ -48,6 +49,7 @@ type studyEvent struct {
 	Course    string `json:"course,omitempty"`
 	Slug      string `json:"slug,omitempty"`
 	TopicID   string `json:"topicId,omitempty"`
+	TaskID    string `json:"taskId,omitempty"`
 	Completed bool   `json:"completed"`
 }
 
@@ -77,6 +79,10 @@ func (c *studyCourse) prepare(today time.Time) error {
 			return errors.New("请选择有效的学习日。")
 		}
 	}
+	if c.UnitsPerDay < 0 || c.UnitsPerDay > 40 {
+		return errors.New("每天最多安排 40 个单元。")
+	}
+	count := 0
 	titles := map[string]bool{}
 	for i := range c.Units {
 		u := &c.Units[i]
@@ -98,11 +104,27 @@ func (c *studyCourse) prepare(today time.Time) error {
 			steps[step] = true
 		}
 		titles[u.Title] = true
-		for !slices.Contains(c.Weekdays, int(cursor.Weekday())) {
-			cursor = cursor.AddDate(0, 0, 1)
+		// Explicit dates survive confirmation, including manual weekday exceptions.
+		if u.Date != "" {
+			date, e := time.Parse(time.DateOnly, u.Date)
+			if e != nil || u.Date < c.StartDate {
+				return errors.New("请检查任务日期，任务不能早于计划开始日。")
+			}
+			if !date.Equal(cursor) {
+				count = 0
+			}
+			cursor = date
+		} else {
+			for !slices.Contains(c.Weekdays, int(cursor.Weekday())) {
+				cursor = cursor.AddDate(0, 0, 1)
+			}
+			u.Date = cursor.Format(time.DateOnly)
 		}
-		u.Date = cursor.Format(time.DateOnly)
-		cursor = cursor.AddDate(0, 0, 1)
+		count++
+		if count >= max(1, c.UnitsPerDay) {
+			cursor = cursor.AddDate(0, 0, 1)
+			count = 0
+		}
 	}
 	return nil
 }
@@ -355,7 +377,7 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 			}
 			event := studyEvent{ID: key + "/" + unit.ID, Kind: "study", Date: unit.ScheduledDate,
 				Title: unit.TopicTitle, Detail: unit.Goal, Course: p.Title, Slug: p.Slug,
-				TopicID: unit.TopicID, Completed: !completed.IsZero()}
+				TopicID: unit.TopicID, TaskID: unit.ID, Completed: !completed.IsZero()}
 			if event.Date != "" {
 				items = append(items, event)
 			}
@@ -381,11 +403,14 @@ func (s *Server) studyCalendar(now time.Time) ([]studyEvent, error) {
 		task := "结合课堂要点解释或举例：" + strings.Join(concepts[key], "、")
 		items = append(items, spacedReviews(lesson, task, completions[key].In(now.Location()), now, results)...)
 	}
-	sort.Slice(items, func(i, j int) bool {
+	sort.SliceStable(items, func(i, j int) bool {
 		if items[i].Date != items[j].Date {
 			return items[i].Date < items[j].Date
 		}
-		return items[i].ID < items[j].ID
+		if items[i].Kind != items[j].Kind {
+			return items[i].Kind == "study"
+		}
+		return items[i].Slug < items[j].Slug
 	})
 	return items, nil
 }
