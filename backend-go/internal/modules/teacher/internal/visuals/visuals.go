@@ -28,6 +28,7 @@ const maxImageBytes = 3 << 20
 var client = &http.Client{Transport: netproxy.Transport(), Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return errors.New("visual redirects are not allowed") }}
 var tags = regexp.MustCompile(`<[^>]*>`)
 var commonsAsset = regexp.MustCompile(`^[a-f0-9]/[a-f0-9]{2}/[^/\\?#]+\.svg$`)
+var commonsPhoto = regexp.MustCompile(`(?i)^[a-f0-9]/[a-f0-9]{2}/[^/\\?#]+\.(?:jpg|jpeg|png)$`)
 var compoundID = regexp.MustCompile(`^[1-9][0-9]{0,11}$`)
 
 type Figure struct {
@@ -41,7 +42,7 @@ type Figure struct {
 }
 
 // Search returns at most three SVG candidates or one exact chemical structure.
-// The full images never enter the model context.
+// The service resolves candidates into raster previews before teaching.
 func Search(ctx context.Context, kind, query string) ([]Figure, error) {
 	query = strings.TrimSpace(query)
 	if query == "" || len([]rune(query)) > 120 {
@@ -62,6 +63,10 @@ func searchCommons(ctx context.Context, query string) ([]Figure, error) {
 	return commonsFigures(ctx, params)
 }
 
+func searchPhotos(ctx context.Context, query string) ([]Figure, error) {
+	params := url.Values{"action": {"query"}, "format": {"json"}, "generator": {"search"}, "gsrsearch": {query + " filetype:bitmap"}, "gsrnamespace": {"6"}, "gsrlimit": {"10"}, "prop": {"imageinfo"}, "iiprop": {"url|mime|extmetadata"}, "iiextmetadatafilter": {"Artist|LicenseShortName|LicenseUrl|Restrictions"}}
+	return commonsFigures(ctx, params)
+}
 func commonsFigures(ctx context.Context, params url.Values) ([]Figure, error) {
 	return commonsFiguresLimit(ctx, params, 3)
 }
@@ -103,13 +108,14 @@ func commonsFiguresLimit(ctx context.Context, params url.Values, limit int) ([]F
 		}
 		info := page.ImageInfo[0]
 		u, err := url.Parse(info.URL)
-		if err != nil || u.Scheme != "https" || u.Host != "upload.wikimedia.org" || u.User != nil || u.Fragment != "" || info.MIME != "image/svg+xml" {
+		if err != nil || u.Scheme != "https" || u.Host != "upload.wikimedia.org" || u.User != nil || u.Fragment != "" || (info.MIME != "image/svg+xml" && info.MIME != "image/jpeg" && info.MIME != "image/png") {
 			continue
 		}
 		asset := strings.TrimPrefix(u.Path, "/wikipedia/commons/")
 		license := plain(info.Metadata["LicenseShortName"].Value, 100)
 		author := plain(info.Metadata["Artist"].Value, 240)
-		if !commonsAsset.MatchString(asset) || !openLicense(license) || strings.TrimSpace(info.Metadata["Restrictions"].Value) != "" {
+		photo := strings.HasSuffix(params.Get("gsrsearch"), "filetype:bitmap") && commonsPhoto.MatchString(asset) && (info.MIME == "image/jpeg" || info.MIME == "image/png")
+		if (!photo && (!commonsAsset.MatchString(asset) || info.MIME != "image/svg+xml")) || !openLicense(license) || strings.TrimSpace(info.Metadata["Restrictions"].Value) != "" {
 			continue
 		}
 		if author == "" {
@@ -198,6 +204,10 @@ func rememberFigure(figure Figure) {
 // Metadata revalidates the resource against the provider, so model-produced
 // attribution or license fields are never the source of truth in the UI.
 func Metadata(ctx context.Context, provider, asset string) (Figure, error) {
+	if provider == "snapshot" {
+		snap, e := LoadSnapshot(asset)
+		return snap.Figure, e
+	}
 	if !validAsset(provider, asset) {
 		return Figure{}, errors.New("invalid figure identifier")
 	}
@@ -267,6 +277,9 @@ func getJSON(ctx context.Context, endpoint string, target any) error {
 	return json.Unmarshal(data, target)
 }
 func fetch(ctx context.Context, endpoint string, limit int64) ([]byte, string, error) {
+	return fetchWith(ctx, client, endpoint, limit)
+}
+func fetchWith(ctx context.Context, client *http.Client, endpoint string, limit int64) ([]byte, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, "", err
@@ -307,6 +320,10 @@ var imageCache = struct {
 // Image uses two fixed upstream hosts and canonical provider IDs. Cache entries
 // are bounded (24 * 3 MiB), have a one-hour lifetime, and contain no user files.
 func Image(ctx context.Context, provider, asset string) ([]byte, string, error) {
+	if provider == "snapshot" {
+		snap, e := LoadSnapshot(asset)
+		return snap.JPEG, "image/jpeg", e
+	}
 	var endpoint, mime string
 	switch {
 	case provider == "commons" && len(asset) < 600 && commonsAsset.MatchString(asset):

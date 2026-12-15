@@ -80,7 +80,7 @@ export async function learningAssistant({ path, method, request, json, state }) 
     const existing = state.studyCourses[slug];
     if (existing) return json({ slug, title: existing.title, planned: existing.units.length });
     state.studyCourses[slug] = course;
-    if (folder) folder.mapProjectSlug = slug;
+    if (folder) folder.mapProjectSlug = slug; else state.folders.push({id: slug, name: course.title, mapProjectSlug: slug, slugOrder: []});
     const now = new Date().toISOString();
     state.projects.unshift({ id: slug, slug, title: course.title, projectType: 'discipline-map', status: 'active',
       layoutVersion: 1, layoutStatus: 'current', overviewAvailable: true, createdAt: now, updatedAt: now });
@@ -103,7 +103,9 @@ export async function learningAssistant({ path, method, request, json, state }) 
       state.projects.unshift({ id: slug, slug, title: unit.title, projectType: 'system-learning', status: 'active',
         layoutVersion: 1, layoutStatus: 'current', createdAt: now, updatedAt: now });
     }
-    return json({ slug });
+    const folder = state.folders.find(f => f.mapProjectSlug === courseSlug);
+    if (folder && !state.folders.some(f => f.slugOrder.includes(slug))) folder.slugOrder.push(slug);
+    return json({ slug, folderId: folder?.id });
   }
   const mapRoute = /^\/api\/projects\/([^/]+)\/(discipline-map|course-summaries)$/.exec(path);
   const course = mapRoute && state.studyCourses[mapRoute[1]];

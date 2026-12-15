@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '@/shared/primitive/Icon';
 import { MarkdownView } from '@/shared/primitive/MarkdownView';
 import { qk } from '@/shared/queryKeys';
-import { openStudyUnit } from '@/features/learningAssistant';
+import { openStudyUnit, useStudyCalendar } from '@/features/learningAssistant';
 import { useDisciplineMap } from '../api/disciplineMap';
 import { useCourseSummaries } from '../api/courseSummaries';
 import { CourseSummaryModal } from './CourseSummaryModal';
@@ -13,14 +13,17 @@ import s from './DisciplineOverview.module.css';
 export function DisciplineOverview({ slug, title }: { slug: string; title: string }) {
   const navigate = useNavigate();
   const client = useQueryClient();
+  const calendar = useStudyCalendar();
+  const completed = new Set(calendar.data?.items.filter(item => item.kind === 'study' && item.slug === slug && item.completed).map(item => item.topicId));
   const projection = useDisciplineMap(slug);
   const summaries = useCourseSummaries(slug, projection.data?.mapVersionId);
   const [summaryTopic, setSummaryTopic] = useState<string>();
   const open = useMutation({
     mutationFn: (id: string) => openStudyUnit(slug, id),
-    onSuccess: ({ slug: lesson }) => {
+    onSuccess: ({ slug: lesson, folderId }) => {
+      void client.invalidateQueries({ queryKey: qk.folders.all() });
       void client.invalidateQueries({ queryKey: qk.projects.all() });
-      navigate(`/project/${lesson}/teacher`);
+      navigate(`/project/${lesson}/teacher`, { state: { revealFolder: folderId } });
     },
   });
   const topics = projection.data?.topics.topics ?? [];
@@ -40,9 +43,9 @@ export function DisciplineOverview({ slug, title }: { slug: string; title: strin
             {[...chapters.entries()].map(([chapter, units]) => <section key={chapter}>
               {chapters.size > 1 && <h3>{chapter}</h3>}
               <ol>{units.map(unit => <li key={unit.id}>
-                <button type="button" className={s.unit} disabled={open.isPending} onClick={() => open.mutate(unit.id)}>
+                <button type="button" className={s.unit} data-completed={completed.has(unit.id)} disabled={open.isPending} onClick={() => open.mutate(unit.id)}>
                   <span className={s.unitIcon}><Icon name="book" size={16} /></span>
-                  <span><strong>{unit.title}</strong><small>{unit.goal}</small></span>
+                  <span><strong>{unit.title}{completed.has(unit.id) && <span className={s.done}>✓ 已完成</span>}</strong><small>{unit.goal}</small></span>
                   <span aria-hidden="true">{open.isPending && open.variables === unit.id ? '…' : '→'}</span>
                 </button>
                 {lessons.some(lesson => lesson.topicId === unit.id) &&

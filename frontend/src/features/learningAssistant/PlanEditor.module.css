@@ -26,3 +26,6 @@
   .list { max-height:22dvh; }
   .fields { max-height:none; }
 }
+
+.list button[data-completed="true"] { background: color-mix(in srgb, #21a36e 13%, var(--card)); box-shadow: inset 3px 0 #169962; }
+.list button[data-completed="true"][aria-pressed="true"] { outline: 2px solid var(--accent-ink); outline-offset: -2px; }

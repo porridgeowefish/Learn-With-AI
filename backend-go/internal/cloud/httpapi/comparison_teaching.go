@@ -95,6 +95,10 @@ func comparisonRequest(input llmcloud.ComparisonInput, pack promptcatalog.Compar
 }
 
 type comparisonToolResult struct {
+	Pictures []struct {
+		Label string
+		JPEG  []byte
+	} `json:"pictures,omitempty"`
 	ID, Text string
 	Final    bool
 }
@@ -110,10 +114,10 @@ func (s *Server) submitComparisonToolResult(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var input comparisonToolResult
-	if !decode(w, r, &input, 128<<10) {
+	if !decode(w, r, &input, 16<<20) {
 		return
 	}
-	if !identifier.MatchString(input.ID) || len(input.Text) > 32<<10 || strings.TrimSpace(input.Text) == "" {
+	if len(input.Pictures) > 8 || !identifier.MatchString(input.ID) || len(input.Text) > 512<<10 || strings.TrimSpace(input.Text) == "" {
 		fail(w, http.StatusBadRequest, "invalid_comparison_tool_result")
 		return
 	}
@@ -238,15 +242,26 @@ func (s *Server) runComparison(ctx context.Context, subject string, model Model,
 		assistant.Content, assistant.ProviderContent, assistant.ReasoningContent = text.String(), content.String(), reasoning.String()
 		request.Messages = append(request.Messages, assistant)
 		forceFinal := round == maxRounds-2
+		var images []ai.GatewayMessage
 		for _, call := range assistant.ToolCalls {
 			room := model.MaxInput - (ai.Budget{}).Input(request) - 256*len(assistant.ToolCalls) - 512
-			result, err := s.requestComparisonTool(ctx, subject, call, max(0, min(4_000, room)), emit)
+			result, err := s.requestComparisonTool(ctx, subject, call, max(0, min(50_000, room)), emit)
 			if err != nil {
 				return attempts, err
 			}
 			request.Messages = append(request.Messages, ai.GatewayMessage{Role: "tool", ToolCallID: call.ProviderCallID, Content: result.Text})
+			if len(result.Pictures) > 0 && call.ToolName != "find_learning_visual" {
+				return attempts, errComparisonTool
+			}
+			for _, pic := range result.Pictures {
+				if len(pic.Label) > 4096 || len(pic.JPEG) > 3<<20 || http.DetectContentType(pic.JPEG) != "image/jpeg" {
+					return attempts, errComparisonTool
+				}
+				images = append(images, ai.GatewayMessage{Role: "user", Content: pic.Label, VisualJPEG: pic.JPEG})
+			}
 			forceFinal = forceFinal || result.Final
 		}
+		request.Messages = append(request.Messages, images...)
 		if forceFinal {
 			request.Tools = nil
 			request.TurnInstructions = s.comparisonToolsFinished

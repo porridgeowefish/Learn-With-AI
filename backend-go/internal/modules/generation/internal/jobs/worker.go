@@ -502,7 +502,7 @@ func (s *Service) execute(parent context.Context, slug string, j Job) {
 			if call.ToolName == "search_web" {
 				webCalls++
 				query, ok := call.Arguments["query"].(string)
-				if searcher == nil || webCalls > 2 || !ok || len(call.Arguments) != 1 || len([]rune(query)) > 256 || strings.TrimSpace(query) == "" {
+				if searcher == nil || webCalls > 5 || !ok || len(call.Arguments) != 1 || len([]rune(query)) > 256 || strings.TrimSpace(query) == "" {
 					if mapJob {
 						finishMap = true
 						req.Messages = append(req.Messages, rejectedMapTool(call))
@@ -511,18 +511,25 @@ func (s *Service) execute(parent context.Context, slug string, j Job) {
 					s.fail(slug, j, "invalid-provider-tool")
 					return
 				}
+				if webCalls == 5 {
+					remaining := make([]ai.Tool, 0, len(req.Tools))
+					for _, tool := range req.Tools {
+						if tool.Name != "search_web" {
+							remaining = append(remaining, tool)
+						}
+					}
+					req.Tools = remaining
+				}
 				results, searchErr := searcher.Search(ctx, query)
 				response := map[string]any{"status": "unavailable", "message": "搜索未完成，不得声称最新信息已核验"}
 				if searchErr == nil {
-					if len(results) > 5 {
-						results = results[:5]
-					}
 					response = map[string]any{"status": "ok", "results": results}
 				}
 				raw, _ := json.Marshal(response)
-				if len(raw) > 16000 {
-					s.fail(slug, j, "search-budget-exhausted")
-					return
+				room, _ := ai.CheckGenerationRequest(req, p)
+				limit := min(50000, max(0, room-512))
+				if ai.EstimateTextTokens(string(raw)) > limit {
+					raw = []byte(teacher.LimitSearchText(teacher.FormatSearchResults(results), limit))
 				}
 				req.Messages = append(req.Messages, ai.GatewayMessage{Role: "tool", ToolCallID: call.ProviderCallID, Content: string(raw)})
 				if mapJob {

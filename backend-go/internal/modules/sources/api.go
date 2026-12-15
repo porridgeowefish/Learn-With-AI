@@ -7,6 +7,7 @@ import (
 	ocr "github.com/xmz14/lll/backend-go/internal/modules/sources/internal/ocr"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/parser"
 	processing "github.com/xmz14/lll/backend-go/internal/modules/sources/internal/processing"
+	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/render"
 	retrieval "github.com/xmz14/lll/backend-go/internal/modules/sources/internal/retrieval"
 	impl "github.com/xmz14/lll/backend-go/internal/modules/sources/internal/store"
 	"sort"
@@ -122,4 +123,9 @@ func ProcessImageOCR(slug string, store *Store, sourceID, revisionID string) err
 func ExtractDocumentText(ctx context.Context, path, filename string) (string, error) {
 	result, err := parser.Extract(ctx, path, filename)
 	return result.Content, err
+}
+
+// RenderReferencePage rasterizes an in-memory public technical document.
+func RenderReferencePage(ctx context.Context, data []byte, page int) ([]byte, error) {
+	return render.Render(ctx, data, page)
 }

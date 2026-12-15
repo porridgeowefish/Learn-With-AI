@@ -17,3 +17,7 @@
 .unit small { color: var(--muted); line-height: 1.55; margin-top: 3px; }
 .unitIcon { color: var(--accent-ink); }
 .summary { border: 0; background: none; color: var(--accent-ink); cursor: pointer; font: inherit; font-size: .78rem; white-space: nowrap; }
+
+.unit[data-completed="true"] { background: color-mix(in srgb, #21a36e 12%, var(--card)); }
+.unit[data-completed="true"] .unitIcon, .done { color: color-mix(in srgb, #159960 65%, var(--fg)); }
+.done { display: inline-block; margin-left: 10px; font-size: .78rem; }

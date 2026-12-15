@@ -33,9 +33,10 @@ export function LearningCalendar() {
   const todayTasks = byDate.get(selected) ?? [];
   const open = useMutation({
     mutationFn: (item: StudyEvent) => openStudyUnit(item.slug!, item.topicId!),
-    onSuccess: ({ slug }) => {
+    onSuccess: ({ slug, folderId }) => {
+      void client.invalidateQueries({ queryKey: qk.folders.all() });
       void client.invalidateQueries({ queryKey: qk.projects.all() });
-      navigate(`/project/${slug}/teacher`);
+      navigate(`/project/${slug}/teacher`, { state: { revealFolder: folderId } });
     },
   });
 
@@ -79,7 +80,7 @@ export function LearningCalendar() {
                 <time dateTime={key} className={s.dayNumber}>{date.getDate()}</time>
                 {items.slice(0, 3).map(item => <span className={s.event} key={item.id}
                   data-kind={item.kind} data-completed={item.completed} title={item.title}>
-                  <i aria-hidden="true" /><span>{item.title}</span>
+                  <i aria-hidden="true" /><span>{item.completed && '✓ '}{item.title}</span>
                 </span>)}
                 {items.length > 3 && <small className={s.more}>另有 {items.length - 3} 项</small>}
               </button>;
@@ -88,6 +89,7 @@ export function LearningCalendar() {
           <footer className={s.legend}>
             <span><i data-kind="study" />学习</span>
             <span><i data-kind="review" />复习</span>
+            <span><i data-completed="true" />已完成</span>
           </footer>
         </section>
         <aside className={s.agenda} aria-label="当日安排">
@@ -97,7 +99,7 @@ export function LearningCalendar() {
           </header>
           {calendar.isPending ? <p className={s.empty}>正在读取日历…</p>
             : !todayTasks.length ? <p className={s.empty}>当天没有安排。</p>
-              : <ul>{todayTasks.map(item => <li className={s.task} key={item.id} data-kind={item.kind}>
+              : <ul>{todayTasks.map(item => <li className={s.task} data-completed={item.completed} key={item.id} data-kind={item.kind}>
                 <div className={s.taskKind}><i />{item.kind === 'review' ? '复习' : '学习'}{item.completed && <span> · 已完成</span>}</div>
                 <h3>{item.title}</h3>
                 {item.course && <small>{item.course}</small>}

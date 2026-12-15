@@ -144,3 +144,5 @@ var IsExtractedMediaText = conversation.IsExtractedMediaText
 func BuildFeynmanComposition(ctx context.Context, review string) (ai.ComposedPrompt, error) {
 	return service.BuildFeynmanComposition(ctx, review)
 }
+
+func LimitSearchText(text string, limit int) string { return websearch.LimitText(text, limit) }

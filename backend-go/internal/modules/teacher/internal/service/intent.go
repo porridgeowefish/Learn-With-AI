@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/xmz14/lll/backend-go/internal/idgen"
@@ -104,7 +105,10 @@ func parseToolIntent(raw string) (toolIntent, error) {
 		case "search_web":
 			limit = maxSearchQueryRunes
 		case "find_learning_visual":
-			if action.Kind != "diagram" && action.Kind != "molecule" && action.Kind != "manufacturing" {
+			if action.Kind == "institution" {
+				limit = 1800
+			}
+			if !slices.Contains(visualKinds, action.Kind) {
 				return toolIntent{}, errors.New("invalid visual intent")
 			}
 		case "search_source":

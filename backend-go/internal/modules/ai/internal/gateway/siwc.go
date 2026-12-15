@@ -64,6 +64,10 @@ func streamResponses(ctx context.Context, p askaiconfig.Provider, in Request, em
 		if role == "system" {
 			role = "developer"
 		}
+		if role == "user" && len(m.VisualJPEG) > 0 {
+			input = append(input, map[string]any{"role": role, "content": []map[string]any{{"type": "input_text", "text": m.Content}, {"type": "input_image", "image_url": visualURL(m)}}})
+			continue
+		}
 		input = append(input, map[string]any{"role": role, "content": m.Content})
 	}
 	body := map[string]any{"model": p.Model, "input": input, "store": false, "stream": true}

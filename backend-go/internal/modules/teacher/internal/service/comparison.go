@@ -330,7 +330,7 @@ func streamComparison(ctx context.Context, client *llmcloud.Client, conversation
 					emitSafely(StreamFrame{Type: "comparison-delta", Data: map[string]any{"arm": side.id, "replace": true}})
 				}
 				if event.Type == "comparison-tool-call" {
-					if runtime == nil || event.ToolCall == nil || event.ResultID == "" || event.Room < 0 || event.Room > 4000 {
+					if runtime == nil || event.ToolCall == nil || event.ResultID == "" || event.Room < 0 || event.Room > 50000 {
 						return errors.New("invalid comparison tool call")
 					}
 					result := runtime.execute(ctx, *event.ToolCall, event.Room)
@@ -338,11 +338,19 @@ func streamComparison(ctx context.Context, client *llmcloud.Client, conversation
 						encoded, _ := json.Marshal(sourceError(result.Code))
 						result.Text = string(encoded)
 					}
-					return client.SubmitComparisonToolResult(ctx, event.ResultID, result.Text, result.Final || runtime.webCalls >= 2)
+					var pictures []llmcloud.ComparisonPicture
+					for _, m := range runtime.pendingPictures {
+						pictures = append(pictures, llmcloud.ComparisonPicture{Label: m.Content, JPEG: m.VisualJPEG})
+					}
+					runtime.pendingPictures = nil
+					return client.SubmitComparisonToolResult(ctx, event.ResultID, result.Text, result.Final || runtime.webCalls >= 5, pictures...)
 				}
 				return nil
 			})
 			side.text = reply.String()
+			if runtime != nil && err == nil {
+				side.text = runtime.checkPictures(side.text)
+			}
 			side.complete = err == nil && strings.TrimSpace(side.text) != ""
 			var remote *llmcloud.RemoteError
 			if err != nil {

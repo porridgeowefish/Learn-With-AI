@@ -3,6 +3,7 @@ package teacherservice
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/xmz14/lll/backend-go/internal/modules/ai"
@@ -12,9 +13,10 @@ import (
 var searchFigures = visuals.Search
 var searchManufacturing = visuals.SearchManufacturing
 
+var visualKinds = []string{"diagram", "molecule", "manufacturing", "ecmwf", "cma", "noaa", "nasa", "bioimage", "photo", "institution"}
 var visualTool = ai.Tool{Name: "find_learning_visual", Description: promptText("tools/visual/description"), Schema: map[string]any{
 	"type": "object", "additionalProperties": false,
-	"properties": map[string]any{"kind": map[string]any{"type": "string", "enum": []string{"diagram", "molecule", "manufacturing"}}, "query": map[string]any{"type": "string", "maxLength": 120}},
+	"properties": map[string]any{"kind": map[string]any{"type": "string", "enum": visualKinds}, "query": map[string]any{"type": "string", "maxLength": 1800}},
 	"required":   []string{"kind", "query"},
 }}
 
@@ -23,13 +25,21 @@ var visualInstructions = promptText("tools/visual/instructions")
 func executeVisualTool(ctx context.Context, args map[string]any, room int) (string, string) {
 	kind, _ := args["kind"].(string)
 	query, _ := args["query"].(string)
-	if len(args) != 2 || (kind != "diagram" && kind != "molecule" && kind != "manufacturing") || strings.TrimSpace(query) == "" || len([]rune(query)) > 120 {
+	limit := 120
+	if kind == "institution" {
+		limit = 1800
+	}
+	if len(args) != 2 || !slices.Contains(visualKinds, kind) || strings.TrimSpace(query) == "" || len([]rune(query)) > limit {
 		return "", "invalid_arguments"
 	}
 	if kind == "manufacturing" {
 		return executeManufacturingVisual(ctx, query, room)
 	}
-	figures, err := searchFigures(ctx, kind, query)
+	search := searchFigures
+	if kind != "diagram" && kind != "molecule" {
+		search = visuals.Institutional
+	}
+	figures, err := search(ctx, kind, query)
 	if err != nil {
 		return "", "visuals_unavailable"
 	}

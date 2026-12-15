@@ -1,5 +1,5 @@
 // Synthetic preview only: does not fetch Commons, PubChem, or a model.
-export const previewFigureAnswer = '这是一张开放图示的展示样例，用来说明部件的相对位置。实际教学会保留检索结果的作者、许可和来源。\n\n```learning-visual\n' + JSON.stringify({provider:'commons', asset:'a/ab/Preview_gear.svg',title:'齿轮结构（设计预览示意）',author:'Learn-With-AI 设计预览',license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',sourceUrl:'https://commons.wikimedia.org/wiki/Category:Gears'})+'\n```';
+export const previewFigureAnswer = '这是一张开放图示的展示样例，请观察两个轮子的相对位置，哪处细节能支持你的判断？实际教学会保留检索结果的作者、许可和来源。\n\n```learning-visual\n' + JSON.stringify({provider:'snapshot', asset:'a'.repeat(64),title:'齿轮结构（设计预览示意）',author:'Learn-With-AI 设计预览',license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',sourceUrl:'https://commons.wikimedia.org/wiki/Category:Gears'})+'\n```';
 
 const manufacturing = [
   ['wafer', '前道：晶圆与重复建层', '晶圆上的芯片并行加工；薄膜、光刻、刻蚀等步骤会重复，不是每台设备只经过一次。', '<circle cx="230" cy="115" r="83"/><path d="M175 52v126m36-143v160m36-160v160m36-143v126M151 90h158m-164 36h170m-145 36h120"/>'],

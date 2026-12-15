@@ -98,7 +98,7 @@ export async function readAssistantSettlements(requestIds: string[]) {
 export const confirmCourse = (course: CourseProposal, operationId: string, folderId: string | undefined, signal: AbortSignal) =>
   http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, folderId, timeZone }, { signal });
 
-export const openStudyUnit = (slug: string, topicId: string) => http.post<{ slug: string }>(
+export const openStudyUnit = (slug: string, topicId: string) => http.post<{ slug: string; folderId?: string }>(
   `/api/projects/${encodeURIComponent(slug)}/units/${encodeURIComponent(topicId)}/open`,
 );
 

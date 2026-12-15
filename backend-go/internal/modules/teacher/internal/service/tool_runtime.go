@@ -7,6 +7,7 @@ import (
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/learningprofile"
 	sources "github.com/xmz14/lll/backend-go/internal/modules/sources"
+	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/visuals"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/websearch"
 	"strings"
 )
@@ -16,6 +17,8 @@ type toolOutcome struct {
 	Final      bool
 }
 type responseTools struct {
+	pictures                                                     map[string]visuals.Snapshot
+	pendingPictures                                              []ai.GatewayMessage
 	bound                                                        *ai.BoundTools
 	reading                                                      *responseSources
 	searcher                                                     websearch.Searcher
@@ -106,6 +109,9 @@ func (r *responseTools) visual(ctx context.Context, args map[string]any) (any, e
 		return toolOutcome{Code: "budget_exhausted", Final: true}, nil
 	}
 	text, code := executeVisualTool(ctx, args, r.room)
+	if code == "" {
+		text, code = r.attachPictures(ctx, text)
+	}
 	return toolOutcome{Text: text, Code: code}, nil
 }
 func (r *responseTools) web(ctx context.Context, args map[string]any) (any, error) {
@@ -114,7 +120,7 @@ func (r *responseTools) web(ctx context.Context, args map[string]any) (any, erro
 	if r.searcher == nil || e != nil || !live.Settings.Search.Enabled {
 		return toolOutcome{Code: "websearch_disabled"}, nil
 	}
-	if r.webCalls > 2 {
+	if r.webCalls > 5 {
 		return toolOutcome{Code: "tool_limit_reached", Final: true}, nil
 	}
 	if r.room < 256 {
@@ -131,5 +137,5 @@ func (r *responseTools) web(ctx context.Context, args map[string]any) (any, erro
 		return toolOutcome{Code: "websearch_unavailable"}, nil
 	}
 	r.emit(StreamFrame{Type: "search-completed", Data: map[string]any{"query": query, "count": len(results)}})
-	return toolOutcome{Text: ai.TruncateTokens(websearch.FormatResults(results), min(2000, r.room))}, nil
+	return toolOutcome{Text: websearch.LimitText(websearch.FormatResults(results), min(50000, r.room))}, nil
 }

@@ -61,6 +61,14 @@ export function Sidebar() {
   const collapsedFolderIds = useUiStore((st) => st.collapsedFolderIds);
   const toggleFolderCollapsed = useUiStore((st) => st.toggleFolderCollapsed);
   const collapsed = new Set(collapsedFolderIds);
+  const revealed = useRef<string>();
+  useLayoutEffect(() => {
+    const id = location.state?.revealFolder;
+    if (!id || revealed.current === location.key || !layout.folders.some(folder => folder.id === id)) return;
+    revealed.current = location.key;
+    if (collapsedFolderIds.includes(id)) toggleFolderCollapsed(id);
+    document.getElementById('topic-folder-' + id)?.scrollIntoView?.({ block: 'nearest' });
+  }, [location.key, location.state, layout.folders, collapsedFolderIds, toggleFolderCollapsed]);
 
   const [creating, setCreating] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -205,7 +213,7 @@ export function Sidebar() {
           const isOpen = !collapsed.has(f.id);
           const isRenaming = renamingId === f.id;
           return (
-            <div key={f.id} className={s.folder}>
+            <div key={f.id} id={'topic-folder-' + f.id} className={s.folder}>
               <div className={s.folderHeader}>
                 <button
                   type="button"

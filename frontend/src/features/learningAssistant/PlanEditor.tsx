@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/shared/client';
 import type { DisciplineLearningPlanResponse as Plan, DisciplineLearningTask as Task, DisciplineTopicScope } from '@/shared/types/api';
 import { useProjects, useDisciplineMap } from '@/features/projects';
-import { calendarKey, type CourseProposal } from './api';
+import { useStudyCalendar, calendarKey, type CourseProposal } from './api';
 import s from './PlanEditor.module.css';
 
 function Modal({ children, close }: { children: ReactNode; close: () => void }) {
@@ -23,12 +23,13 @@ type EditorProps = {
   date: string;
   selected?: string;
   topics?: DisciplineTopicScope[];
+  completed?: Set<string>;
   draft?: boolean;
   close: () => void;
   save: (tasks: Task[]) => Promise<void>;
 };
 
-function Tasks({ initial, date, selected, topics, draft, close, save }: EditorProps) {
+function Tasks({ initial, date, selected, topics, draft, completed, close, save }: EditorProps) {
   const [items, setItems] = useState(initial);
   const [filter, setFilter] = useState('');
   const visible = items.filter(item => [item.topicTitle, item.scheduledDate, item.goal].join(' ').toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
@@ -95,8 +96,8 @@ function Tasks({ initial, date, selected, topics, draft, close, save }: EditorPr
         </div>
         <input type="search" aria-label="查找学习任务" placeholder="按名称、日期或目标查找" value={filter} onChange={e => setFilter(e.target.value)} />
         {!visible.length && filter && <small>没有匹配的任务</small>}
-        {visible.map(item => <button key={item.id} type="button" aria-pressed={item.id === id} onClick={() => select(item.id)}>
-          <small>{item.scheduledDate || '待排期'}{item.status === 'completed' && ' · 已完成'}</small>
+        {visible.map(item => <button key={item.id} type="button" data-completed={item.status === 'completed' || completed?.has(item.id)} aria-pressed={item.id === id} onClick={() => select(item.id)}>
+          <small>{item.scheduledDate || '待排期'}{(item.status === 'completed' || completed?.has(item.id)) && ' · ✓ 已完成'}</small>
           {item.topicTitle || '新任务'}
         </button>)}
       </div>
@@ -149,6 +150,7 @@ export function CalendarEditor(props: CalendarProps) {
 
 function SavedTasks({ slug, selected, date, close }: CalendarProps & {slug: string}) {
   const client = useQueryClient();
+  const calendar = useStudyCalendar();
   const path = '/api/projects/' + encodeURIComponent(slug) + '/learning-plan';
   const map = useDisciplineMap(slug);
   const [revision] = useState(() => crypto.randomUUID());
@@ -156,7 +158,7 @@ function SavedTasks({ slug, selected, date, close }: CalendarProps & {slug: stri
     staleTime: Infinity, gcTime: 0, retry: false });
   if (!plan.data) return <><p>{plan.isError ? '无法读取学习计划。' : '正在读取计划…'}</p><button onClick={close}>关闭</button></>;
   const current = plan.data;
-  return <Tasks initial={current.items} selected={selected} date={date} close={close} topics={map.data?.topics?.topics}
+  return <Tasks completed={new Set(calendar.data?.items.filter(item => item.slug === slug && item.kind === 'study' && item.completed).map(item => item.taskId ?? ''))} initial={current.items} selected={selected} date={date} close={close} topics={map.data?.topics?.topics}
     save={async items => {
       await http.put<Plan>(path, { ...current, items }, { headers: { 'If-Match': '"' + (current.updatedAt ?? '') + '"' } });
       await client.invalidateQueries({ queryKey: calendarKey });

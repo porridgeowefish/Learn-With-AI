@@ -52,12 +52,18 @@ type ComparisonTeaching struct {
 	ReasoningEffort string          `json:"reasoningEffort,omitempty"`
 }
 
-func (c *Client) SubmitComparisonToolResult(ctx context.Context, id, text string, final bool) error {
+type ComparisonPicture struct {
+	Label string
+	JPEG  []byte
+}
+
+func (c *Client) SubmitComparisonToolResult(ctx context.Context, id, text string, final bool, pictures ...ComparisonPicture) error {
 	token, _ := c.promptSubject()
 	_, err := c.json(ctx, http.MethodPost, "v1/answer-comparison/tool-result", token, struct {
 		ID, Text string
 		Final    bool
-	}{id, text, final}, nil)
+		Pictures []ComparisonPicture `json:"pictures,omitempty"`
+	}{id, text, final, pictures}, nil)
 	return err
 }
 

@@ -136,9 +136,9 @@ export async function settings(ctx) {
   }
   if (path === '/api/health') return json({ok:true,workspace:state.workspace || '/设计预览/Learn-With-AI',stats:{projects:state.projects.length}});
   if (path.startsWith('/api/system/update')) {
-    state.update ||= {current:'0.8.14',latest:'0.8.15',available:true,canInstall:true,phase:'idle',downloadedBytes:0,totalBytes:48000000,
-      notesUrl:'https://gitee.com/szu-andrew/learn-with-ai/releases/tag/v0.8.15',
-      downloadUrl:'https://gitee.com/szu-andrew/learn-with-ai/releases/download/v0.8.15/learn-with-ai-0.8.15-windows-amd64.msi',
+    state.update ||= {current:'0.10.28',latest:'0.10.29',available:true,canInstall:true,phase:'idle',downloadedBytes:0,totalBytes:48000000,
+      notesUrl:'https://gitee.com/szu-andrew/learn-with-ai/releases/tag/v0.10.29',
+      downloadUrl:'https://gitee.com/szu-andrew/learn-with-ai/releases/download/v0.10.29/learn-with-ai-0.10.29-windows-amd64.msi',
       releaseNotes:'## 登录与模型连接\n\n- 支持 **自动保存** 学习模型。\n- 从设置打开使用教程。\n\n这里不会下载或执行安装程序。\n\n<!-- LWA-UPDATE-PARTS: preview -->'};
     const update=state.update;
     if (path.endsWith('/start')) { update.autoInstall=true; update.error=''; update.phase=update.phase==='ready'?'installing':'downloading'; }

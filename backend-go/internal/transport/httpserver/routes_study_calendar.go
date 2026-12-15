@@ -438,7 +438,7 @@ func (s *Server) handleOpenStudyUnit(w http.ResponseWriter, r *http.Request) {
 		if existing, e := projects.CourseSource(p.Slug); e == nil &&
 			existing.MapID == scope.Source.MapID && existing.MapVersionID == scope.Source.MapVersionID &&
 			existing.TopicID == scope.Source.TopicID && existing.BindingStatus != "unresolved" {
-			httpx.WriteJSON(w, http.StatusOK, map[string]string{"slug": p.Slug})
+			s.finishStudyLesson(w, source.MapSlug, p.Slug, http.StatusOK)
 			return
 		}
 	}
@@ -452,7 +452,39 @@ func (s *Server) handleOpenStudyUnit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.cache.Invalidate(slug)
-	httpx.WriteJSON(w, http.StatusCreated, map[string]string{"slug": slug})
+	s.finishStudyLesson(w, source.MapSlug, slug, http.StatusCreated)
+}
+
+// Called under projectTreeMu. Preserve manual moves and repair interrupted creation.
+func (s *Server) finishStudyLesson(w http.ResponseWriter, course, lesson string, status int) {
+	store, err := projects.NewFolderStore()
+	if err == nil {
+		layout, e := s.syncDisciplineMapFolders(store)
+		err = e
+		if err == nil {
+			target := -1
+			for i, f := range layout.Folders {
+				for _, slug := range f.SlugOrder {
+					if slug == lesson {
+						httpx.WriteJSON(w, status, map[string]string{"slug": lesson, "folderId": f.ID})
+						return
+					}
+				}
+				if f.MapProjectSlug == course {
+					target = i
+				}
+			}
+			if target >= 0 {
+				folder := &layout.Folders[target]
+				folder.SlugOrder = append(folder.SlugOrder, lesson)
+				if _, err = store.Replace(layout); err == nil {
+					httpx.WriteJSON(w, status, map[string]string{"slug": lesson, "folderId": folder.ID})
+					return
+				}
+			}
+		}
+	}
+	httpx.Error(w, http.StatusInternalServerError, "课堂已创建，暂时无法同步专题文件夹，请重试。")
 }
 
 func studyUnitScope(unit studyUnit) []string {

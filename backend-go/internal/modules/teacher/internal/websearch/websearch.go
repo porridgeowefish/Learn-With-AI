@@ -96,7 +96,7 @@ func (s chatgpt) Search(ctx context.Context, query string) ([]Result, error) {
 		return nil, promptErr
 	}
 	e = (ai.Configured{}).Stream(ctx, ai.GatewayRequest{ProviderID: s.providerID, WebSearch: true, System: prompt, Messages: []ai.GatewayMessage{{Role: "user", Content: query}}}, func(ev ai.GatewayEvent) {
-		if ev.Type == "text-delta" && out.Len() < 24000 {
+		if ev.Type == "text-delta" && out.Len() < 300000 {
 			out.WriteString(ev.Delta)
 		}
 	})
@@ -181,4 +181,20 @@ func FormatResults(results []Result) string {
 		out.WriteByte('\n')
 	}
 	return strings.TrimRight(out.String(), "\n")
+}
+
+// LimitText follows the gateway estimator, including mixed UTF-8 text.
+func LimitText(text string, limit int) string {
+	ascii, other := 0, 0
+	for offset, r := range text {
+		if r < 128 {
+			ascii++
+		} else {
+			other++
+		}
+		if (ascii+2)/3+(other*3+1)/2 > limit {
+			return text[:offset]
+		}
+	}
+	return text
 }

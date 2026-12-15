@@ -403,14 +403,14 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	}
 	var text, reasoning strings.Builder
 	recoveredUnexpectedTool := false
-	roundMessages := providerMessages
+	roundMessages := appendRecentPicture(providerMessages, budget.Available(initial))
 	runtimeTools, bindErr := bindResponseTools(tools, reading, searcher, s, slug, responseID, emit)
 	if bindErr != nil {
 		return bindErr
 	}
 	toolRounds := 0
 
-	for requestNumber := 0; requestNumber < 8; requestNumber++ {
+	for requestNumber := 0; requestNumber < 10; requestNumber++ {
 		if ctx.Err() != nil {
 			providerErr = ctx.Err()
 			break
@@ -419,7 +419,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 			providerErr = budgetErr
 			break
 		}
-		if latest, e := learningprofile.Read(); e != nil || !latest.Settings.Search.Enabled {
+		if latest, e := learningprofile.Read(); e != nil || !latest.Settings.Search.Enabled || runtimeTools.webCalls >= 5 {
 			filtered := tools[:0]
 			for _, tool := range tools {
 				if tool.Name != "search_web" {
@@ -512,7 +512,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 				_, _ = conversation.Append("tool-call-requested", map[string]any{"callId": call.CallID, "responseId": responseID, "toolName": call.ToolName})
 				_, _ = conversation.Append("tool-result-recorded", map[string]any{"callId": call.CallID, "status": "rejected", "code": "tool_not_offered"})
 			}
-			if recoveredUnexpectedTool || requestNumber == 7 {
+			if recoveredUnexpectedTool || requestNumber == 9 {
 				providerErr = errors.New("provider repeatedly requested an unavailable tool")
 				break
 			}
@@ -527,12 +527,13 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 		if !plannedRound {
 			roundMessages = append(roundMessages, assistant)
 		}
-		limited := toolRounds >= 6 || requestNumber >= 6
+		limited := toolRounds >= 8 || requestNumber >= 8
 		// Reserve a bounded result for every pending ID before any body is loaded.
 		resultRoom := budget.Available(ai.GatewayRequest{TurnInstructions: turnInstructions, Messages: roundMessages, Tools: tools}) - 256*len(pending) - 512
 		forceFinal := limited
 		for _, call := range pending {
 			_, _ = conversation.Append("tool-call-requested", map[string]any{"callId": call.CallID, "responseId": responseID, "toolName": call.ToolName, "arguments": call.Arguments})
+			previousPictures := len(runtimeTools.pendingPictures)
 			resultText := ""
 			resultStatus := "executed"
 			code := ""
@@ -565,17 +566,17 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 			} else {
 				roundMessages = append(roundMessages, ai.GatewayMessage{Role: "tool", ToolCallID: call.ProviderCallID, Content: resultText})
 			}
-			resultRoom -= ai.EstimateTextTokens(resultText) + 32
+			resultRoom -= ai.EstimateTextTokens(resultText) + 32 + (len(runtimeTools.pendingPictures)-previousPictures)*2600
 		}
+		roundMessages = append(roundMessages, runtimeTools.pendingPictures...)
+		runtimeTools.pendingPictures = nil
 		toolRounds++
 		if streamErr != nil {
 			providerErr = streamErr
 			break
 		}
-		if runtimeTools.webCalls >= 2 {
-			forceFinal = true
-		}
-		if forceFinal || requestNumber >= 6 {
+
+		if forceFinal || requestNumber >= 8 {
 			tools = nil
 			turnInstructions += "\n" + promptText("teaching/runtime/tools-finished")
 		}
@@ -609,6 +610,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	}
 	if status == "completed" {
 		answer, citations, coverage := reading.verifiedAnswer(ctx, text.String())
+		answer = runtimeTools.checkPictures(answer)
 		message.SourceCitations, message.ReadingCoverage = citations, coverage
 		if answer != text.String() {
 			for i := range message.Blocks {

@@ -18,6 +18,10 @@ func EstimateTextTokens(s string) int {
 func EstimateInputTokens(req Request) int {
 	n := EstimateTextTokens(req.System) + EstimateTextTokens(req.TurnInstructions) + 64
 	for _, message := range req.Messages {
+		if len(message.VisualJPEG) > 0 {
+			n += 2048
+			message.VisualJPEG = nil
+		}
 		raw, _ := json.Marshal(message)
 		n += EstimateTextTokens(string(raw)) + 24
 	}

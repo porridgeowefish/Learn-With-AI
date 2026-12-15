@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { EnvelopeClosedIcon, GitHubLogoIcon, PersonIcon } from '@radix-ui/react-icons';
 import { cloudAction as action, githubLogin, readCloudDailyHistory, readCloudStatus, type Account, type CloudStatus as Status, type Wallet } from '@/features/cloud-account/api';
+import { UpdatePanel } from '@/features/settings';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
 import s from './CloudAccount.module.css';
@@ -65,20 +66,19 @@ export function CloudAccount() {
 
   return (
     <>
-      <button type="button" className={s.trigger} aria-haspopup={account ? 'dialog' : undefined} onClick={() => {
-        if (!account) { navigate('/login'); return; }
+      <button type="button" className={s.trigger} aria-haspopup="dialog" onClick={() => {
         setOpen(true); void status.refetch();
       }}>
         <span className={s.avatar} aria-hidden="true">{account ? Array.from(name)[0]?.toUpperCase() : <PersonIcon />}</span>
         <span className={s.accountName}>{account ? name : '登录'}</span>
       </button>
-      {account && <Modal open={open} onOpenChange={next => {
+      {open && <Modal open={open} onOpenChange={next => {
         setOpen(next);
         if (!next) { showIdentity(); setShowHistory(false); }
-      }} size="sm" title={showEmailBinding ? '绑定邮箱' : unlinkProvider ? unlinkTitle : '我的账号'}
+      }} size="sm" title={!account ? '账号与更新' : showEmailBinding ? '绑定邮箱' : unlinkProvider ? unlinkTitle : '我的账号'}
         description={showEmailBinding ? '绑定后可以通过邮箱找回密码。' :
-          unlinkProvider ? unlinkDescription : name}>
-          {showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
+          unlinkProvider ? unlinkDescription : account ? name : '未登录也可以检查和安装更新。'}>
+          {!account ? <Button variant="primary" onClick={() => { setOpen(false); navigate('/login'); }}>登录</Button> : showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
             onSent={() => setMessage('验证码已发送，请查收邮件。')} onBound={linked => {
             updateAccount(linked);
             setIdentityView(undefined);
@@ -144,6 +144,7 @@ export function CloudAccount() {
             })}>退出登录</Button>
           </div>}
         {message && <p className={s.caption} role="status">{message}</p>}
+        {!identityView && <UpdatePanel compact />}
       </Modal>}
     </>
   );

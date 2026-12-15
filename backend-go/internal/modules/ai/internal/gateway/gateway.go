@@ -3,6 +3,7 @@ package teachergateway
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,7 +29,8 @@ import (
 // the openai tool_calls/role=tool shape and the anthropic tool_use/tool_result
 // blocks when present.
 type Message struct {
-	Pinned     bool `json:"-"`
+	VisualJPEG []byte `json:"visualJPEG,omitempty"`
+	Pinned     bool   `json:"-"`
 	Role       string
 	Content    string
 	ToolCalls  []ToolCall
@@ -253,6 +255,9 @@ func (s *toolBufferSet) drain() []openAIBuffer {
 // including tool_calls and role=tool continuations for the search loop.
 func openAIMessage(message Message) map[string]any {
 	out := map[string]any{"role": message.Role, "content": message.Content}
+	if message.Role == "user" && len(message.VisualJPEG) > 0 {
+		out["content"] = []map[string]any{{"type": "text", "text": message.Content}, {"type": "image_url", "image_url": map[string]any{"url": visualURL(message)}}}
+	}
 	if len(message.ToolCalls) > 0 && message.ProviderContent != "" {
 		out["content"] = message.ProviderContent
 	}
@@ -334,6 +339,9 @@ func anthropicMessage(message Message) map[string]any {
 			blocks = append(blocks, map[string]any{"type": "tool_use", "id": call.ProviderCallID, "name": call.ToolName, "input": call.Arguments})
 		}
 		return map[string]any{"role": "assistant", "content": blocks}
+	}
+	if message.Role == "user" && len(message.VisualJPEG) > 0 {
+		return map[string]any{"role": "user", "content": []map[string]any{{"type": "text", "text": message.Content}, {"type": "image", "source": map[string]any{"type": "base64", "media_type": "image/jpeg", "data": base64.StdEncoding.EncodeToString(message.VisualJPEG)}}}}
 	}
 	return map[string]any{"role": message.Role, "content": message.Content}
 }
@@ -581,4 +589,8 @@ func (s *streamShape) flush() {
 	}
 	defer f.Close()
 	fmt.Fprintf(f, "%s model=%s %s\n", time.Now().UTC().Format(time.RFC3339), s.model, s.fingerprint())
+}
+
+func visualURL(m Message) string {
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(m.VisualJPEG)
 }

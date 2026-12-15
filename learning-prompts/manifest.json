@@ -36,7 +36,7 @@
     },
     {
       "variables": [],
-      "sha256": "7c6e2ce43f64af3612e3053266d0fb73f62cfe4f24389f04223abe452a427f74",
+      "sha256": "0c657ca7f71b6671f020fec3db2c8b5b978f1fa560939456e0a97ef62683b55d",
       "path": "learning-prompts/auxiliary/tool-intent.md"
     },
     {
@@ -174,12 +174,12 @@
     },
     {
       "variables": [],
-      "sha256": "ea15e23be9b4c40fa0bcc52b14972a597e408e56f4ff45fc383222510d7ece36",
+      "sha256": "5c67a584d754f562ef45d9448a4afa77b5a2d92f890b133c2bccd62e5e109e60",
       "path": "learning-prompts/tools/visual.json"
     },
     {
       "variables": [],
-      "sha256": "3d533ae43c726ca78db133f8956aa415d42cf9c0853a96491c1cc4be65db9a24",
+      "sha256": "8805d595770abc8fcc9e5d6625588497713451d21891f80c874ab2e68353e37c",
       "path": "learning-prompts/tools/web-search.json"
     }
   ]
