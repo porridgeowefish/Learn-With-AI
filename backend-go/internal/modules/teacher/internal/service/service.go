@@ -60,7 +60,7 @@ func (s *Service) StreamOpening(ctx context.Context, slug, providerID string, em
 
 type Service struct {
 	Gateway         ai.Gateway
-	OnCompleted     func(projectSlug, responseID string)
+	OnCompleted     func(projectSlug, responseID, lessonIntent string)
 	OnSourceReading func(map[string]any)
 	OnSourceUpdated func(string, sourcestore.Source)
 }
@@ -313,6 +313,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 	var providerErr error
 	allowSources := selected["list_source_documents"]
 	var plannedCalls []ai.ToolCall
+	lessonIntent := ""
 	if learner.Role == "learner" && ctx.Err() == nil {
 		var plan toolIntent
 		var intentUsage map[string]int
@@ -328,6 +329,10 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 			_, _ = conversation.Append("tool-intent-evaluated", map[string]any{"responseId": responseID, "status": "fallback"})
 			turnInstructions += "\n" + promptText("teaching/runtime/intent-unavailable")
 		} else {
+			switch plan.LessonIntent {
+			case "finish", "continue", "pause":
+				lessonIntent = plan.LessonIntent
+			}
 			filtered := make([]ai.Tool, 0, len(tools))
 			for _, tool := range tools {
 				if plan.allows(tool.Name) {
@@ -338,7 +343,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 			allowSources = allowSources && plan.allows("list_source_documents")
 			var unavailable []string
 			plannedCalls, unavailable = plan.calls(tools)
-			_, _ = conversation.Append("tool-intent-evaluated", map[string]any{"responseId": responseID, "status": "evaluated", "required": plan.Required, "forbidden": plan.Forbidden, "unavailable": unavailable})
+			_, _ = conversation.Append("tool-intent-evaluated", map[string]any{"responseId": responseID, "status": "evaluated", "lessonIntent": lessonIntent, "required": plan.Required, "forbidden": plan.Forbidden, "unavailable": unavailable})
 			if len(unavailable) > 0 {
 				notice, e := ai.RenderPrompt("teaching/runtime/tool-unavailable", map[string]string{"tools": strings.Join(unavailable, ", ")})
 				if e != nil {
@@ -647,7 +652,7 @@ func (s *Service) streamTeacherResponse(ctx context.Context, slug string, conver
 		learningprofile.Observe(slug, learner.ID, learnerText, effectiveProviderID, s.Gateway)
 	}
 	if s.OnCompleted != nil && learner.Role != "system" {
-		s.OnCompleted(slug, responseID)
+		s.OnCompleted(slug, responseID, lessonIntent)
 	}
 	return nil
 }

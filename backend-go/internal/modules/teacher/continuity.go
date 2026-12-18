@@ -1,9 +1,6 @@
 package teacher
 
 import (
-	"regexp"
-	"strings"
-
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/projects"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/continuity"
@@ -17,23 +14,21 @@ func NewSummaryService(g ai.Gateway) *SummaryService { return continuity.New(g) 
 var TeachingSummaries = continuity.List
 var RevokeTeachingSummary = continuity.Revoke
 
-var courseFinish = regexp.MustCompile(`^(?:好的?[，,、 ]*)?(?:(?:这节|这课|本节|本单元|这个单元|今天这节)(?:课)?(?:我)?学(?:习)?完了|(?:我)?学完了|(?:请)?结束(?:本次|这次|这节|本节)(?:教学|课程|课|学习)|(?:这节|本节|今天)就到这里)[。！! ]*$`)
-
-// ObserveCourseCompletion seals a lesson after the learner closes it in the classroom.
-
-func ObserveCourseCompletion(s *SummaryService, slug string, info ResponseInfo, learner Message) error {
-	var text strings.Builder
-	for _, block := range learner.Blocks {
-		if block.Type == "markdown" {
-			text.WriteString(block.Source)
-		}
+// ObserveCourseTurn records the first new learning turn or seals the current session.
+func ObserveCourseTurn(s *SummaryService, slug string, info ResponseInfo, turn SequencedMessage, intent string) error {
+	if intent != "continue" && intent != "finish" {
+		return nil
 	}
-	if !courseFinish.MatchString(strings.TrimSpace(text.String())) {
+	learner := turn.Message
+	if learner.Role != "learner" || learner.Status != "completed" || learner.ID != info.TriggeringLearnerMessageID || info.Superseded {
 		return nil
 	}
 	source, err := projects.CourseSource(slug)
 	if err != nil || source.Type != projects.SourceDisciplineMap || source.MapID == "" || source.BindingStatus == "unresolved" {
 		return nil
+	}
+	if intent == "continue" {
+		return continuity.Begin(slug, turn.Seq)
 	}
 	conversation, err := NewConversation(slug)
 	if err != nil {

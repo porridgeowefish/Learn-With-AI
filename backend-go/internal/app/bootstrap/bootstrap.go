@@ -64,14 +64,15 @@ func Build() *App {
 		println("summary startup:", err.Error())
 	}
 	server.AttachSummaries(summaries)
-	teaching.OnCompleted = func(slug, responseID string) {
+	teaching.OnCompleted = func(slug, responseID, lessonIntent string) {
 		if store, err := teacher.NewConversation(slug); err == nil {
 			if info, found, err := store.ResponseByID(responseID); err == nil && found {
-				if messages, err := store.AllMessages(); err == nil {
-					for _, message := range messages {
+				if messages, err := store.SequencedMessages(); err == nil {
+					for _, item := range messages {
+						message := item.Message
 						if message.ID == info.TriggeringLearnerMessageID && message.Role == "learner" {
-							if err := teacher.ObserveCourseCompletion(summaries, slug, info, message); err != nil {
-								println("course completion:", slug, err.Error())
+							if err := teacher.ObserveCourseTurn(summaries, slug, info, item, lessonIntent); err != nil {
+								println("course turn:", slug, err.Error())
 							}
 							content := ""
 							for _, block := range message.Blocks {

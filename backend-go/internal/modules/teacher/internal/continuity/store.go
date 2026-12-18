@@ -152,6 +152,9 @@ func Begin(slug string, seq uint64) error {
 	start := seq
 	if len(s.Summaries) == 0 {
 		start = 0
+	} else if seq <= s.Summaries[len(s.Summaries)-1].ThroughSeq+1 {
+		// Regenerating an old answer must not reopen a sealed lesson.
+		return nil
 	}
 	s.Active = &session{ID: idgen.New("lesson"), FromSeq: start}
 	return save(slug, s)
@@ -177,6 +180,9 @@ func Confirm(slug, learnerID, ackID string, learnerSeq uint64, sourceProviderID 
 	}
 	if learnerSeq == 0 {
 		return Summary{}, errors.New("confirmation must be a durable learner message")
+	}
+	if s.Active != nil && learnerSeq <= s.Active.FromSeq {
+		return Summary{}, errors.New("confirmation predates active teaching")
 	}
 	c, e := conversation.New(slug)
 	if e != nil {

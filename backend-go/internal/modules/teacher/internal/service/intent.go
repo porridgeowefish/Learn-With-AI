@@ -15,7 +15,8 @@ import (
 var intentPrompt = promptText("auxiliary/tool-intent")
 
 type toolIntent struct {
-	Required []struct {
+	LessonIntent string `json:"lessonIntent"`
+	Required     []struct {
 		Tool  string `json:"tool"`
 		Query string `json:"query"`
 		Kind  string `json:"kind"`
@@ -51,7 +52,8 @@ func (s *Service) inferToolIntent(ctx context.Context, providerID, model, learne
 			recent = append(recent, ai.GatewayMessage{Role: m.Role, Content: content})
 		}
 	}
-	recent = append(recent, ai.GatewayMessage{Role: "user", Content: "判断这一条学习者请求（最近消息只用于消解指代）：\n" + ai.TruncateTokens(learnerText, 1200)})
+	current := ai.TruncateTokens(learnerText, 1200)
+	recent = append(recent, ai.GatewayMessage{Role: "user", Content: "判断这一条学习者请求（最近消息只用于消解指代）：\n" + current})
 	var out strings.Builder
 	usage := map[string]int{}
 	hidden := false
@@ -79,6 +81,10 @@ func (s *Service) inferToolIntent(ctx context.Context, providerID, model, learne
 		return toolIntent{}, usage, ctx.Err()
 	}
 	plan, err := parseToolIntent(out.String())
+	// A missing tail can reverse a learner's request. Keep tool routing only.
+	if current == "" || current != learnerText {
+		plan.LessonIntent = ""
+	}
 	return plan, usage, err
 }
 
