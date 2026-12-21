@@ -39,15 +39,16 @@ type learningAssistantReply struct {
 
 func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Messages    []ai.GatewayMessage `json:"messages"`
-		Attachments []studyAttachment   `json:"attachments"`
-		TimeZone    string              `json:"timeZone"`
-		ReviewStage string              `json:"reviewStage"`
-		Draft       *studyCourse        `json:"draft,omitempty"`
-		Assisted    bool                `json:"assisted"`
-		ReviewID    string              `json:"reviewId"`
-		FolderID    string              `json:"folderId"`
-		ProviderID  string              `json:"providerId"`
+		Messages        []ai.GatewayMessage `json:"messages"`
+		Attachments     []studyAttachment   `json:"attachments"`
+		TimeZone        string              `json:"timeZone"`
+		ReviewStage     string              `json:"reviewStage"`
+		Draft           *studyCourse        `json:"draft,omitempty"`
+		Assisted        bool                `json:"assisted"`
+		ReviewID        string              `json:"reviewId"`
+		FolderID        string              `json:"folderId"`
+		ProviderID      string              `json:"providerId"`
+		ReasoningEffort string              `json:"reasoningEffort"`
 	}
 	if err := httpx.ReadJSON(r, &input); err != nil || len(input.Messages) == 0 ||
 		input.Messages[len(input.Messages)-1].Role != "user" {
@@ -119,6 +120,7 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 	output, err := completeStudyTurn(r.Context(), gateway, ai.GatewayRequest{
 		System: learningAssistantPrompt, Messages: messages,
 		ProviderID: strings.TrimSpace(input.ProviderID), BindingName: "teacher",
+		ReasoningEffort: strings.TrimSpace(input.ReasoningEffort),
 	}, last, materials, func(receipt *ai.CreditSettlement) {
 		if credit == nil {
 			credit = &teacher.CreditUsage{}

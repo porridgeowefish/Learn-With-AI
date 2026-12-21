@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHealth } from '@/app/api/health';
 import { http } from '@/shared/client';
 import type { ChatAttachment } from '@/features/learning';
+import type { Message } from './thread';
 
 export interface StudyUnit {
   title: string;
@@ -46,6 +47,24 @@ export interface ReviewProgress {
   assisted?: boolean;
 }
 
+export interface SessionSummary { id: string; title: string; updatedAt: number }
+export interface SavedSession extends SessionSummary {
+  messages: Message[];
+  review?: ReviewProgress;
+  model?: string;
+  efforts?: Record<string, string>;
+}
+
+const sessionQuery = (folderId?: string) => folderId ? '?' + new URLSearchParams({ folderId }) : '';
+export const readAssistantSessions = (folderId?: string) =>
+  http.get<SessionSummary[]>('/api/learning-assistant/sessions' + sessionQuery(folderId));
+const assistantSessionPath = (id: string, folderId?: string) =>
+  `/api/learning-assistant/sessions/${id || 'original'}${sessionQuery(folderId)}`;
+export const readAssistantSession = (id: string, folderId?: string) =>
+  http.get<SavedSession | null>(assistantSessionPath(id, folderId));
+export const saveAssistantSession = (session: SavedSession, folderId?: string) =>
+  http.put<void>(assistantSessionPath(session.id, folderId), session);
+
 export interface AssistantReply {
   recallPassed?: boolean;
   needsPractice?: boolean;
@@ -74,14 +93,16 @@ export function useStudyCalendar() {
 
 export function assistantTurn(
   messages: { role: 'user' | 'assistant'; content: string; proposal?: CourseProposal; created?: CreatedCourse }[],
-  attachments: StudyAttachment[], folderId: string | undefined, review: ReviewProgress | undefined, providerId: string, signal: AbortSignal,
+  attachments: StudyAttachment[], folderId: string | undefined, review: ReviewProgress | undefined,
+  providerId: string, reasoningEffort: string,
 ) {
   const latest = [...messages].reverse().find(item => item.proposal || item.created);
   return http.post<AssistantReply>('/api/learning-assistant', {
     draft: review ? undefined : latest?.proposal,
     messages: messages.map(({ role, content }) => ({ role, content })),
-    attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })), folderId, ...review, timeZone, providerId,
-  }, { signal });
+    attachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })),
+    folderId, ...review, timeZone, providerId, reasoningEffort: reasoningEffort || undefined,
+  });
 }
 
 export async function readAssistantSettlements(requestIds: string[]) {
@@ -95,8 +116,8 @@ export async function readAssistantSettlements(requestIds: string[]) {
   return settlements;
 }
 
-export const confirmCourse = (course: CourseProposal, operationId: string, folderId: string | undefined, signal: AbortSignal) =>
-  http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, folderId, timeZone }, { signal });
+export const confirmCourse = (course: CourseProposal, operationId: string, folderId: string | undefined) =>
+  http.post<CreatedCourse>('/api/learning-assistant/courses', { course, operationId, folderId, timeZone });
 
 export const openStudyUnit = (slug: string, topicId: string) => http.post<{ slug: string; folderId?: string }>(
   `/api/projects/${encodeURIComponent(slug)}/units/${encodeURIComponent(topicId)}/open`,

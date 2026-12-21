@@ -26,3 +26,61 @@
 .review span { flex: 1 1 16em; overflow-wrap: anywhere; }
 .review small { display: block; margin-top: 4px; color: var(--muted); }
 .proposal > .secondary { margin-right: 10px; }
+
+.sessionBar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 8px;
+  width: min(820px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 8px 0 0;
+}
+.history {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  width: min(100%, 350px);
+  max-height: min(50vh, 350px);
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 5px 22px rgb(var(--shadow-color) / .12);
+}
+.history ul { margin: 4px; padding: 0; list-style: none; }
+.history p { margin: 12px; color: var(--muted); font-size: .85rem; }
+.history button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: .85rem;
+  text-align: start;
+  cursor: pointer;
+}
+.history button:hover, .history button[aria-current] { background: var(--surface-tint); }
+.history time { flex-shrink: 0; color: var(--muted); font-size: .75rem; }
+.history span, .queue li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue {
+  min-height: 0;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-tint);
+  font-size: .82rem;
+}
+.queue ol { margin: 4px 0 0; padding: 0 0 0 1.5em; max-height: min(16vh, 100px); overflow: auto; }
+.queue li { padding: 2px 0; }
+.queue li span { display: inline-block; vertical-align: middle; max-width: calc(100% - 60px); }
+.queue li button { margin-inline-start: 6px; padding: 3px 7px; vertical-align: middle; }

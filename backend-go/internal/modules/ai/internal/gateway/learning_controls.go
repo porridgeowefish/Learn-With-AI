@@ -2,10 +2,13 @@ package teachergateway
 
 import (
 	"fmt"
-	config "github.com/xmz14/lll/backend-go/internal/modules/ai/internal/aiconfig"
 	"regexp"
 	"strings"
+
+	config "github.com/xmz14/lll/backend-go/internal/modules/ai/internal/aiconfig"
 )
+
+var datedModelSuffix = regexp.MustCompile(`-\d{4}-\d{2}-\d{2}$`)
 
 // Conservative protocol capabilities. Unknown/third-party models do not inherit
 // OpenAI features merely because they expose a compatible endpoint.
@@ -23,9 +26,9 @@ func ReasoningCapabilities(p config.Provider) []string {
 	if strings.Contains(m, "chat") || strings.Contains(m, "realtime") {
 		return []string{}
 	}
-	m = regexp.MustCompile(`-\d{4}-\d{2}-\d{2}$`).ReplaceAllString(m, "")
+	m = datedModelSuffix.ReplaceAllString(m, "")
 	switch m {
-	case "gpt-5.2", "gpt-5.3-codex", "gpt-5.4", "gpt-5.5", "gpt-5.6", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-terra":
+	case "gpt-5.2", "gpt-5.3-codex", "gpt-5.4", "gpt-5.5", "gpt-5.6", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra":
 		return []string{"low", "medium", "high", "xhigh"}
 	case "gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5.1", "o3", "o3-mini", "o4-mini":
 		return []string{"low", "medium", "high"}

@@ -6,7 +6,10 @@ const operations = new Map();
 const defaults = {
   appearance: {theme:'lychee-paper'},
   'ask-ai': {default:'preview',searchEngine:'google',bindings:{teacher:{providerId:'preview'}},
-    providers:[{id:'preview',kind:'openai',name:'设计演示连接',baseURL:'',apiKey:'',model:'demo'}]},
+    providers:[
+      {id:'preview',kind:'openai',name:'设计演示连接',baseURL:'',apiKey:'',model:'demo'},
+      {id:'preview-chatgpt',kind:'siwc',name:'ChatGPT（示例）',baseURL:'',apiKey:'',model:'gpt-5.4'},
+    ]},
 };
 
 const placeholders = new Set([
@@ -113,7 +116,9 @@ export async function settings(ctx) {
       state.settings.learning=input;
     }
     const providers = state.settings['ask-ai']?.providers || defaults['ask-ai'].providers;
-    return json({settings:state.settings.learning,capabilities:Object.fromEntries(providers.map(p=>[p.id,['low','medium','high','xhigh']]))});
+    return json({settings:state.settings.learning,capabilities:Object.fromEntries(providers.map(p=>[
+      p.id, p.kind === 'siwc' || p.id === 'preview' ? ['low','medium','high','xhigh'] : [],
+    ]))});
   }
   if (path.startsWith('/api/learning-memories')) {
     state.memories ||= [];
@@ -159,7 +164,7 @@ export async function settings(ctx) {
   if (path === '/api/model-connections/models') return json({models:[{id:'demo',contextWindowTokens:32000}],source:'preset',verifiedAt:new Date().toISOString()});
   if (key === 'ask-ai/probe') return json({ok:true});
   if (key === 'siwc') return json({connected:!!state.siwc,pending:false,email:'设计演示账户'});
-  if (key === 'siwc/models') return json({models:['demo']});
+  if (key === 'siwc/models') return json({models:['gpt-5.4']});
   if (key === 'siwc/start' || key === 'siwc/disconnect') {
     state.siwc = key === 'siwc/start';
     return json(state.siwc ? {authorizationUrl:'https://auth.openai.com/design-preview'} : {ok:true});

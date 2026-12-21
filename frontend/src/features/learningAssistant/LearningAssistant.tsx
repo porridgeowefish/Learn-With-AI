@@ -1,21 +1,21 @@
 import { DraftEditor } from './PlanEditor';
 import { useReviewInvitation } from './invitation';
 import { useStore } from 'zustand';
-import { threadFor, type Message } from './thread';
+import { savedSessions, sessionKey, threadFor, validSessionId, type Message } from './thread';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/shared/primitive/Icon';
 import { managedProviderPrefix, readCloudStatus } from '@/features/cloud-account';
-import { useAskAiSettings } from '@/features/settings';
+import { effortNames, useAskAiSettings, useLearningProfile } from '@/features/settings';
 import { ChatComposerFrame, ChatMediaInput, ChatMicrophone, ChatSendButton, useChatMedia, TeacherMessage, TeacherModelPicker, chatStyles, type ConversationMessage } from '@/features/learning';
 import { ApiError } from '@/shared/client';
 import { useHealth } from '@/app/api/health';
 import { qk } from '@/shared/queryKeys';
 import { useFolders } from '@/features/projects';
 import {
-  assistantTurn, calendarKey, confirmCourse, readAssistantSettlements, uploadStudyAttachment,
-  type AssistantCreditUsage, type ReviewProgress,
+  assistantTurn, calendarKey, confirmCourse, readAssistantSession, readAssistantSessions, readAssistantSettlements, uploadStudyAttachment,
+  type AssistantCreditUsage, type ReviewProgress, type SavedSession,
 } from './api';
 import s from './LearningAssistant.module.css';
 
@@ -59,14 +59,34 @@ export function LearningAssistant() {
   const folder = folders.data?.folders.find(item => item.id === folderId);
   if (folderId && !folder) return <div className={chatStyles.loading} role="alert">找不到要规划的目录。<Link to="/">返回学习助手</Link></div>;
   if (!workspace) return <div role="alert">工作区暂时不可用。<button onClick={() => void health.refetch()}>重试</button></div>;
-  const storageKey = STORAGE_PREFIX + workspace + (folderId ? ':folder:' + folderId : '');
-  return <StudyChat key={storageKey} storageKey={storageKey} folderId={folderId} folderName={folder?.name} />;
+  const scope = STORAGE_PREFIX + workspace + (folderId ? ':folder:' + folderId : '');
+  const requested = search.get('session') ?? '';
+  const sessionId = validSessionId(requested) ? requested : '';
+  const storageKey = sessionKey(scope, sessionId);
+  return <StudySessionLoader key={storageKey} scope={scope} storageKey={storageKey} sessionId={sessionId} folderId={folderId} folderName={folder?.name} />;
 }
 
-function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; folderId?: string; folderName?: string }) {
+interface ChatSessionProps {
+  scope: string; storageKey: string; sessionId: string; folderId?: string; folderName?: string;
+}
+
+function StudySessionLoader(props: ChatSessionProps) {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['assistant-session', props.storageKey],
+    queryFn: () => readAssistantSession(props.sessionId, props.folderId),
+    retry: false,
+  });
+  if (isPending) return <div className={chatStyles.loading} role="status">正在打开对话…</div>;
+  if (isError && data === undefined) return <div role="alert">历史会话暂时无法读取。<button onClick={() => void refetch()}>重试</button></div>;
+  return <StudyChat {...props} saved={data ?? null} />;
+}
+
+function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }: ChatSessionProps & { saved: SavedSession | null }) {
   const client = useQueryClient();
-  const { store, setMessages, setInput, uploads } = threadFor(client, storageKey, folderName ? notesForFolder(folderName) : '');
-  const { messages, input, activeReview, waiting, error, retry } = useStore(store);
+  const { store, setMessages, setInput, uploads, enqueue, remove, resolveFailure, persist, importLocalSession } =
+    threadFor(client, storageKey, folderName ? notesForFolder(folderName) : '', sessionId, folderId, saved);
+  const { messages, input, activeReview, waiting, error, queue, failed, model: selection, efforts: effortByProvider, saveError } = useStore(store);
+  useEffect(() => importLocalSession(), [importLocalSession]);
   const media = useChatMedia(folderId ?? 'learning-assistant', mediaTransport, uploads);
   const voiceBusy = useRef(false);
   const voiceVersion = useRef(0);
@@ -75,21 +95,40 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
   const viewport = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const [search, setSearch] = useSearchParams();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const remoteHistory = useQuery({
+    queryKey: ['assistant-history', scope],
+    queryFn: () => readAssistantSessions(folderId),
+    enabled: historyOpen,
+    retry: false,
+  });
   const { reviews, due, dismiss } = useReviewInvitation();
 
   const cloud = useQuery({ queryKey: ['cloud-account'], queryFn: readCloudStatus, retry: false });
   const settings = useAskAiSettings();
-  const [selection, setSelection] = useState(() => {
-    try { return storageKey ? localStorage.getItem(storageKey + ':model') ?? '' : ''; }
-    catch { return ''; }
-  });
+  const profile = useLearningProfile();
   const providers = (settings.data?.providers ?? []).filter(provider => provider.id && provider.model && (provider.kind === 'siwc' || provider.baseURL));
   const defaultLocal = settings.data?.bindings?.teacher?.providerId || settings.data?.default;
   const selectedCloud = cloud.data?.signedIn && cloud.data.selectedModel ? managedProviderPrefix + cloud.data.selectedModel : '';
   const providerId = (selection.startsWith(managedProviderPrefix) || providers.some(provider => provider.id === selection) ? selection : '') ||
     selectedCloud || providers.find(provider => provider.id === defaultLocal)?.id || providers[0]?.id || '';
-  const selectedProvider = useRef(providerId);
-  selectedProvider.current = providerId;
+  const efforts = profile.data?.capabilities[providerId] ?? [];
+  const preferredEffort = effortByProvider[providerId];
+  const effort = efforts.includes(preferredEffort) ? preferredEffort : '';
+  function selectEffort(value: string) {
+    store.setState(state => ({ efforts: { ...state.efforts, [providerId]: value } }));
+  }
+  function openSession(id: string) {
+    setHistoryOpen(false);
+    if (id === sessionId) return;
+    setSearch(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('review');
+      if (id) next.set('session', id);
+      else next.delete('session');
+      return next;
+    });
+  }
   const pendingRequests = [...new Set(messages.flatMap(item => item.creditUsage?.pendingRequests ?? []))];
   const settlements = useQuery({
     queryKey: ['assistant-settlements', storageKey, pendingRequests],
@@ -109,9 +148,18 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
     }));
     void client.invalidateQueries({ queryKey: ['cloud-account'] });
   }, [settlements.data, client, setMessages]);
-  const lastReply = [...messages].reverse().find(item => item.role === 'assistant' && !item.reminder && !item.reviewId && !item.failed);
+  const proposalFor = (history: Message[]) => {
+    const lastReply = [...history].reverse().find(item => item.role === 'assistant' && !item.reminder && !item.reviewId && !item.failed);
+    return lastReply?.proposal && !history.some(item => item.id === lastReply.id + ':created') ? lastReply : undefined;
+  };
   const [editingPlan, setEditingPlan] = useState(false);
-  const proposal = !activeReview && lastReply?.proposal && !messages.some(item => item.id === lastReply.id + ':created') ? lastReply : undefined;
+  const proposal = !activeReview ? proposalFor(messages) : undefined;
+  const history = historyOpen ? [
+    ...new Map([
+      ...(remoteHistory.data ?? []).map(item => [item.id === 'original' ? '' : item.id, { ...item, id: item.id === 'original' ? '' : item.id }] as const),
+      ...savedSessions(client, scope).map(item => [item.id, item] as const),
+    ]).values(),
+  ].sort((a, b) => b.updatedAt - a.updatedAt) : [];
 
   useEffect(() => () => { voiceVersion.current++; }, []);
   useEffect(() => {
@@ -133,92 +181,85 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
     }
   }, [activeReview, reviews, waiting, store]);
 
-  async function run(kind: 'reply' | 'course', work: (signal: AbortSignal) => Promise<void>) {
-    if (store.getState().waiting) return;
-    const controller = new AbortController();
-    store.setState({ waiting: kind, error: '', retry: undefined });
-    try {
-      await work(controller.signal);
-    } catch (problem) {
-      if (!controller.signal.aborted) {
-        const detail = problem instanceof Error ? problem.message : '暂时无法继续，请重试。';
-        if (kind === 'reply') {
-          const failure = problem instanceof ApiError && problem.body && typeof problem.body === 'object'
-            ? problem.body as { failureCode?: string; creditUsage?: AssistantCreditUsage } : undefined;
-          setMessages(previous => [...previous, {
-            ...message('assistant', ''), failed: true, failureCode: failure?.failureCode,
-            errorDetails: failure?.failureCode ? undefined : detail, creditUsage: failure?.creditUsage,
-          }]);
-          if (failure?.creditUsage || failure?.failureCode === 'insufficient_credits') {
-            void client.invalidateQueries({ queryKey: ['cloud-account'] });
-          }
-        } else {
-          store.setState({ error: detail });
-        }
-        store.setState({ retry: () => void run(kind, work) });
+  function showFailure(problem: unknown) {
+    const detail = problem instanceof Error ? problem.message : '暂时无法继续，请重试。';
+    if (store.getState().waiting === 'reply') {
+      const failure = problem instanceof ApiError && problem.body && typeof problem.body === 'object'
+        ? problem.body as { failureCode?: string; creditUsage?: AssistantCreditUsage } : undefined;
+      setMessages(previous => [...previous, {
+        ...message('assistant', ''), failed: true, failureCode: failure?.failureCode,
+        errorDetails: failure?.failureCode ? undefined : detail, creditUsage: failure?.creditUsage,
+      }]);
+      if (failure?.creditUsage || failure?.failureCode === 'insufficient_credits') {
+        void client.invalidateQueries({ queryKey: ['cloud-account'] });
       }
-    } finally {
-      store.setState({ waiting: undefined });
+    } else {
+      store.setState({ error: detail });
     }
   }
 
-  const create = (item: Message) => {
+  async function saveCourse(item: Message) {
     const course = item.proposal;
     if (!course) return;
-    void run('course', async signal => {
-      const created = await confirmCourse(course, item.id, folderId, signal);
-      setMessages(previous => previous.some(entry => entry.id === item.id + ':created') ? previous : [
-        ...previous, { id: item.id + ':created', role: 'assistant', created,
-          content: folderId
-            ? '已在「' + folderName + '」目录中创建「' + created.title + '」，并将 ' + created.planned + ' 个学习单元排进学习日历。'
-            : '「' + created.title + '」已经加入学习库。我把 ' + created.planned + ' 个单元排进了学习日历，你可以从目录进入课堂。' },
-      ]);
-      void client.invalidateQueries({ queryKey: qk.projects.all() });
-      void client.invalidateQueries({ queryKey: qk.folders.all() });
-      void client.invalidateQueries({ queryKey: calendarKey });
-    });
-  };
+    store.setState({ waiting: 'course' });
+    const created = await confirmCourse(course, item.id, folderId);
+    setMessages(previous => previous.some(entry => entry.id === item.id + ':created') ? previous : [
+      ...previous, { id: item.id + ':created', role: 'assistant', created,
+        content: folderId
+          ? '已在「' + folderName + '」目录中创建「' + created.title + '」，并将 ' + created.planned + ' 个学习单元排进学习日历。'
+          : '「' + created.title + '」已经加入学习库。我把 ' + created.planned + ' 个单元排进了学习日历，你可以从目录进入课堂。' },
+    ]);
+    void client.invalidateQueries({ queryKey: qk.projects.all() });
+    void client.invalidateQueries({ queryKey: qk.folders.all() });
+    void client.invalidateQueries({ queryKey: calendarKey });
+  }
 
-  const send = (text = input, review: ReviewProgress | undefined = activeReview, voiceReady = false) => {
+  const send = (text = store.getState().input, requestedReview?: ReviewProgress, voiceReady = false) => {
     const content = text.trim();
-    if ((!content && !attachments.length) || store.getState().waiting || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
+    if ((!content && !attachments.length) || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
     follow.current = true;
-    if (review) store.setState({ activeReview: review });
     const user = { ...message('user', content || '请参考我发来的资料，和我讨论怎样安排学习。'),
       attachmentNames: attachments.map(file => file.partial
         ? file.name + (file.unread?.length ? '（未识别的页：' + file.unread.join('、') + '）' : '（部分识别）')
         : file.name),
       studyAttachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })),
     };
-    const history = [...store.getState().messages, user];
-    setMessages(history);
     setInput('');
-    if (proposal && !review && !attachments.length && confirmation.test(content)) {
-      create(proposal);
-      return;
-    }
-    const contextAttachments = history.flatMap(item => item.studyAttachments ?? []);
     media.clear();
-    void run('reply', async signal => {
-      const result = await assistantTurn(history.filter(item => !item.failed && !item.reminder), contextAttachments, folderId, review, selectedProvider.current, signal);
-      setMessages(previous => [...previous, {
-        ...message('assistant', result.reply), reviewId: review?.reviewId, links: result.links, proposal: result.course, creditUsage: result.creditUsage,
-      }]);
-      if (result.creditUsage) void client.invalidateQueries({ queryKey: ['cloud-account'] });
-      if (result.completedReview) {
-        store.setState({ activeReview: undefined });
-        await client.invalidateQueries({ queryKey: calendarKey });
-      } else if (review) {
-        store.setState({ activeReview: { ...review,
-          reviewStage: result.recallPassed || review.reviewStage === "output" ? "output" : "recall",
-          assisted: review.assisted || result.needsPractice || (review.reviewStage === "recall" && !result.recallPassed),
-        } });
-      }
+    enqueue({
+      id: user.id, label: content || user.attachmentNames.join('、'), kind: 'reply', onError: showFailure,
+      run: async () => {
+        const state = store.getState();
+        const review = requestedReview ?? state.activeReview;
+        if (requestedReview) store.setState({ activeReview: requestedReview });
+        if (!state.messages.some(item => item.id === user.id)) setMessages([...state.messages, user]);
+        const plan = !review && !user.studyAttachments.length && confirmation.test(content) && proposalFor(state.messages);
+        if (plan) {
+          await saveCourse(plan);
+          return;
+        }
+        const history = store.getState().messages.filter(item => !item.failed && !item.reminder);
+        const contextAttachments = history.flatMap(item => item.studyAttachments ?? []);
+        const result = await assistantTurn(history, contextAttachments, folderId, review, providerId, effort);
+        setMessages(previous => [...previous, {
+          ...message('assistant', result.reply), reviewId: review?.reviewId, links: result.links, proposal: result.course, creditUsage: result.creditUsage,
+        }]);
+        if (result.creditUsage) void client.invalidateQueries({ queryKey: ['cloud-account'] });
+        if (result.completedReview) {
+          store.setState({ activeReview: undefined });
+          void client.invalidateQueries({ queryKey: calendarKey });
+        } else if (review) {
+          store.setState({ activeReview: { ...review,
+            reviewStage: result.recallPassed || review.reviewStage === 'output' ? 'output' : 'recall',
+            assisted: review.assisted || result.needsPractice || (review.reviewStage === 'recall' && !result.recallPassed),
+          } });
+        }
+      },
     });
   };
 
   const finishVoice = async (direct: boolean) => {
-    if (voiceBusy.current || (direct && waiting)) return;
+    if (voiceBusy.current) return;
     voiceBusy.current = true;
     const version = ++voiceVersion.current;
     try {
@@ -227,7 +268,7 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
       if (direct) {
         const draft = [textbox.current?.value.trimEnd(), text.trim()].filter(Boolean).join('\n');
         setInput(draft);
-        send(draft, activeReview, true);
+        send(draft, undefined, true);
       } else {
         setInput(previous => [previous.trimEnd(), text.trim()].filter(Boolean).join('\n'));
         textbox.current?.focus();
@@ -238,6 +279,21 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
   };
 
   return <div className={chatStyles.teacher} data-tour="welcome"><div className={chatStyles.conversationPane}>
+    <header className={s.sessionBar}>
+      <button className={s.secondary} type="button" aria-expanded={historyOpen} aria-controls="assistant-history"
+        onClick={() => setHistoryOpen(open => !open)}>历史会话</button>
+      <button className={s.secondary} type="button" onClick={() => openSession(crypto.randomUUID())}>新对话</button>
+      {historyOpen && <div id="assistant-history" className={s.history} aria-label="历史会话">
+        {remoteHistory.isError && <p role="alert">工作区历史暂时无法读取。<button type="button" onClick={() => void remoteHistory.refetch()}>重试</button></p>}
+        {history.length === 0 ? <p>{remoteHistory.isPending ? '正在读取历史会话…' : remoteHistory.isError ? '当前浏览器没有历史记录。' : '还没有历史会话。'}</p> : <ul>
+          {history.map(item => <li key={item.id}><button type="button"
+            aria-current={item.id === sessionId ? 'true' : undefined} onClick={() => openSession(item.id)}>
+            <span>{item.title}</span>
+            {!!item.updatedAt && <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString()}</time>}
+          </button></li>)}
+        </ul>}
+      </div>}
+    </header>
     <div className={chatStyles.transcript} ref={viewport} aria-busy={waiting === 'reply'} onScroll={event => {
       const element = event.currentTarget;
       follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 160;
@@ -265,10 +321,13 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
                   <time dateTime={unit.date}>{unit.date.slice(5).replace('-', '月')}日</time>
                   <div><strong>{unit.title}</strong><p>{unit.goal}</p>{!!unit.steps?.length && <ul>{unit.steps.map(step => <li key={step}>{step}</li>)}</ul>}<p>复习任务：{unit.reviewTask}</p></div>
                 </li>)}</ol>
-                {proposal?.id === item.id && <button type="button" className={s.secondary} disabled={!!waiting} onClick={() => setEditingPlan(true)}>调整安排</button>}
+                {proposal?.id === item.id && <button type="button" className={s.secondary} disabled={!!waiting || !!failed} onClick={() => setEditingPlan(true)}>调整安排</button>}
                 {editingPlan && proposal?.id === item.id && <DraftEditor course={item.proposal} close={() => setEditingPlan(false)}
                   change={course => setMessages(previous => previous.map(entry => entry.id === item.id ? { ...entry, proposal: course } : entry))} />}
-                {proposal?.id === item.id && <button className={s.primary} type="button" disabled={!!waiting} onClick={() => create(item)}>{folderId ? "确认并创建到目录" : "确认并创建学习主题"}</button>}
+                {proposal?.id === item.id && <button className={s.primary} type="button" disabled={!!waiting || !!failed}
+                  onClick={() => enqueue({ id: item.id, label: item.proposal!.title, kind: 'course', run: () => saveCourse(item), onError: showFailure })}>
+                  {folderId ? '确认并创建到目录' : '确认并创建学习主题'}
+                </button>}
               </section>}
               {item.created && <div className={s.links}>
                 <Link to={"/project/" + item.created.slug}>打开课程目录 <span aria-hidden="true">↗</span></Link>
@@ -284,11 +343,11 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
     <div className={chatStyles.composerDock}>
       {activeReview ? <div className={s.review} role="status">
         <span>{reviews?.find(item => item.id === activeReview.reviewId)?.title} · {activeReview.reviewStage === 'output' ? '用自己的话解释或应用' : '快速回忆'}</span>
-        <button className={s.secondary} disabled={!!waiting} onClick={() => {
-          store.setState({ activeReview: undefined, retry: undefined });
+        <button className={s.secondary} disabled={!!waiting || !!failed} onClick={() => {
+          store.setState({ activeReview: undefined });
           dismiss();
         }}>退出复习</button>
-      </div> : suggested && !waiting && !retry && <aside className={s.review} aria-label="学习助手复习邀请">
+      </div> : suggested && !waiting && !failed && <aside className={s.review} aria-label="学习助手复习邀请">
         <span><strong>一起复习「{suggested.title}」吧</strong>
           <small>{suggested.course && suggested.course + ' · '}先做一道小题，再用自己的话讲一讲。</small>
         </span>
@@ -301,7 +360,18 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
         <button className={s.secondary} onClick={() => { clearSelection(); dismiss(); }}>今天不再提醒</button>
       </aside>}
       {error && <div className={chatStyles.error} role="alert">{error}</div>}
-      {retry && <div className={chatStyles.failureActions}><button type="button" onClick={retry}>重试</button></div>}
+      {saveError && <div className={chatStyles.error} role="alert">历史会话保存失败。{saveError} <button type="button" onClick={() => void persist()}>重试保存</button></div>}
+      {failed && <div className={chatStyles.failureActions}>
+        <button type="button" onClick={() => resolveFailure(true)}>重试</button>
+        <button type="button" onClick={() => resolveFailure(false)}>跳过失败消息</button>
+      </div>}
+      {queue.length > 0 && <section className={s.queue} aria-label="待发送消息">
+        <strong role="status">{failed ? '队列已暂停' : '等待发送'} · {queue.length} 条</strong>
+        <ol>{queue.map(item => <li key={item.id}>
+          <span>{item.label}</span>
+          <button className={s.secondary} type="button" aria-label={'取消发送：' + item.label} onClick={() => remove(item.id)}>取消</button>
+        </li>)}</ol>
+      </section>}
       <ChatComposerFrame tour="assistant-composer" input={input} onInput={setInput} textareaRef={textbox}
         onSend={() => { if (media.hasRecording) void finishVoice(true); else send(); }}
         onDrop={media.onDrop} onPaste={media.onPaste}
@@ -309,14 +379,15 @@ function StudyChat({ storageKey, folderId, folderName }: { storageKey: string; f
         <ChatMediaInput media={media} sourceTitle="资料正文已保存，学习助手会参考附件内容">
           <TeacherModelPicker label="选择学习助手模型" status={cloud.data} selected={providerId}
             localModels={providers.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))}
-            onSelect={id => {
-              setSelection(id);
-              try { if (storageKey) localStorage.setItem(storageKey + ':model', id); }
-              catch { /* Keep this selection for the current visit. */ }
-            }} />
+            onSelect={model => store.setState({ model })} />
+          {!!efforts.length && <select className={chatStyles.modelSelect} aria-label="思考强度"
+            title="调整模型在回答前用于推理的计算量" value={effort} onChange={event => selectEffort(event.target.value)}>
+            <option value="">思考：模型默认</option>
+            {efforts.map(value => <option key={value} value={value}>思考：{effortNames[value] ?? value}</option>)}
+          </select>}
           <ChatMicrophone media={media} onStop={() => void finishVoice(false)} />
-          <ChatSendButton label={media.hasRecording ? '转写并发送' : '发送'}
-            disabled={!!waiting || media.pending || cloud.isPending || settings.isPending || (!input.trim() && !attachments.length && !media.hasRecording)} />
+          <ChatSendButton label={media.hasRecording ? '转写并发送' : waiting || failed ? '排队' : '发送'}
+            disabled={media.pending || media.voicePending || cloud.isPending || settings.isPending || (!input.trim() && !attachments.length && !media.hasRecording)} />
         </ChatMediaInput>
         {(media.hasRecording || media.voicePending) && <div className={chatStyles.voiceStatus}>
           <span>{media.recording ? '录音中 · 停止转写可编辑，也可直接发送' : media.voicePending ? '正在完成转写…' : '录音已停止，可重试转写'}</span>

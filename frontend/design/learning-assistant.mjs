@@ -17,9 +17,20 @@ function exampleCalendar() {
   ];
 }
 
-export async function learningAssistant({ path, method, request, json, state }) {
+export async function learningAssistant({ path, method, request, url, json, state }) {
   state.studyCalendar ??= exampleCalendar();
   state.studyCourses ??= {};
+  const session = /^\/api\/learning-assistant\/sessions(?:\/([\da-f-]+|original))?$/.exec(path);
+  if (session) {
+    const scope = url.searchParams.get('folderId') || '';
+    state.assistantSessions ??= {};
+    const sessions = state.assistantSessions[scope] ??= {};
+    const [, id] = session;
+    if (!id) return json(Object.values(sessions).map(({ id, title, updatedAt }) => ({ id, title, updatedAt })));
+    if (method === 'GET') return json(sessions[id] ?? null);
+    sessions[id] = await request.json();
+    return json(null);
+  }
   if (path === '/api/learning-assistant/transcribe' && method === 'POST') {
     return json({ text: '我想用两周学习收益矩阵。' });
   }
@@ -119,7 +130,11 @@ export async function learningAssistant({ path, method, request, json, state }) 
   }
   if (path === '/api/learning-assistant/settlements' && method === 'POST') return json({});
   if (path !== '/api/learning-assistant' || method !== 'POST') return;
-  const { messages, reviewId, reviewStage, assisted, providerId } = await request.json();
+  const { messages, reviewId, reviewStage, assisted, providerId, reasoningEffort } = await request.json();
+  if (reasoningEffort && !['low', 'medium', 'high', 'xhigh'].includes(reasoningEffort)) {
+    return json({ error: '当前模型不支持该思考强度。' }, 400);
+  }
+  await new Promise(resolve => setTimeout(resolve, 700));
   const reply = data => json({ ...data, ...(providerId?.startsWith('lwa-cloud:') && {
     creditUsage: { units: 1250, pending: false },
   }) });
