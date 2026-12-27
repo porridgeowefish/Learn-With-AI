@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 // useMarkdown — render markdown to safe HTML with robust LaTeX math
 // support. Wraps marked + DOMPurify + lazy-loaded mermaid.
 //
@@ -87,7 +88,7 @@ function extractSVG(md: string): { stripped: string; placeholders: Map<string, s
   const danglingSvg = /```svg\s*\n[\s\S]*$/i.exec(stripped);
   if (danglingSvg) {
     stripped = stripped.slice(0, danglingSvg.index)
-      + '<div class="mermaid-placeholder"><span class="mermaid-pending">图示正在生成…</span></div>';
+      + '<div class="mermaid-placeholder"><span class="mermaid-pending">' + t('图示正在生成…') + '</span></div>';
   }
   return { stripped, placeholders };
 }
@@ -99,7 +100,7 @@ function extractMermaid(md: string): { mdStripped: string; blocks: MermaidBlock[
   let mdStripped = md.replace(re, (_, code: string) => {
     const id = `mermaid-${i++}`;
     blocks.push({ id, code: code.trim() });
-    return `<div data-mermaid-id="${id}" class="mermaid-placeholder"><span class="mermaid-pending">图表将在回答完成后渲染</span></div>`;
+    return `<div data-mermaid-id="${id}" class="mermaid-placeholder"><span class="mermaid-pending">${t('图表将在回答完成后渲染')}</span></div>`;
   });
   // Streaming tail: same unclosed-fence hazard as svg — stage the unfinished
   // code as a pending block instead of letting marked build a code wall.
@@ -107,7 +108,7 @@ function extractMermaid(md: string): { mdStripped: string; blocks: MermaidBlock[
   if (dangling) {
     const code = mdStripped.slice(dangling.index + dangling[0].indexOf('\n') + 1);
     mdStripped = mdStripped.slice(0, dangling.index)
-      + '<div data-mermaid-id="mermaid-pending" class="mermaid-placeholder"><span class="mermaid-pending">图表正在生成…</span></div>';
+      + '<div data-mermaid-id="mermaid-pending" class="mermaid-placeholder"><span class="mermaid-pending">' + t('图表正在生成…') + '</span></div>';
     blocks.push({ id: 'mermaid-pending', code: code.trim() });
   }
   return { mdStripped, blocks };
@@ -218,15 +219,15 @@ export function renderMarkdown(input: string, options?: MarkdownOptions): Markdo
   // GUI scripts remain opaque to marked/math and never enter host innerHTML.
   const interactive: MarkdownRender['interactive'] = [];
   const register = (code: string) => {
-    if (interactive.length >= 8 || code.length > 200_000) return '<p>交互图示超过显示预算。</p>';
+    if (interactive.length >= 8 || code.length > 200_000) return '<p>' + t('交互图示超过显示预算。') + '</p>';
     const id = `gui-${interactive.length}`; interactive.push({ id, code });
-    return `<div data-interactive-id="${id}" class="interactive-placeholder">${streaming ? '交互图示将在回复完成后显示…' : ''}</div>`;
+    return `<div data-interactive-id="${id}" class="interactive-placeholder">${streaming ? t('交互图示将在回复完成后显示…') : ''}</div>`;
   };
   const withoutFencedGUI = input.replace(/```[ \t]*html-interactive[ \t]*\r?\n([\s\S]*?)```/gi, (_, code: string) => register(code))
-    .replace(/```[ \t]*html-interactive[ \t]*\r?\n[\s\S]*$/i, '<div class="mermaid-placeholder">交互图示正在生成…</div>');
+    .replace(/```[ \t]*html-interactive[ \t]*\r?\n[\s\S]*$/i, '<div class="mermaid-placeholder">' + t('交互图示正在生成…') + '</div>');
   let figureCount = 0;
-  const figures = withoutFencedGUI.replace(/```[ \t]*learning-visual[ \t]*\r?\n([\s\S]*?)```/gi, (_, source: string) => ++figureCount <= 8 ? renderLearningFigure(source) : '<p>本条回答的图示已达到显示上限。</p>')
-    .replace(/```[ \t]*learning-visual[ \t]*\r?\n[\s\S]*$/i, '<p>正在查找教学图示…</p>');
+  const figures = withoutFencedGUI.replace(/```[ \t]*learning-visual[ \t]*\r?\n([\s\S]*?)```/gi, (_, source: string) => ++figureCount <= 8 ? renderLearningFigure(source) : '<p>' + t('本条回答的图示已达到显示上限。') + '</p>')
+    .replace(/```[ \t]*learning-visual[ \t]*\r?\n[\s\S]*$/i, '<p>' + t('正在查找教学图示…') + '</p>');
   const withoutGUI = extractMathHTML(figures, register);
 
   // Step 1: extract math BEFORE marked touches anything.

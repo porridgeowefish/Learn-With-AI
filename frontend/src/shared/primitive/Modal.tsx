@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import clsx from 'clsx';
+import { t } from '@/shared/lib/i18n';
 
 import s from './Modal.module.css';
 
@@ -36,7 +37,7 @@ export function Modal({
           )}
           <div className={s.body}>{children}</div>
           {footer && <div className={s.footer}>{footer}</div>}
-          <Dialog.Close className={s.close} aria-label="关闭">
+          <Dialog.Close className={s.close} aria-label={t('关闭')}>
             ✕
           </Dialog.Close>
         </Dialog.Content>

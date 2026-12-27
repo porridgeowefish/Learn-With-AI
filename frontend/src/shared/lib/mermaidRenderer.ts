@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 type MermaidBlock = { id: string; code: string };
 
 let apiPromise: Promise<(typeof import('mermaid'))['default']> | null = null;
@@ -48,7 +49,7 @@ function showFallback(target: HTMLElement, code: string) {
   const details = document.createElement('details');
   details.className = 'mermaid-fallback';
   const summary = document.createElement('summary');
-  summary.textContent = '图表语法暂时无法解析，查看图表源码';
+  summary.textContent = t('图表语法暂时无法解析，查看图表源码');
   const pre = document.createElement('pre');
   pre.textContent = normalizeMermaidSource(code);
   details.append(summary, pre);

@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 /** Never shrink a diagram below this share of its natural size: wide charts
  * keep readable labels and the stage scrolls/pans instead of shrinking text. */
 export const LEGIBLE_SCALE = 0.8;
@@ -29,7 +30,7 @@ export function mountDiagramControls(host: HTMLElement): () => void {
     if (!parent || parent.dataset.diagramControls) return;
     parent.dataset.diagramControls = 'true';
     const stage = document.createElement('div'); stage.className = 'diagram-stage';
-    const tools = document.createElement('div'); tools.className = 'diagram-tools'; tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', '图示操作');
+    const tools = document.createElement('div'); tools.className = 'diagram-tools'; tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', t('图示操作'));
     parent.insertBefore(stage, svg); stage.append(svg); parent.prepend(tools); sizeDiagram(svg);
     let scale = 1, x = 0, y = 0, drag: { px: number; py: number; x: number; y: number } | null = null;
     const redraw = () => { svg.style.transformOrigin = 'center center'; svg.style.transform = `translate(${x}px,${y}px) scale(${scale})`; };
@@ -37,11 +38,11 @@ export function mountDiagramControls(host: HTMLElement): () => void {
       const button = document.createElement('button'); button.type = 'button'; button.title = label; button.setAttribute('aria-label', label); button.dataset.glyph = glyph;
       button.onclick = action; tools.append(button);
     };
-    add('放大图示', '+', () => { scale = Math.min(4, scale * 1.2); redraw(); });
-    add('缩小图示', '−', () => { scale = Math.max(.25, scale / 1.2); redraw(); });
-    add('复位图示', '↺', () => { scale = 1; x = y = 0; redraw(); });
-    add('全屏图示', '⤢', () => parent.classList.toggle('media-fullscreen'));
-    add('导出 SVG', '↓', () => {
+    add(t('放大图示'), '+', () => { scale = Math.min(4, scale * 1.2); redraw(); });
+    add(t('缩小图示'), '−', () => { scale = Math.max(.25, scale / 1.2); redraw(); });
+    add(t('复位图示'), '↺', () => { scale = 1; x = y = 0; redraw(); });
+    add(t('全屏图示'), '⤢', () => parent.classList.toggle('media-fullscreen'));
+    add(t('导出 SVG'), '↓', () => {
       const clone = svg.cloneNode(true) as SVGSVGElement; clone.style.removeProperty('transform'); clone.style.removeProperty('transform-origin');
       clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
