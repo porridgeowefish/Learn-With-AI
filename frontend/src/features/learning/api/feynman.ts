@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, http } from '@/shared/client';
 import { extractSSEData } from '@/shared/lib/parseAskAiStream';
+import { t } from '@/shared/lib/i18n';
 
 /** Exact learner text of the "我讲完了" button; the backend prompt keys on it. */
 export const FEYNMAN_FINISH = '我讲完了，请对照复习稿点评：哪些讲清楚了、哪些讲漏了、哪些讲错了。';
@@ -32,7 +33,7 @@ export async function streamFeynman(slug: string, sessionId: string, body: { con
     throw new ApiError(0, `network: ${(cause as Error).message}`, null);
   }
   if (!response.ok || !response.body) {
-    let message = `讲解对话失败（${response.status}）`;
+    let message = t('讲解对话失败（{p0}）', { p0: response.status });
     try { const parsed = await response.json() as { error?: unknown }; if (typeof parsed.error === 'string') message = parsed.error; } catch { /* status only */ }
     throw new ApiError(response.status, message, null);
   }
@@ -50,7 +51,7 @@ export async function streamFeynman(slug: string, sessionId: string, body: { con
       try {
         const frame = JSON.parse(payload) as { type?: string; content?: string };
         if (frame.type === 'text' && frame.content) onText(frame.content);
-        if (frame.type === 'error') failure = frame.content || '回答中断';
+        if (frame.type === 'error') failure = frame.content || t('回答中断');
       } catch { /* skip malformed frame */ }
     }
   }

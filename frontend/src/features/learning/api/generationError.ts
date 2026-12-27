@@ -1,4 +1,5 @@
 import {ApiError} from '@/shared/client';
+import { t } from '@/shared/lib/i18n';
 
 const messages: Record<string,string> = {
  'provider-unavailable':'所选 API 连接不可用，请检查 Key 和连接配置。',
@@ -42,13 +43,13 @@ const messages: Record<string,string> = {
  'operation-conflict':'本次提交内容已变化，请关闭弹窗后重新生成。',
 };
 export function describeGenerationError(error: unknown): string {
- if(typeof error==='string')return Object.prototype.hasOwnProperty.call(messages,error)?messages[error]:'生成未完成，请重试或检查连接。';
+ if(typeof error==='string')return Object.prototype.hasOwnProperty.call(messages,error)?t(messages[error]):t('生成未完成，请重试或检查连接。');
  if(error instanceof ApiError){
   const body=error.body as {error?: {code?: unknown}}|null;
   const code=typeof body?.error==='object'&&typeof body.error?.code==='string'?body.error.code:'';
-  if(Object.prototype.hasOwnProperty.call(messages,code))return messages[code];
-  if(error.status===0)return '无法连接本地服务，请确认应用仍在运行后重试。';
-  return `提交未完成（HTTP ${error.status}），请重试。`;
+  if(Object.prototype.hasOwnProperty.call(messages,code))return t(messages[code]);
+  if(error.status===0)return t('无法连接本地服务，请确认应用仍在运行后重试。');
+  return t('提交未完成（HTTP {p0}），请重试。', { p0: error.status });
  }
- return '提交未完成，请重试。';
+ return t('提交未完成，请重试。');
 }

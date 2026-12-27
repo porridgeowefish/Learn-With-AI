@@ -1,6 +1,7 @@
+import { t } from '@/shared/lib/i18n';
 // WAV is the shared input format of the system recognizers. No audio leaves the app.
 export function encodeWave(samples: Float32Array, sampleRate: number): ArrayBuffer {
-  if (!Number.isFinite(sampleRate) || sampleRate < 8000 || !samples.length || samples.length / sampleRate > 60) throw new Error('音频必须在60秒以内');
+  if (!Number.isFinite(sampleRate) || sampleRate < 8000 || !samples.length || samples.length / sampleRate > 60) throw new Error(t('音频必须在60秒以内'));
   const count = Math.floor(samples.length * 16000 / sampleRate);
   const output = new ArrayBuffer(44 + count * 2);
   const view = new DataView(output);
@@ -24,7 +25,7 @@ export async function audioFileToWave(file: File): Promise<File> {
   const context = new AudioContext();
   try {
     const buffer = await context.decodeAudioData(await file.arrayBuffer());
-    if (buffer.duration > 60) throw new Error('音频必须在60秒以内');
+    if (buffer.duration > 60) throw new Error(t('音频必须在60秒以内'));
     const mono = new Float32Array(buffer.length);
     for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
       const values = buffer.getChannelData(channel);
@@ -33,6 +34,6 @@ export async function audioFileToWave(file: File): Promise<File> {
     return new File([encodeWave(mono, buffer.sampleRate)], file.name.replace(/\.[^.]+$/, '') + '.wav', { type: 'audio/wav' });
   } catch (error) {
     if (error instanceof Error && error.message.includes('60')) throw error;
-    throw new Error('无法解码此音频，请使用WAV、MP3、M4A或录音按钮');
+    throw new Error(t('无法解码此音频，请使用WAV、MP3、M4A或录音按钮'));
   } finally { await context.close(); }
 }

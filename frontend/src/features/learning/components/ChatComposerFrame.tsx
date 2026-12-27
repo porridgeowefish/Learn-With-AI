@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ClipboardEventHandler, type DragEventHandler, type ReactNode, type RefObject } from 'react';
 import { SendIcon } from '@/shared/primitive/Icons';
 import s from './TeacherView.module.css';
+import { t } from '@/shared/lib/i18n';
 
 export function ChatComposerFrame({ input, onInput, onSend, placeholder, label, tour, textareaRef, onComposition, onDrop, onPaste, children }: {
   input: string;
@@ -30,7 +31,7 @@ export function ChatComposerFrame({ input, onInput, onSend, placeholder, label, 
     onSubmit={event => { event.preventDefault(); if (!composing.current) onSend(); }}
     onDragOver={event => { if (onDrop && event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
     onDrop={onDrop} onPaste={onPaste}>
-    <textarea ref={textbox} title="Enter 发送 · Shift + Enter 换行" value={input}
+    <textarea ref={textbox} title={t('Enter 发送 · Shift + Enter 换行')} value={input}
       aria-label={label} placeholder={placeholder} rows={1}
       onChange={event => onInput(event.target.value)}
       onCompositionStart={() => { composing.current = true; onComposition?.(true); }}
@@ -44,6 +45,6 @@ export function ChatComposerFrame({ input, onInput, onSend, placeholder, label, 
   </form>;
 }
 
-export function ChatSendButton({ label = '发送', title = label, disabled }: { label?: string; title?: string; disabled: boolean }) {
+export function ChatSendButton({ label = t('发送'), title = label, disabled }: { label?: string; title?: string; disabled: boolean }) {
   return <button type="submit" className={s.send} aria-label={label} title={title} disabled={disabled}><SendIcon size={22} /></button>;
 }

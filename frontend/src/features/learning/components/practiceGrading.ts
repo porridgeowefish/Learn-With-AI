@@ -1,4 +1,5 @@
 import type { PracticeQuestion } from './PracticeReader';
+import { t } from '@/shared/lib/i18n';
 
 /** Answer key of one objective question, normalised to option ids or
  * 'true'/'false'. null means the question cannot be scored automatically
@@ -47,6 +48,6 @@ export function gradeTest(questions: PracticeQuestion[], selections: Record<stri
 }
 
 export function choiceLabel(question: PracticeQuestion, ids: string[]) {
-  if (question.kind === 'true-false') return ids.map(id => id === 'true' ? '正确' : '错误').join('、');
+  if (question.kind === 'true-false') return ids.map(id => id === 'true' ? t('正确') : t('错误')).join('、');
   return ids.join('、');
 }
