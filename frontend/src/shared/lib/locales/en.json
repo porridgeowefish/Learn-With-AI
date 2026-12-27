@@ -1,7 +1,6 @@
 {
-  "Appearance": "Appearance",
-  "Language": "Language",
+  "界面语言": "Language",
+  "界面语言，更改立即生效。": "Interface language; changes take effect immediately.",
   "English": "English",
-  "Chinese": "Chinese",
-  "Score {score} / {total}": "Score {score} / {total}"
+  "Chinese": "Chinese"
 }

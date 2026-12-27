@@ -15,6 +15,8 @@ import { UpdatePanel } from './UpdatePanel';
 import tutorial from './tutorial.md?raw';
 import s from './SettingsPage.module.css';
 import { FONT_SIZES, useFontSize, type FontSize } from '@/shared/lib/fontSize';
+import { t } from '@/shared/lib/i18n';
+import { useLocaleStore, type Locale } from '@/shared/store/slices/locale';
 
 const categories = [ ['tutorial', '使用教程'], ['appearance', '外观'], ['models', '模型连接'], ['learning', '回复、搜索与记忆'], ['speech', '语音转写'], ['storage', '存储与数据'], ['usage', 'Token 用量'], ['about', '更新与关于'] ] as const;
 
@@ -55,6 +57,8 @@ const THEME_OPTIONS: Array<{ id: ThemePreference; name: string; description: str
 function AppearanceSection() {
   const fontSize = useFontSize(state => state.size);
   const setFontSize = useFontSize(state => state.setSize);
+  const locale = useLocaleStore(state => state.locale);
+  const setLocale = useLocaleStore(state => state.setLocale);
   const appearance = useAppearance();
   const update = useUpdateAppearance();
   const selected = update.data?.theme ?? appearance.data?.theme ?? 'lychee-paper';
@@ -68,6 +72,13 @@ function AppearanceSection() {
         <span><strong>界面字号</strong><small>同时调整主页、设置和学习页面，保留文字层级。更改立即生效。</small></span>
         <select aria-label="界面字号" value={fontSize} onChange={event => setFontSize(Number(event.target.value) as FontSize)}>
           {FONT_SIZES.map((size, index) => <option key={size} value={size}>{['标准', '舒适（默认）', '大号', '特大'][index]}</option>)}
+        </select>
+      </label>
+      <label className={s.fontSize}>
+        <span><strong>{t('界面语言')}</strong><small>{t('界面语言，更改立即生效。')}</small></span>
+        <select aria-label={t('界面语言')} value={locale} onChange={event => setLocale(event.target.value as Locale)}>
+          <option value="en">{t('English')}</option>
+          <option value="zh">{t('Chinese')}</option>
         </select>
       </label>
       <div className={s.themeChoices} role="radiogroup" aria-label="界面主题">
