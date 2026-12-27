@@ -10,6 +10,7 @@ import { ChatMediaBlock } from './ChatMediaInput';
 import { teacherMarkdown } from './LearningProgress';
 import { AnswerComparison, AnswerFeedback } from './AnswerFeedback';
 import s from './TeacherView.module.css';
+import { t } from '@/shared/lib/i18n';
 
 
 const credits = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
@@ -60,13 +61,13 @@ function TeacherFailure({ code, retry }: { code?: string; retry?: () => void }) 
   const key = code ?? 'teacher_provider_unavailable';
   const account = ['insufficient_credits', 'daily_credit_limit_reached', 'credits_unavailable', 'settlement_pending'].includes(key);
   return <div className={s.notice} role="alert">
-    {teacherFailureMessages[key] ?? teacherFailureMessages.teacher_provider_unavailable}
+    {t(teacherFailureMessages[key] ?? teacherFailureMessages.teacher_provider_unavailable)}
     <div className={s.failureActions}>
-      {key === 'login_required' && <Link to="/login" state={{ next: pathname }}>去登录</Link>}
-      {(key === 'login_required' || modelSettingsErrors.has(key)) && <Link to="/settings?section=models">打开模型连接</Link>}
-      {account && <Link to="/settings?section=account">查看积分</Link>}
+      {key === 'login_required' && <Link to="/login" state={{ next: pathname }}>{t('去登录')}</Link>}
+      {(key === 'login_required' || modelSettingsErrors.has(key)) && <Link to="/settings?section=models">{t('打开模型连接')}</Link>}
+      {account && <Link to="/settings?section=account">{t('查看积分')}</Link>}
       {retry && !account && key !== 'login_required' && key !== 'teacher_provider_not_configured' &&
-        <button type="button" onClick={retry}>重新生成</button>}
+        <button type="button" onClick={retry}>{t('重新生成')}</button>}
     </div>
   </div>;
 }
@@ -81,7 +82,7 @@ interface MessageActions {
   onRegenerate: () => void;
 }
 
-export const TeacherMessage = memo(function Message({ slug, message, sourceNames, reasoningOpen, setReasoningOpen, notice, streaming = false, actions, speaker = "教师", children, feedback = true }: { slug: string; message: ConversationMessage; sourceNames: Map<string, string>; reasoningOpen: boolean; setReasoningOpen: (messageID: string, open: boolean) => void; notice?: string; streaming?: boolean; actions?: MessageActions; speaker?: string; children?: ReactNode; feedback?: boolean }) {
+export const TeacherMessage = memo(function Message({ slug, message, sourceNames, reasoningOpen, setReasoningOpen, notice, streaming = false, actions, speaker = t('教师'), children, feedback = true }: { slug: string; message: ConversationMessage; sourceNames: Map<string, string>; reasoningOpen: boolean; setReasoningOpen: (messageID: string, open: boolean) => void; notice?: string; streaming?: boolean; actions?: MessageActions; speaker?: string; children?: ReactNode; feedback?: boolean }) {
   const teacher = message.role === 'teacher';
   const hasAnswer = (message.blocks ?? []).some(block => block.type === 'markdown' && teacherMarkdown(block.source ?? '').trim().length > 0);
   const awaitingAnswer = teacher && streaming && !hasAnswer && !message.comparison && message.status !== 'failed';
@@ -89,27 +90,27 @@ export const TeacherMessage = memo(function Message({ slug, message, sourceNames
   const citations = message.sourceCitations ?? [];
   const showActions = actions && !streaming && (!message.comparison || message.comparison.vote);
   const messageButtons = showActions && <>
-    <button type="button" className={s.iconButton} title={actions.copied ? '已复制' : '复制原文'} aria-label={actions.copied ? '已复制' : '复制原文'} onClick={() => void actions.onCopy(message)}><CopyIcon />{actions.copied && <span className={s.copiedMark}>已复制</span>}</button>
-    {actions.canRegenerate && message.status !== 'failed' && <button type="button" className={s.iconButton} title="重新生成这条回复" aria-label="重新生成这条回复" onClick={actions.onRegenerate}><RegenerateIcon /></button>}
-    <button type="button" className={s.iconButton} title="下载本条文本" aria-label="下载本条文本" onClick={() => actions.onDownload(message)}><DownloadIcon /></button>
+    <button type="button" className={s.iconButton} title={actions.copied ? t('已复制') : t('复制原文')} aria-label={actions.copied ? t('已复制') : t('复制原文')} onClick={() => void actions.onCopy(message)}><CopyIcon />{actions.copied && <span className={s.copiedMark}>{t('已复制')}</span>}</button>
+    {actions.canRegenerate && message.status !== 'failed' && <button type="button" className={s.iconButton} title={t('重新生成这条回复')} aria-label={t('重新生成这条回复')} onClick={actions.onRegenerate}><RegenerateIcon /></button>}
+    <button type="button" className={s.iconButton} title={t('下载本条文本')} aria-label={t('下载本条文本')} onClick={() => actions.onDownload(message)}><DownloadIcon /></button>
   </>;
   return (
     <article id={`message-${message.id}`} data-tour={teacher ? undefined : "learner-message"} className={teacher ? s.teacherMessage : s.learnerMessage}>
-      {teacher && <div className={s.speaker}>{speaker}{awaitingAnswer && <span className={s.writing} role="status" aria-label={speaker + "正在思考或调用工具"}><LearnWriting /></span>}</div>}
+      {teacher && <div className={s.speaker}>{speaker}{awaitingAnswer && <span className={s.writing} role="status" aria-label={speaker + t('正在思考或调用工具')}><LearnWriting /></span>}</div>}
       {message.comparison && !message.comparison.vote && <AnswerComparison slug={slug} message={{ ...message, comparison: message.comparison }} streaming={streaming} sourceNames={sourceNames} />}
-      {awaitingAnswer && <div className={s.thinking}>思考中</div>}
+      {awaitingAnswer && <div className={s.thinking}>{t('思考中')}</div>}
       <div className={s.messageBody}>
         {(message.blocks ?? []).map((block) => block.type === 'reasoning-summary'
           ? (profile.data?.settings.showReasoning !== false && <ReasoningBlock key={block.id} messageID={message.id} source={block.source ?? ''} streaming={streaming} open={reasoningOpen} onOpenChange={setReasoningOpen} />)
           : block.type === 'markdown' ? <MarkdownView key={block.id} source={annotateSourceCitations(teacher ? teacherMarkdown(block.source ?? '') : block.source ?? '', citations)} className={s.markdown} streaming={streaming} highlightCode={teacher} />
-            : block.type === 'attachment' ? <span key={block.id} className={s.attachment}>附件 · {sourceNames.get(block.artifactRef ?? '') ?? '已选择附件'}</span>
+            : block.type === 'attachment' ? <span key={block.id} className={s.attachment}>{t('附件 · ')}{sourceNames.get(block.artifactRef ?? '') ?? t('已选择附件')}</span>
               : block.type === 'chat-image' || block.type === 'chat-audio' ? <ChatMediaBlock key={block.id} slug={slug} id={block.artifactRef ?? ''} kind={block.type === 'chat-image' ? 'image' : 'audio'} name={block.name} text={block.source} /> : null)}
         {children}
         {teacher && !streaming && <SourceCitations citations={citations} sourceNames={sourceNames} />}
         {teacher && !streaming && message.creditUsage && <p className={s.creditUsage}>
           {message.creditUsage.pending
-            ? (message.creditUsage.units ? `已扣 ${credits.format(message.creditUsage.units / 1000)} 积分 · 部分待结算` : '积分待结算')
-            : `消耗 ${credits.format(message.creditUsage.units / 1000)} 积分`}
+            ? (message.creditUsage.units ? t('已扣 {p0} 积分 · 部分待结算', { p0: credits.format(message.creditUsage.units / 1000) }) : t('积分待结算'))
+            : t('消耗 {p0} 积分', { p0: credits.format(message.creditUsage.units / 1000) })}
         </p>}
         {notice && <div className={s.notice}>{notice}</div>}
         {teacher && !streaming && message.status === 'failed' && <TeacherFailure code={message.failureCode}
@@ -146,8 +147,8 @@ function ReasoningBlock({ messageID, source, streaming, open, onOpenChange }: { 
   const panelID = useId();
   return <div className={s.reasoning}>
     <button type="button" className={s.reasoningToggle} aria-expanded={open} aria-controls={panelID} onClick={() => onOpenChange(messageID, !open)}>
-      <span aria-hidden="true">{open ? '▾' : '▸'}</span>思考摘要
+      <span aria-hidden="true">{open ? '▾' : '▸'}</span>{t('思考摘要')}
     </button>
-    <div id={panelID} role="region" aria-label="思考摘要内容" hidden={!open} className={s.reasoningText} aria-busy={streaming}>{source}</div>
+    <div id={panelID} role="region" aria-label={t('思考摘要内容')} hidden={!open} className={s.reasoningText} aria-busy={streaming}>{source}</div>
   </div>;
 }
