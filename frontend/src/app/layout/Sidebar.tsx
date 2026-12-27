@@ -165,7 +165,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={s.sidebar} aria-label={t('应用导航')}><Link to="/" className={s.brand}><img src="/app-icon.png" alt=""/>Learn-With-AI</Link>
+    <aside className={s.sidebar} data-region="app-nav" aria-label={t('应用导航')}><Link to="/" className={s.brand}><img src="/app-icon.png" alt=""/>Learn-With-AI</Link>
       <div className={s.scroll}>
         <div className={s.section}>{t('快捷入口')}</div>
         {QUICK_LINKS.map((q) => (
