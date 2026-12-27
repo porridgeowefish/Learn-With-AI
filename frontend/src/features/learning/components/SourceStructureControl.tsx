@@ -5,6 +5,7 @@ import { subscribeToSSE } from '@/app/hooks/useSSE';
 import { SSE_EVENTS } from '@/shared/lib/constants';
 import type { LearningSource } from '../api/learningWorkspace';
 import s from './SourceStructureControl.module.css';
+import { t } from '@/shared/lib/i18n';
 
 interface StructureJob {
 	allPages?: boolean;
@@ -44,11 +45,11 @@ function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
     const body = error.body as { error?: { code?: string } } | null;
     const code = body?.error?.code ?? '';
-    if (messages[code]) return messages[code];
-    if (error.status === 0) return '无法连接本地服务，请重试。';
-    return `识别未开始（HTTP ${error.status}），请重试。`;
+    if (messages[code]) return t(messages[code]);
+    if (error.status === 0) return t('无法连接本地服务，请重试。');
+    return t('识别未开始（HTTP {p0}），请重试。', { p0: error.status });
   }
-  return '识别未开始，请重试。';
+  return t('识别未开始，请重试。');
 }
 
 export function SourceStructureControl({ slug, source }: { slug: string; source: LearningSource }) {
@@ -107,19 +108,19 @@ export function SourceStructureControl({ slug, source }: { slug: string; source:
   return <div className={s.control}>
     <div className={s.actions}>
       {active ? <>
-        <small role="status">{job.status === 'queued' ? '等待后台识别' : '正在后台识别'}{job.allPages && ` · ${job.completedPages?.length ?? 0}/${job.pages?.length ?? 0} 页已处理`} · {job.providerId.endsWith('-local-ocr') ? query.data?.localOCR?.name ?? '免费系统 OCR' : job.model || '文档模型'}</small>
-        <button type="button" disabled={action.isPending} onClick={() => action.mutate('cancel')}>取消识别</button>
-      </> : parsing ? <small role="status">正在提取原有文字，扫描页随后自动识别。</small> : awaitingAutomatic ? <small role="status">正在安排整份自动识别，无需再次操作。</small> : <>
-        {needsOCR && local && !localFinished && <button type="button" disabled={action.isPending || query.isLoading} onClick={() => action.mutate('local')}>{action.isPending ? '正在准备…' : failed || job?.status === 'cancelled' ? '重试整份免费识别' : '整份免费识别'}</button>}
-        {needsOCR && query.data?.configuredOCRAvailable && <button type="button" className={s.secondary} disabled={action.isPending} onClick={() => action.mutate('configured')}>使用模型识别整份（按量计费）</button>}
+        <small role="status">{job.status === 'queued' ? t('等待后台识别') : t('正在后台识别')}{job.allPages && t(' · {p0}/{p1} 页已处理', { p0: job.completedPages?.length ?? 0, p1: job.pages?.length ?? 0 })} · {job.providerId.endsWith('-local-ocr') ? query.data?.localOCR?.name ?? t('免费系统 OCR') : job.model || t('文档模型')}</small>
+        <button type="button" disabled={action.isPending} onClick={() => action.mutate('cancel')}>{t('取消识别')}</button>
+      </> : parsing ? <small role="status">{t('正在提取原有文字，扫描页随后自动识别。')}</small> : awaitingAutomatic ? <small role="status">{t('正在安排整份自动识别，无需再次操作。')}</small> : <>
+        {needsOCR && local && !localFinished && <button type="button" disabled={action.isPending || query.isLoading} onClick={() => action.mutate('local')}>{action.isPending ? t('正在准备…') : failed || job?.status === 'cancelled' ? t('重试整份免费识别') : t('整份免费识别')}</button>}
+        {needsOCR && query.data?.configuredOCRAvailable && <button type="button" className={s.secondary} disabled={action.isPending} onClick={() => action.mutate('configured')}>{t('使用模型识别整份（按量计费）')}</button>}
       </>}
     </div>
-    {query.data?.localOCR && <small>{local ? `${query.data.localOCR.name} · 本机免费识别` : query.data.localOCR.setupHint}{!local && <button type="button" onClick={() => void query.refetch()}>刷新状态</button>}</small>}
-    {query.isError && <small role="alert">任务状态读取失败。<button type="button" onClick={() => void query.refetch()}>刷新状态</button></small>}
+    {query.data?.localOCR && <small>{local ? t('{p0} · 本机免费识别', { p0: query.data.localOCR.name }) : query.data.localOCR.setupHint}{!local && <button type="button" onClick={() => void query.refetch()}>{t('刷新状态')}</button>}</small>}
+    {query.isError && <small role="alert">{t('任务状态读取失败。')}<button type="button" onClick={() => void query.refetch()}>{t('刷新状态')}</button></small>}
     {action.isError ? <small role="alert" className={s.failure}>{errorMessage(action.error)}</small>
-      : failed && <small role="alert" className={s.failure}>{messages[job.errorCode ?? ''] ?? '识别未完成，已提取文字和原件已保留。可重试整份识别或检查文档模型。'}</small>}
-    {active && job.allPages && <small>离开此页后仍在后台继续。可以随时取消；本地识别重启后从已保存进度恢复。</small>}
-    {job?.status === 'succeeded' && <small role="status">本次识别已结束{source.coverage?.unreadPages ? `，${source.coverage.unreadPages} 页仍未提取到文字，请对照原件核查。` : '，请核对提取文字。'}{job.emptyPages?.length ? ` ${job.emptyPages.length} 页未识别到文字，仍标为未读。` : ''}</small>}
-    {needsOCR && !active && query.data?.configuredOCRAvailable && <small>选择模型识别会发送剩余扫描页，按服务商计费；一次启动后连续处理整份，不自动重试已发送的请求。</small>}
+      : failed && <small role="alert" className={s.failure}>{t(messages[job.errorCode ?? ''] ?? '识别未完成，已提取文字和原件已保留。可重试整份识别或检查文档模型。')}</small>}
+    {active && job.allPages && <small>{t('离开此页后仍在后台继续。可以随时取消；本地识别重启后从已保存进度恢复。')}</small>}
+    {job?.status === 'succeeded' && <small role="status">{t('本次识别已结束')}{source.coverage?.unreadPages ? t('，{p0} 页仍未提取到文字，请对照原件核查。', { p0: source.coverage.unreadPages }) : t('，请核对提取文字。')}{job.emptyPages?.length ? t(' {p0} 页未识别到文字，仍标为未读。', { p0: job.emptyPages.length }) : ''}</small>}
+    {needsOCR && !active && query.data?.configuredOCRAvailable && <small>{t('选择模型识别会发送剩余扫描页，按服务商计费；一次启动后连续处理整份，不自动重试已发送的请求。')}</small>}
   </div>;
 }

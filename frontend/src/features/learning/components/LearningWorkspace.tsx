@@ -15,6 +15,7 @@ import { conversationExportURL, learningWorkspaceKeys } from '@/features/learnin
 import { DownloadIcon } from '@/shared/primitive/Icons';
 
 import s from './LearningWorkspace.module.css';
+import { t } from '@/shared/lib/i18n';
 
 const tabs = [
   { key: 'teacher', label: '教师' },
@@ -53,12 +54,12 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
       <header className={s.header}>
         <div className={s.identity}>
           <h1>{project.title}</h1>
-          <span>学习专题</span>
+          <span>{t('学习专题')}</span>
         </div>
-        <nav className={s.tabs} aria-label="学习专题">
+        <nav className={s.tabs} aria-label={t('学习专题')}>
           {tabs.map((tab) => (
             <NavLink key={tab.key} to={`/project/${project.slug}/${tab.key}`} className={({ isActive }) => isActive ? s.tabActive : s.tab}>
-              {tab.label}
+              {t(tab.label)}
             </NavLink>
           ))}
         </nav>
@@ -67,7 +68,7 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
           {active === 'teacher' && <div data-region-pin-slot />}
           {active === 'teacher' && <ConversationInstructions key={`instructions-${project.slug}`} slug={project.slug} />}
           {active === 'sources' && <SourceImportControl key={`sources-${project.slug}`} slug={project.slug} compact />}
-          {active === 'teacher' && <a href={conversationExportURL(project.slug)} download aria-label="导出全部对话" title="导出全部对话为 Markdown"><DownloadIcon /><span>导出对话</span></a>}
+          {active === 'teacher' && <a href={conversationExportURL(project.slug)} download aria-label={t('导出全部对话')} title={t('导出全部对话为 Markdown')}><DownloadIcon /><span>{t('导出对话')}</span></a>}
         </div>
       </header>
       <main className={`${s.content} ${s.withTreasure}`}>
