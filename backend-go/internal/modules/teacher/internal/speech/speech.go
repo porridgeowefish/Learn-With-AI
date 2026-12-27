@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"runtime"
 	"strings"
 	"time"
@@ -32,16 +33,16 @@ func Probe(ctx context.Context) Capability {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	result, err := run(ctx, "probe", "", nil)
-	cap := Capability{Platform: runtime.GOOS, Languages: result.Languages, Available: err == nil && len(result.Languages) > 0, SetupHint: "请在系统设置中安装中文或英文语音识别语言，并允许本应用使用语音识别。音频仅在本机转写。"}
+	cap := Capability{Platform: runtime.GOOS, Languages: result.Languages, Available: err == nil && len(result.Languages) > 0, SetupHint: i18n.Text("Install Chinese or English speech language packs in your system settings.", "请在系统设置中安装中文或英文语音识别语言，并允许本应用使用语音识别。音频仅在本机转写。")}
 	if runtime.GOOS == "linux" {
-		cap.SetupHint = "当前 Linux 没有可调用的系统自带语音识别服务，请使用文字输入。"
+		cap.SetupHint = i18n.Text("This Linux system has no callable system speech recognition; use text input.", "当前 Linux 没有可调用的系统自带语音识别服务，请使用文字输入。")
 	}
 	return cap
 }
 
 func Recognize(ctx context.Context, language string, data []byte) (string, error) {
 	if !ValidLanguage(language) {
-		return "", errors.New("语音目前只支持中文和英文")
+		return "", errors.New(i18n.Text("Speech currently supports only Chinese and English.", "语音目前只支持中文和英文"))
 	}
 	if err := ValidateWave(data); err != nil {
 		return "", err
@@ -59,24 +60,24 @@ func Recognize(ctx context.Context, language string, data []byte) (string, error
 		result, err = run(ctx, "recognize", language, data)
 	}
 	if ctx.Err() != nil {
-		return "", errors.New("语音解析超时或已取消，请重试")
+		return "", errors.New(i18n.Text("Speech parsing timed out or was cancelled; retry.", "语音解析超时或已取消，请重试"))
 	}
 	if err != nil {
-		return "", errors.New("系统语音识别不可用，请检查语言安装与语音权限")
+		return "", errors.New(i18n.Text("System speech recognition is unavailable; check language installation and voice permissions.", "系统语音识别不可用，请检查语言安装与语音权限"))
 	}
 	switch result.Error {
 	case "language-unavailable":
-		return "", errors.New("系统未安装所选语言的本地语音识别，请在系统语言设置中安装中文或英文语音功能")
+		return "", errors.New(i18n.Text("The system lacks local speech recognition for the selected language; install Chinese or English speech in system language settings.", "系统未安装所选语言的本地语音识别，请在系统语言设置中安装中文或英文语音功能"))
 	case "permission-denied":
-		return "", errors.New("系统未允许语音识别，请在隐私设置中授权后重试")
+		return "", errors.New(i18n.Text("The system has not allowed speech recognition; grant it in privacy settings and retry.", "系统未允许语音识别，请在隐私设置中授权后重试"))
 	case "on-device-unavailable":
-		return "", errors.New("系统不支持所选语言的本地语音识别，本应用不会改用云端识别")
+		return "", errors.New(i18n.Text("The system does not support local speech recognition for the selected language; this app will not fall back to cloud recognition.", "系统不支持所选语言的本地语音识别，本应用不会改用云端识别"))
 	case "timeout":
-		return "", errors.New("语音解析超时，请缩短录音后重试")
+		return "", errors.New(i18n.Text("Speech parsing timed out; record a shorter clip and retry.", "语音解析超时，请缩短录音后重试"))
 	case "":
 		return result.Text, nil
 	default:
-		return "", errors.New("系统语音解析失败，请检查音频或重试")
+		return "", errors.New(i18n.Text("System speech parsing failed; check the audio or retry.", "系统语音解析失败，请检查音频或重试"))
 	}
 }
 
@@ -155,7 +156,7 @@ func silentWave(data []byte) bool {
 
 // ValidateWave bounds both decoded duration and format before invoking a native service.
 func ValidateWave(data []byte) error {
-	invalid := errors.New("请上传不超过60秒的16kHz单声道PCM WAV音频，或使用录音按钮")
+	invalid := errors.New(i18n.Text("Upload 16 kHz mono PCM WAV audio of at most 60 seconds, or use the record button.", "请上传不超过60秒的16kHz单声道PCM WAV音频，或使用录音按钮"))
 	if len(data) < 44 || len(data) > 20<<20 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WAVE" || uint64(binary.LittleEndian.Uint32(data[4:8]))+8 != uint64(len(data)) {
 		return invalid
 	}

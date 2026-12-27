@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	projects "github.com/xmz14/lll/backend-go/internal/modules/projects"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 
 	"os"
 	"path/filepath"
@@ -152,16 +153,16 @@ func validateNewMap(out *MapProjection) error {
 func inspectNewMap(out *MapProjection) *MapValidationIssue {
 	if err := projects.ValidateCatalog(&out.Topics); err != nil {
 		messages := map[string]string{
-			"unsupported_discipline_topics_schema": "主题目录的版本字段不正确。",
-			"discipline_topics_too_large":          "主题目录超过 500 个小节。",
-			"invalid_topic_priority":               "小节优先级不是 I、II 或 III。",
-			"invalid_discipline_topic":             "小节的必填字段缺失或长度不符合要求。",
-			"duplicate_discipline_topic":           "主题目录包含重复的小节名称或标识。",
-			"duplicate_owned_concept":              "不同小节重复声明了同一个核心概念的归属。",
+			"unsupported_discipline_topics_schema": i18n.Text("The topic catalog version field is incorrect.", "主题目录的版本字段不正确。"),
+			"discipline_topics_too_large":          i18n.Text("The topic catalog exceeds 500 sections.", "主题目录超过 500 个小节。"),
+			"invalid_topic_priority":               i18n.Text("Section priority is not I, II or III.", "小节优先级不是 I、II 或 III。"),
+			"invalid_discipline_topic":             i18n.Text("A required section field is missing or out of length limits.", "小节的必填字段缺失或长度不符合要求。"),
+			"duplicate_discipline_topic":           i18n.Text("The topic catalog contains duplicate section names or identifiers.", "主题目录包含重复的小节名称或标识。"),
+			"duplicate_owned_concept":              i18n.Text("Different sections redundantly claim ownership of the same core concept.", "不同小节重复声明了同一个核心概念的归属。"),
 		}
 		message := messages[err.Error()]
 		if message == "" {
-			message = "主题目录字段未通过校验。"
+			message = i18n.Text("Topic catalog fields did not pass validation.", "主题目录字段未通过校验。")
 		}
 		return mapIssue(err.Error(), message)
 	}
@@ -179,55 +180,55 @@ func inspectNewMap(out *MapProjection) *MapValidationIssue {
 		}
 		if strings.HasPrefix(line, "### ") {
 			if !inside {
-				return mapIssue("chapter-position", "章节标题出现在知识架构区域之外。")
+				return mapIssue("chapter-position", i18n.Text("A chapter heading appeared outside the knowledge-architecture section.", "章节标题出现在知识架构区域之外。"))
 			}
 			chapter = strings.TrimSpace(strings.TrimPrefix(line, "### "))
 			if _, ok := chapters[chapter]; ok {
-				return mapIssue("duplicate-chapter", "地图包含重复的章节标题。")
+				return mapIssue("duplicate-chapter", i18n.Text("The map contains duplicate chapter headings.", "地图包含重复的章节标题。"))
 			}
 			chapters[chapter] = 0
 		}
 		if strings.HasPrefix(line, "#### ") {
 			if !inside || chapter == "" {
-				return mapIssue("topic-position", "小节标题没有位于知识架构的章节下。")
+				return mapIssue("topic-position", i18n.Text("A section heading is not under a knowledge-architecture chapter.", "小节标题没有位于知识架构的章节下。"))
 			}
 			if topicIndex >= len(out.Topics.Topics) {
-				return mapIssue("topic-count", "正文小节数量多于主题目录。")
+				return mapIssue("topic-count", i18n.Text("The body has more sections than the topic catalog.", "正文小节数量多于主题目录。"))
 			}
 			topic := out.Topics.Topics[topicIndex]
 			if topic.Priority == "" {
-				return mapIssue("missing-priority", "主题目录有小节缺少优先级。")
+				return mapIssue("missing-priority", i18n.Text("Some sections in the topic catalog lack a priority.", "主题目录有小节缺少优先级。"))
 			}
 			if topic.TeachingOutline == "" {
-				return mapIssue("missing-teaching-outline", "主题目录有小节缺少教学次序。")
+				return mapIssue("missing-teaching-outline", i18n.Text("Some sections in the topic catalog lack a teaching order.", "主题目录有小节缺少教学次序。"))
 			}
 			if topic.ChapterTitle != chapter {
-				return mapIssue("chapter-mismatch", "正文与主题目录的小节章节归属不一致。")
+				return mapIssue("chapter-mismatch", i18n.Text("Body sections and the topic catalog disagree on chapter ownership.", "正文与主题目录的小节章节归属不一致。"))
 			}
 			if topic.Title != strings.TrimSpace(strings.TrimPrefix(line, "#### ")) {
-				return mapIssue("topic-title-mismatch", "正文小节的名称或顺序与主题目录不一致。")
+				return mapIssue("topic-title-mismatch", i18n.Text("Body section names or order disagree with the topic catalog.", "正文小节的名称或顺序与主题目录不一致。"))
 			}
 			chapters[chapter]++
 			topicIndex++
 		}
 	}
 	if len(headings) != len(required) {
-		return mapIssue("section-count", "地图的六个总览部分不完整或包含额外部分。")
+		return mapIssue("section-count", i18n.Text("The map's six overview parts are incomplete or include extras.", "地图的六个总览部分不完整或包含额外部分。"))
 	}
 	for i, title := range required {
 		if headings[i] != title {
-			return mapIssue("section-order", "地图总览部分的名称或顺序不符合要求。")
+			return mapIssue("section-order", i18n.Text("Overview part names or order do not match the requirements.", "地图总览部分的名称或顺序不符合要求。"))
 		}
 	}
 	if len(chapters) < 4 || len(chapters) > 8 {
-		return mapIssue("chapter-count", "地图章节数量不符合要求（应为 4–8 章）。")
+		return mapIssue("chapter-count", i18n.Text("The map chapter count does not match the requirement (4-8 chapters expected).", "地图章节数量不符合要求（应为 4–8 章）。"))
 	}
 	if topicIndex != len(out.Topics.Topics) {
-		return mapIssue("topic-count", "正文小节数量少于主题目录。")
+		return mapIssue("topic-count", i18n.Text("The body has fewer sections than the topic catalog.", "正文小节数量少于主题目录。"))
 	}
 	for _, n := range chapters {
 		if n < 2 || n > 6 {
-			return mapIssue("chapter-topic-count", "有章节的小节数量不符合要求（每章应为 2–6 节）。")
+			return mapIssue("chapter-topic-count", i18n.Text("The section count of chapters does not match the requirement (2-6 sections per chapter expected).", "有章节的小节数量不符合要求（每章应为 2–6 节）。"))
 		}
 	}
 	return nil

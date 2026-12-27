@@ -3,6 +3,7 @@ package sources
 import (
 	"context"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"sort"
@@ -92,9 +93,9 @@ func ParseChatDocument(ctx context.Context, path, name string) (ChatDocument, er
 		page, pageErr := ocr.ExtractPage(ctx, provider, image)
 		if pageErr == nil && strings.TrimSpace(page.Content) != "" {
 			if sections[number] == "" {
-				sections[number] = fmt.Sprintf("## 第 %d 页（OCR）\n\n%s", number, page.Content)
+				sections[number] = fmt.Sprintf(i18n.Text("## Page %d (OCR)\n\n%s", "## 第 %d 页（OCR）\n\n%s"), number, page.Content)
 			} else {
-				sections[number] += "\n\n图像页面识别补充（OCR）\n\n" + page.Content
+				sections[number] += i18n.Text("\n\nImage page recognition supplement (OCR)\n\n", "\n\n图像页面识别补充（OCR）\n\n") + page.Content
 			}
 			delete(pages, number)
 		} else if pageErr == nil && sections[number] != "" {

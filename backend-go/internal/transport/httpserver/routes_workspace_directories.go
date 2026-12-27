@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"context"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ func serveWorkspaceDirectories(w http.ResponseWriter, r *http.Request, pick func
 		Pick bool   `json:"pick"`
 	}
 	if err := httpx.ReadJSON(r, &in); err != nil {
-		httpx.Error(w, 400, "无法读取目录路径")
+		httpx.Error(w, 400, i18n.Text("Could not read the directory path.", "无法读取目录路径"))
 		return
 	}
 	if in.Pick {
@@ -38,7 +39,7 @@ func serveWorkspaceDirectories(w http.ResponseWriter, r *http.Request, pick func
 		}
 		destination, err := workspaceservice.MoveDestination(path)
 		if err != nil {
-			httpx.Error(w, 400, "无法预览工作区位置")
+			httpx.Error(w, 400, i18n.Text("Could not preview the workspace location.", "无法预览工作区位置"))
 			return
 		}
 		httpx.WriteJSON(w, 200, map[string]string{"path": path, "destination": destination})
@@ -48,13 +49,13 @@ func serveWorkspaceDirectories(w http.ResponseWriter, r *http.Request, pick func
 		in.Path, _ = os.UserHomeDir()
 	}
 	if !filepath.IsAbs(in.Path) {
-		httpx.Error(w, 400, "请输入绝对路径")
+		httpx.Error(w, 400, i18n.Text("Enter an absolute path.", "请输入绝对路径"))
 		return
 	}
 	dir := filepath.Clean(in.Path)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		httpx.Error(w, 400, "无法打开目录")
+		httpx.Error(w, 400, i18n.Text("Could not open the directory.", "无法打开目录"))
 		return
 	}
 	children := []string{}
@@ -65,7 +66,7 @@ func serveWorkspaceDirectories(w http.ResponseWriter, r *http.Request, pick func
 	}
 	destination, err := workspaceservice.MoveDestination(dir)
 	if err != nil {
-		httpx.Error(w, 400, "无法预览工作区位置")
+		httpx.Error(w, 400, i18n.Text("Could not preview the workspace location.", "无法预览工作区位置"))
 		return
 	}
 	httpx.WriteJSON(w, 200, map[string]any{"destination": destination, "path": dir, "parent": filepath.Dir(dir), "children": children})

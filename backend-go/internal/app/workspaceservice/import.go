@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path"
 	"path/filepath"
@@ -18,7 +19,7 @@ import (
 
 const transaction = ".workspace-import"
 
-var ErrImportRecovery = errors.New("导入事务需要恢复，请重新打开应用")
+var ErrImportRecovery = errors.New(i18n.Text("The import transaction needs recovery; reopen the app.", "导入事务需要恢复，请重新打开应用"))
 
 var globalRecords = []string{"projects/folders.json", "treasures/ledger.json"}
 

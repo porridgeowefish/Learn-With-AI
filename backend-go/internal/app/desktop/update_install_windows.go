@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -67,11 +68,11 @@ func readUpdateResult() string {
 	}
 	switch strings.TrimSpace(string(b)) {
 	case "0":
-		return "上次更新安装成功"
+		return i18n.Text("The last update installed successfully.", "上次更新安装成功")
 	case "3010":
-		return "上次更新已安装，请重新启动 Windows 完成更新"
+		return i18n.Text("The last update is installed; restart Windows to finish it.", "上次更新已安装，请重新启动 Windows 完成更新")
 	default:
-		return "上次更新未完成，旧版已重新打开。安装结果：" + strings.TrimSpace(string(b))
+		return i18n.Text("Last update did not complete; the old version was reopened. Install result: "+strings.TrimSpace(string(b)), "上次更新未完成，旧版已重新打开。安装结果："+strings.TrimSpace(string(b)))
 	}
 }
 
@@ -101,20 +102,20 @@ func validateUpdateInstaller(file, version string) error {
 	_, e = f.Read(b[:])
 	f.Close()
 	if e != nil || hex.EncodeToString(b[:]) != "d0cf11e0a1b11ae1" {
-		return errors.New("下载内容不是有效的 MSI 安装包")
+		return errors.New(i18n.Text("The downloaded content is not a valid MSI installer.", "下载内容不是有效的 MSI 安装包"))
 	}
 	// Read the MSI database, without executing package custom actions.
 	script := `$ErrorActionPreference='Stop';$w=New-Object -ComObject WindowsInstaller.Installer;$db=$w.OpenDatabase(` + psLiteral(file) + `,0);$q=$db.OpenView("SELECT Value FROM Property WHERE Property='UpgradeCode'");$q.Execute();$r=$q.Fetch();if(!$r -or $r.StringData(1) -ne ` + psLiteral(installerUpgradeCode()) + `){throw 'MSI does not belong to Learn-With-AI'};`
 	script += `$q=$db.OpenView("SELECT Value FROM Property WHERE Property='ProductVersion'");$q.Execute();$r=$q.Fetch();if(!$r -or $r.StringData(1) -ne ` + psLiteral(version) + `){throw 'MSI version does not match release'};`
 	if out, e := encodedPS(script).CombinedOutput(); e != nil {
-		return fmt.Errorf("安装包身份核验失败：%s", strings.TrimSpace(string(out)))
+		return fmt.Errorf(i18n.Text("Installer identity verification failed: %s", "安装包身份核验失败：%s"), strings.TrimSpace(string(out)))
 	}
 	return nil
 }
 
 func launchUpdateInstaller(file string) error {
 	if !installedUpdateSupported() {
-		return errors.New("当前不是已登记的 MSI 安装版")
+		return errors.New(i18n.Text("This is not a registered MSI installation.", "当前不是已登记的 MSI 安装版"))
 	}
 	exe, e := os.Executable()
 	if e != nil {
@@ -140,5 +141,5 @@ func launchUpdateInstaller(file string) error {
 		time.Sleep(50 * time.Millisecond)
 	}
 	_ = cmd.Process.Kill()
-	return errors.New("安装交接未就绪，应用保持运行，请重试")
+	return errors.New(i18n.Text("The install handover is not ready; the app keeps running, retry.", "安装交接未就绪，应用保持运行，请重试"))
 }

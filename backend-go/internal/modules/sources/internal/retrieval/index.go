@@ -3,6 +3,7 @@ package retrieval
 import (
 	"context"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"math"
 	"regexp"
 	"sort"
@@ -172,8 +173,8 @@ func scanOutline(ctx context.Context, body string) ([]indexNode, []int, bool, er
 					n, _ := strconv.Atoi(m[1])
 					node.Unit = &UnitRange{Kind: "slide", Start: n, End: n}
 				}
-				if strings.HasPrefix(title, "工作表：") {
-					node.Unit = &UnitRange{Kind: "sheet", Name: strings.TrimPrefix(title, "工作表：")}
+				if strings.HasPrefix(title, "工作表：") || strings.HasPrefix(title, "Sheet:") {
+					node.Unit = &UnitRange{Kind: "sheet", Name: strings.TrimPrefix(strings.TrimPrefix(title, "工作表："), "Sheet:")}
 				}
 				nodes = append(nodes, node)
 				stack = append(stack, len(nodes)-1)
@@ -333,14 +334,14 @@ func rangeFor(ix *index, body string, start, end int) Range {
 func display(r Range) string {
 	for _, u := range r.UnitRanges {
 		if u.Kind == "page" {
-			return fmt.Sprintf("第 %d–%d 页", r.UnitRanges[0].Start, r.UnitRanges[len(r.UnitRanges)-1].End)
+			return fmt.Sprintf(i18n.Text("Page %d–%d", "第 %d–%d 页"), r.UnitRanges[0].Start, r.UnitRanges[len(r.UnitRanges)-1].End)
 		}
 		if u.Kind == "slide" {
-			return fmt.Sprintf("第 %d 张幻灯片", u.Start)
+			return fmt.Sprintf(i18n.Text("Slide %d", "第 %d 张幻灯片"), u.Start)
 		}
 		if u.Kind == "sheet" {
-			return "工作表：" + u.Name
+			return i18n.Text("Sheet: ", "工作表：") + u.Name
 		}
 	}
-	return fmt.Sprintf("第 %d–%d 行", r.StartLine, r.EndLine)
+	return fmt.Sprintf(i18n.Text("Rows %d–%d", "第 %d–%d 行"), r.StartLine, r.EndLine)
 }

@@ -7,6 +7,7 @@ import (
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/speech"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 
 	conversation "github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/conversation"
@@ -56,9 +57,7 @@ var ProviderFailureCode = service.ProviderFailureCode
 
 func New(gateway ai.Gateway) *Service { return service.New(gateway) }
 
-const (
-	FeynmanFinishRequest = service.FeynmanFinishRequest
-)
+var FeynmanFinishRequest = service.FeynmanFinishRequest
 
 var FeynmanOpening = service.FeynmanOpening
 
@@ -120,9 +119,9 @@ func extractChatMedia(ctx context.Context, kind, language string, data []byte) (
 	text, err := sources.ExtractChatImage(ctx, data, language)
 	if err != nil {
 		if strings.Contains(err.Error(), "limit") {
-			return "", errors.New("图片尺寸超过系统OCR限制，请缩小图片后重试")
+			return "", errors.New(i18n.Text("The image exceeds the system OCR limit; reduce it and retry.", "图片尺寸超过系统OCR限制，请缩小图片后重试"))
 		}
-		return "", errors.New("系统文字提取不可用，请安装中文或英文OCR语言包后重试")
+		return "", errors.New(i18n.Text("System text extraction is unavailable; install a Chinese or English OCR language pack and retry.", "系统文字提取不可用，请安装中文或英文OCR语言包后重试"))
 	}
 	return text, nil
 }

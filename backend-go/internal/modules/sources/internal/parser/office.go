@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"path"
 	"regexp"
@@ -296,7 +297,7 @@ func (a *officeArchive) presentation(out *boundedText) error {
 	if err != nil {
 		return err
 	}
-	var heading = "## 第 %d 张幻灯片\n\n"
+	var heading = i18n.Text("## Slide %d\n\n", "## 第 %d 张幻灯片\n\n")
 	structure := &Structure{SchemaVersion: 1, ParserVersion: ParserVersion}
 	out.structure = structure
 	for index, name := range slideNames {
@@ -348,7 +349,7 @@ func (a *officeArchive) presentation(out *boundedText) error {
 				structure.Coverage.Reasons = append(structure.Coverage.Reasons, memo.structure.Coverage.Reasons...)
 			}
 			if strings.TrimSpace(memo.String()) != "" {
-				if err := content.text("\n备注：\n\n" + memo.String()); err != nil {
+				if err := content.text(i18n.Text("\nNotes:\n\n", "\n备注：\n\n") + memo.String()); err != nil {
 					return err
 				}
 			}
@@ -489,14 +490,14 @@ func (a *officeArchive) sheet(name, part string, shared []string, out *boundedTe
 			if text == "" {
 				text = "=" + formula.String()
 			} else {
-				text = "=" + formula.String() + " (缓存值：" + text + ")"
+				text = "=" + formula.String() + i18n.Text(" (cached value: ", " (缓存值：") + text + ")"
 			}
 		}
 		if text == "" {
 			return nil
 		}
 		if !header {
-			if err := out.text("## 工作表：" + strings.ReplaceAll(name, "\n", " ") + "\n\n| 单元格 | 内容 |\n| --- | --- |\n"); err != nil {
+			if err := out.text(i18n.Text("## Sheet: ", "## 工作表：") + strings.ReplaceAll(name, "\n", " ") + i18n.Text("\n\n| Cell | Content |\n| --- | --- |\n", "\n\n| 单元格 | 内容 |\n| --- | --- |\n")); err != nil {
 				return err
 			}
 			header = true

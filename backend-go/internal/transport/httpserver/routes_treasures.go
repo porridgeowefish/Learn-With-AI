@@ -7,6 +7,7 @@ import (
 	"github.com/xmz14/lll/backend-go/internal/modules/projects"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
 	"github.com/xmz14/lll/backend-go/internal/modules/treasures"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 	"net/url"
 	"time"
@@ -15,7 +16,7 @@ import (
 func (s *Server) handleTreasures(w http.ResponseWriter, r *http.Request) {
 	ledger, err := s.treasures.Snapshot()
 	if err != nil {
-		httpx.Error(w, 500, "收藏暂时无法读取，请重试；现有记录不会被重置。")
+		httpx.Error(w, 500, i18n.Text("The collection could not be read; retry. Existing records are not reset.", "收藏暂时无法读取，请重试；现有记录不会被重置。"))
 		return
 	}
 	httpx.WriteJSON(w, 200, map[string]any{"catalog": treasures.Catalog(), "rewards": ledger.Rewards})
@@ -27,7 +28,7 @@ func (s *Server) handleTreasureSeen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httpx.Error(w, 500, "无法保存通知状态")
+		httpx.Error(w, 500, i18n.Text("Could not save the notification state.", "无法保存通知状态"))
 		return
 	}
 	httpx.WriteJSON(w, 200, map[string]bool{"ok": true})
@@ -35,7 +36,7 @@ func (s *Server) handleTreasureSeen(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleTreasureSource(w http.ResponseWriter, r *http.Request) {
 	ledger, err := s.treasures.Snapshot()
 	if err != nil {
-		httpx.Error(w, 500, "无法读取收藏")
+		httpx.Error(w, 500, i18n.Text("Could not read the collection.", "无法读取收藏"))
 		return
 	}
 	for _, reward := range ledger.Rewards {

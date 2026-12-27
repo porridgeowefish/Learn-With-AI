@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,7 +21,7 @@ var localASRPython, localASRModel string
 //go:embed faster_whisper.py
 var localVoiceScript string
 
-const localVoiceSetupHint = "本机 Faster Whisper 不可用，请检查配置的 Python 和模型文件。"
+var localVoiceSetupHint = i18n.Text("Local Faster Whisper is unavailable; check the configured Python and model files.", "本机 Faster Whisper 不可用，请检查配置的 Python 和模型文件。")
 
 func ProbeVoice(ctx context.Context) Capability {
 	settings, err := VoiceConfiguration()
@@ -38,7 +39,7 @@ func ProbeVoice(ctx context.Context) Capability {
 		Platform:  runtime.GOOS,
 		Available: true,
 		Languages: []string{"zh-CN", "en-US"},
-		SetupHint: "本机录音使用 Faster Whisper 转写中文和英文。",
+		SetupHint: i18n.Text("Local recording uses Faster Whisper to transcribe Chinese and English.", "本机录音使用 Faster Whisper 转写中文和英文。"),
 	}
 }
 
@@ -67,14 +68,14 @@ func RecognizeVoice(ctx context.Context, language string, wave []byte) (string, 
 	cmd.Stdin = bytes.NewReader(wave)
 	output, err := cmd.Output()
 	if ctx.Err() != nil {
-		return "", errors.New("语音解析超时或已取消，请重试")
+		return "", errors.New(i18n.Text("Speech parsing timed out or was cancelled; retry.", "语音解析超时或已取消，请重试"))
 	}
 	if err != nil {
-		return "", errors.New("本机 Faster Whisper 转写失败，请检查 Python 环境和模型文件。")
+		return "", errors.New(i18n.Text("Local Faster Whisper transcription failed; check the Python environment and model files.", "本机 Faster Whisper 转写失败，请检查 Python 环境和模型文件。"))
 	}
 	var transcript string
 	if err := json.Unmarshal(output, &transcript); err != nil {
-		return "", errors.New("本机 Faster Whisper 返回的转写格式无效，请重试。")
+		return "", errors.New(i18n.Text("The transcription format returned by local Faster Whisper is invalid; retry.", "本机 Faster Whisper 返回的转写格式无效，请重试。"))
 	}
 	return transcript, nil
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -74,15 +75,22 @@ func (s *Server) handleExportConversation(w http.ResponseWriter, r *http.Request
 	if stateErr == nil {
 		title = state.Title
 	}
+	english := prefersEnglish(r)
+	roleTeacher, roleLearner := "教师", "学习者"
+	header, exportedLine, attachmentLine, sectionLine := "# %s — 教师对话导出\n\n", "> 导出时间：%s\n\n", "- 附件：%s\n", "## %s（%s）\n\n"
+	if english {
+		roleTeacher, roleLearner = "Teacher", "Learner"
+		header, exportedLine, attachmentLine, sectionLine = "# %s — Teacher conversation export\n\n", "> Exported: %s\n\n", "- Attachment: %s\n", "## %s (%s)\n\n"
+	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "# %s — 教师对话导出\n\n", title)
-	fmt.Fprintf(&out, "> 导出时间：%s\n\n", time.Now().UTC().Format("2006-01-02 15:04 UTC"))
+	fmt.Fprintf(&out, header, title)
+	fmt.Fprintf(&out, exportedLine, time.Now().UTC().Format("2006-01-02 15:04 UTC"))
 	for _, message := range messages {
-		role := "教师"
+		role := roleTeacher
 		if message.Role == "learner" {
-			role = "学习者"
+			role = roleLearner
 		}
-		fmt.Fprintf(&out, "## %s（%s）\n\n", role, message.CreatedAt.UTC().Format("2006-01-02 15:04"))
+		fmt.Fprintf(&out, sectionLine, role, message.CreatedAt.UTC().Format("2006-01-02 15:04"))
 		for _, block := range message.Blocks {
 			switch block.Type {
 			case "markdown":
@@ -95,7 +103,7 @@ func (s *Server) handleExportConversation(w http.ResponseWriter, r *http.Request
 				if name == "" {
 					name = block.ArtifactRef
 				}
-				fmt.Fprintf(&out, "- 附件：%s\n", name)
+				fmt.Fprintf(&out, attachmentLine, name)
 			}
 		}
 		out.WriteString("\n")
@@ -412,9 +420,9 @@ func (s *Server) handlePermanentDeleteSource(w http.ResponseWriter, r *http.Requ
 
 func learningWorkspaceError(w http.ResponseWriter, err error) {
 	if errors.Is(err, workspace.ErrLegacyFormat) || errors.Is(err, workspace.ErrInvalidLayout) {
-		code, message := "project-layout-invalid", "项目数据不完整或相互矛盾，请手动处理磁盘原件。"
+		code, message := "project-layout-invalid", i18n.Text("Project data is incomplete or contradictory; handle the files on disk manually.", "项目数据不完整或相互矛盾，请手动处理磁盘原件。")
 		if errors.Is(err, workspace.ErrLegacyFormat) {
-			code, message = "legacy-format-unsupported", "已停止支持旧版专用格式；磁盘原件已保留，请手动处理。"
+			code, message = "legacy-format-unsupported", i18n.Text("The legacy dedicated format is no longer supported; the files on disk are preserved — handle them manually.", "已停止支持旧版专用格式；磁盘原件已保留，请手动处理。")
 		}
 		httpx.WriteJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{"code": code, "message": message}})
 		return
@@ -432,7 +440,7 @@ func learningWorkspaceError(w http.ResponseWriter, err error) {
 	}
 	var conflict *assetstore.ConflictError
 	if errors.As(err, &conflict) {
-		httpx.WriteJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{"code": "asset_edit_conflict", "message": "资产已被其他编辑更新", "currentEditRevision": conflict.CurrentRevision}})
+		httpx.WriteJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{"code": "asset_edit_conflict", "message": i18n.Text("The asset was updated by another edit.", "资产已被其他编辑更新"), "currentEditRevision": conflict.CurrentRevision}})
 		return
 	}
 	if strings.Contains(strings.ToLower(err.Error()), "not exist") {

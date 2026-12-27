@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/xmz14/lll/backend-go/internal/modules/ai"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 )
 
@@ -15,7 +16,7 @@ type ToolPolicy struct {
 }
 
 func sourceError(code string) SourceResult {
-	return SourceResult{Status: "error", Error: &SourceToolError{Code: code, Message: "资料操作未完成"}}
+	return SourceResult{Status: "error", Error: &SourceToolError{Code: code, Message: i18n.Text("The source operation did not complete.", "资料操作未完成")}}
 }
 func strictArguments(args map[string]any, out any) error {
 	raw, e := json.Marshal(args)

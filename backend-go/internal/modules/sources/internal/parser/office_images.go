@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"sort"
 	"strings"
@@ -55,7 +56,7 @@ func (a *officeArchive) appendRelatedImages(rels map[string]relationship, out *b
 		}
 		if strings.TrimSpace(result.text) != "" {
 			start := out.b.Len()
-			if err := out.text(fmt.Sprintf("\n图 %d 的文字（OCR）\n\n%s\n", index+1, result.text)); err != nil {
+			if err := out.text(fmt.Sprintf(i18n.Text("\nText in figure %d (OCR)\n\n%s\n", "\n图 %d 的文字（OCR）\n\n%s\n"), index+1, result.text)); err != nil {
 				return err
 			}
 			if out.structure != nil && len(out.structure.Units) == 1 && out.structure.Units[0].Kind == "lines" {

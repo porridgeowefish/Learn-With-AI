@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 	"strings"
 	"time"
@@ -52,13 +53,13 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 	}
 	if err := httpx.ReadJSON(r, &input); err != nil || len(input.Messages) == 0 ||
 		input.Messages[len(input.Messages)-1].Role != "user" {
-		httpx.Error(w, http.StatusBadRequest, "请提供有效的学习对话。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Provide a valid learning conversation.", "请提供有效的学习对话。"))
 		return
 	}
 	messages := make([]ai.GatewayMessage, 0, len(input.Messages)+1)
 	for _, message := range input.Messages {
 		if message.Role != "user" && message.Role != "assistant" {
-			httpx.Error(w, http.StatusBadRequest, "学习对话角色有误。")
+			httpx.Error(w, http.StatusBadRequest, i18n.Text("Invalid role in the learning conversation.", "学习对话角色有误。"))
 			return
 		}
 		messages = append(messages, message)
@@ -70,18 +71,18 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 		var err error
 		_, targetFolder, err = readStudyFolder(input.FolderID)
 		if err != nil {
-			httpx.Error(w, http.StatusNotFound, "找不到要规划的目录。")
+			httpx.Error(w, http.StatusNotFound, i18n.Text("The directory to plan was not found.", "找不到要规划的目录。"))
 			return
 		}
 	}
 	evidence, err := collectStudyEvidence(r.Context(), last, "", today)
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法读取学习记录，请重试。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read the learning records; please retry.", "暂时无法读取学习记录，请重试。"))
 		return
 	}
 	calendar, err := s.studyCalendar(today)
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法读取学习日历，请重试。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read the study calendar; please retry.", "暂时无法读取学习日历，请重试。"))
 		return
 	}
 	var activeReview *studyEvent
@@ -143,9 +144,9 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 		case code == "teacher_provider_not_configured":
 			status = http.StatusServiceUnavailable
 		}
-		message := "学习助手暂时无法完成这轮回复。"
+		message := i18n.Text("The learning assistant could not complete this reply.", "学习助手暂时无法完成这轮回复。")
 		if materials != "" {
-			message = "学习助手未能完成本轮资料阅读和回复。已解析的资料仍保留，可以重试。"
+			message = i18n.Text("The learning assistant could not finish reading the sources and replying this round; the parsed sources are kept, you can retry.", "学习助手未能完成本轮资料阅读和回复。已解析的资料仍保留，可以重试。")
 		}
 		writeFailure(status, message, code)
 		return
@@ -157,7 +158,7 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 	}
 	var result learningAssistantReply
 	if json.Unmarshal([]byte(raw), &result) != nil || strings.TrimSpace(result.Reply) == "" {
-		writeFailure(http.StatusBadGateway, "模型没有给出可显示的学习回复，请重试。", "")
+		writeFailure(http.StatusBadGateway, i18n.Text("The model gave no displayable reply; please retry.", "模型没有给出可显示的学习回复，请重试。"), "")
 		return
 	}
 	validateReviewReply(&result, activeReview, input.ReviewStage)
@@ -165,7 +166,7 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 	result.Citations = nil
 	if result.Course != nil {
 		if err := result.Course.prepare(today); err != nil {
-			writeFailure(http.StatusBadGateway, "这份学习方案的目录或日期不完整，请重试。", "")
+			writeFailure(http.StatusBadGateway, i18n.Text("The study plan's catalog or dates are incomplete; please retry.", "这份学习方案的目录或日期不完整，请重试。"), "")
 			return
 		}
 	}
@@ -173,14 +174,14 @@ func (s *Server) handleLearningAssistant(w http.ResponseWriter, r *http.Request)
 		for _, unit := range result.Course.Units {
 			if len(unit.Steps) == 0 {
 				result.Course = nil
-				result.Reply = "这份草稿还缺少具体的讲解步骤。请让我按学习目标和可用时间重新细化各单元。"
+				result.Reply = i18n.Text("This draft still lacks concrete teaching steps; ask me to refine each unit against the goals and available time.", "这份草稿还缺少具体的讲解步骤。请让我按学习目标和可用时间重新细化各单元。")
 				break
 			}
 		}
 	}
 	if result.CompletedReview != "" {
 		if err := saveCompletedReview(*activeReview, today, input.Assisted); err != nil {
-			writeFailure(http.StatusInternalServerError, "复习结果未能保存，请重试。", "")
+			writeFailure(http.StatusInternalServerError, i18n.Text("The review result could not be saved; please retry.", "复习结果未能保存，请重试。"), "")
 			return
 		}
 	}
@@ -193,18 +194,18 @@ func (s *Server) handleAssistantSettlements(w http.ResponseWriter, r *http.Reque
 		RequestIDs []string `json:"requestIds"`
 	}
 	if err := httpx.ReadJSON(r, &input); err != nil || len(input.RequestIDs) == 0 || len(input.RequestIDs) > 128 {
-		httpx.Error(w, http.StatusBadRequest, "积分结算编号无效。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Invalid credit settlement number.", "积分结算编号无效。"))
 		return
 	}
 	for _, id := range input.RequestIDs {
 		if !managedReceiptID.MatchString(id) {
-			httpx.Error(w, http.StatusBadRequest, "积分结算编号无效。")
+			httpx.Error(w, http.StatusBadRequest, i18n.Text("Invalid credit settlement number.", "积分结算编号无效。"))
 			return
 		}
 	}
 	client, err := llmcloud.Default()
 	if err != nil {
-		httpx.Error(w, http.StatusServiceUnavailable, "暂时无法查询积分结算。")
+		httpx.Error(w, http.StatusServiceUnavailable, i18n.Text("Credit settlement could not be queried right now.", "暂时无法查询积分结算。"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
@@ -212,9 +213,9 @@ func (s *Server) handleAssistantSettlements(w http.ResponseWriter, r *http.Reque
 	settled, err := client.SettledCredits(ctx, input.RequestIDs)
 	if err != nil {
 		if errors.Is(err, llmcloud.ErrLoginRequired) {
-			httpx.Error(w, http.StatusUnauthorized, "请登录后查询积分结算。")
+			httpx.Error(w, http.StatusUnauthorized, i18n.Text("Log in before querying credit settlement.", "请登录后查询积分结算。"))
 		} else {
-			httpx.Error(w, http.StatusBadGateway, "暂时无法查询积分结算。")
+			httpx.Error(w, http.StatusBadGateway, i18n.Text("Credit settlement could not be queried right now.", "暂时无法查询积分结算。"))
 		}
 		return
 	}

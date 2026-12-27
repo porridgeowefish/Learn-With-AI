@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"math/big"
 	"net"
@@ -511,7 +512,7 @@ func Disconnect(ctx context.Context) error {
 		return err
 	}
 	if !confirmed {
-		lastError = "本机已断开；远端撤销未确认，可在 ChatGPT 设置中移除授权。"
+		lastError = i18n.Text("The local machine disconnected; remote revocation is unconfirmed — you can remove the authorization in ChatGPT settings.", "本机已断开；远端撤销未确认，可在 ChatGPT 设置中移除授权。")
 	} else {
 		lastError = ""
 	}

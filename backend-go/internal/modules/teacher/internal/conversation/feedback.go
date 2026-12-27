@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 
 	"github.com/xmz14/lll/backend-go/internal/modules/sources"
@@ -150,7 +151,7 @@ func (s *Store) recordAnswerFeedback(id, value string, submit func(string) error
 				}
 			}
 			if m.Comparison != nil && receipt.Model == "" {
-				receipt.Model = "提示词实验"
+				receipt.Model = i18n.Text("Prompt experiment", "提示词实验")
 			}
 			if m.Feedback == value && receipt.Revision != 0 {
 				return nil

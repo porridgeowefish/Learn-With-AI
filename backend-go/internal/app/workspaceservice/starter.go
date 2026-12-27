@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"sync"
@@ -14,9 +15,10 @@ import (
 )
 
 const (
-	starterSlug  = "learning-methodology"
-	starterTitle = "学习的方法论"
+	starterSlug = "learning-methodology"
 )
+
+var starterTitle = i18n.Text("Learning methodology", "学习的方法论")
 
 //go:embed starter-dialogue.json
 var starterDialogue []byte

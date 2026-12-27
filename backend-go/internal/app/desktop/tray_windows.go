@@ -4,6 +4,7 @@ package desktop
 
 import (
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/config"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -131,9 +132,13 @@ func (t *windowTray) showMenu() {
 		return
 	}
 	defer user32.NewProc("DestroyMenu").Call(menu)
-	user32.NewProc("AppendMenuW").Call(menu, 0, trayOpen, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("打开 Learn-With-AI"))))
+	openLabel, exitLabel := "打开 Learn-With-AI", "退出"
+	if config.LocaleUI() == "en" {
+		openLabel, exitLabel = "Open Learn-With-AI", "Exit"
+	}
+	user32.NewProc("AppendMenuW").Call(menu, 0, trayOpen, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(openLabel))))
 	user32.NewProc("AppendMenuW").Call(menu, 0x800, 0, 0)
-	user32.NewProc("AppendMenuW").Call(menu, 0, trayExit, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("退出"))))
+	user32.NewProc("AppendMenuW").Call(menu, 0, trayExit, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(exitLabel))))
 	var point struct{ X, Y int32 }
 	user32.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&point)))
 	user32.NewProc("SetForegroundWindow").Call(t.hwnd)

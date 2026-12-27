@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -63,23 +64,23 @@ func parseStudyAttachment(ctx context.Context, attachment studyAttachment, origi
 		attachment.Status = "failed"
 		switch sources.ChatDocumentErrorCode(err) {
 		case "ppt_converter_unavailable":
-			attachment.Error = "旧版 PPT 需要本机 LibreOffice Impress，也可以先另存为 PPTX。"
+			attachment.Error = i18n.Text("Legacy PPT files need local LibreOffice Impress; you can also save the file as PPTX first.", "旧版 PPT 需要本机 LibreOffice Impress，也可以先另存为 PPTX。")
 		case "resource_limit":
-			attachment.Error = "资料超出了本机解析器的资源保护范围，正文没有被保存。"
+			attachment.Error = i18n.Text("The source exceeded the local parser resource limits; the content was not saved.", "资料超出了本机解析器的资源保护范围，正文没有被保存。")
 		case "ppt_conversion_failed":
-			attachment.Error = "LibreOffice 未能转换旧版 PPT，请尝试用 PowerPoint 或 Impress 打开并另存为 PPTX。"
+			attachment.Error = i18n.Text("LibreOffice could not convert the legacy PPT; open it in PowerPoint or Impress and save it as PPTX.", "LibreOffice 未能转换旧版 PPT，请尝试用 PowerPoint 或 Impress 打开并另存为 PPTX。")
 		case "parse_cancelled":
-			attachment.Error = "本机解析工具未能在可用时间内完成。这份资料尚未解析成功。"
+			attachment.Error = i18n.Text("The local parser did not finish in time; this source has not been parsed yet.", "本机解析工具未能在可用时间内完成。这份资料尚未解析成功。")
 		case "encrypted_document":
-			attachment.Error = "资料已加密，请上传解密后的副本。"
+			attachment.Error = i18n.Text("The source is encrypted; upload a decrypted copy.", "资料已加密，请上传解密后的副本。")
 		default:
-			attachment.Error = "未能读取正文，请检查文件是否损坏，或本机是否支持资料所需的 OCR。"
+			attachment.Error = i18n.Text("Could not read the content; check whether the file is damaged, or whether this machine supports the OCR the source needs.", "未能读取正文，请检查文件是否损坏，或本机是否支持资料所需的 OCR。")
 		}
 		return attachment
 	}
 	attachment.Status, attachment.Units, attachment.Unread, attachment.Partial = "ready", document.Units, document.Unread, document.Partial
 	if err := storeStudyDocument(destination, storedStudyDocument{Attachment: attachment, Content: document.Content}); err != nil {
-		attachment.Status, attachment.Error = "failed", "资料正文未能保存，请重试。"
+		attachment.Status, attachment.Error = "failed", i18n.Text("The source content could not be saved; please retry.", "资料正文未能保存，请重试。")
 	}
 	return attachment
 }
@@ -87,7 +88,7 @@ func parseStudyAttachment(ctx context.Context, attachment studyAttachment, origi
 func (s *Server) handleStudyAttachmentStatus(w http.ResponseWriter, r *http.Request) {
 	path, err := studyDocumentPath(r.PathValue("documentId"))
 	if err != nil {
-		httpx.Error(w, http.StatusNotFound, "找不到这份资料。")
+		httpx.Error(w, http.StatusNotFound, i18n.Text("The source was not found.", "找不到这份资料。"))
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -97,7 +98,7 @@ func (s *Server) handleStudyAttachmentStatus(w http.ResponseWriter, r *http.Requ
 	}
 	document, err := readStudyDocument(path)
 	if err != nil {
-		httpx.Error(w, http.StatusNotFound, "资料解析结果不可用，请重新上传。")
+		httpx.Error(w, http.StatusNotFound, i18n.Text("The parsed result of this source is unavailable; upload it again.", "资料解析结果不可用，请重新上传。"))
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, document.Attachment)

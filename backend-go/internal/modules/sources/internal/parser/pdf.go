@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"math"
 	"strings"
@@ -42,7 +43,7 @@ func extractPDF(ctx context.Context, f io.ReaderAt, size int64, out *boundedText
 			}
 			return e
 		}
-		if err := out.text(fmt.Sprintf("## 第 %d 页\n\n", number)); err != nil {
+		if err := out.text(fmt.Sprintf(i18n.Text("## Page %d", "## 第 %d 页\n\n"), number)); err != nil {
 			return partial(err)
 		}
 		if err := out.text(text); err != nil {

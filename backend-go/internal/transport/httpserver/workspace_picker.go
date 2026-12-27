@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -34,10 +35,10 @@ end tell`)
 		} else if bin, err := exec.LookPath("kdialog"); err == nil {
 			cmd = command.Context(ctx, bin, "--getexistingdirectory", ".")
 		} else {
-			return "", errors.New("系统目录选择器不可用，请安装 zenity 或 kdialog")
+			return "", errors.New(i18n.Text("The system directory picker is unavailable; install zenity or kdialog.", "系统目录选择器不可用，请安装 zenity 或 kdialog"))
 		}
 	default:
-		return "", errors.New("当前系统不支持目录选择器")
+		return "", errors.New(i18n.Text("This system does not support the directory picker.", "当前系统不支持目录选择器"))
 	}
 	data, err := cmd.Output()
 	if err != nil {
@@ -45,7 +46,7 @@ end tell`)
 		if runtime.GOOS == "linux" && errors.As(err, &exit) && exit.ExitCode() == 1 && len(exit.Stderr) == 0 {
 			return "", nil
 		}
-		return "", errors.New("无法打开系统目录选择器")
+		return "", errors.New(i18n.Text("Could not open the system directory picker.", "无法打开系统目录选择器"))
 	}
 	return strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r"), nil
 }

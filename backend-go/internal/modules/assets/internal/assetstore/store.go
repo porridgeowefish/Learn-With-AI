@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	filesystem "github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"sort"
@@ -153,7 +154,7 @@ func (s *Store) createInitialLocked(key, content, author string) error {
 	versionID := idgen.New("aver")
 	hash := contentHash(content)
 	meta := Meta{SchemaVersion: SchemaVersion, AssetID: assetID, Key: key, Title: titleFor(key), CurrentVersionID: versionID, EditRevision: 1, ContentHash: hash, UpdatedAt: now}
-	version := Version{SchemaVersion: SchemaVersion, VersionID: versionID, AssetID: assetID, Author: author, ContentHash: hash, ChangeSummary: "初始化教学资产", CreatedAt: now}
+	version := Version{SchemaVersion: SchemaVersion, VersionID: versionID, AssetID: assetID, Author: author, ContentHash: hash, ChangeSummary: i18n.Text("Initialize teaching asset", "初始化教学资产"), CreatedAt: now}
 	return writeAssetFiles(dir, content, meta, version)
 }
 
@@ -201,7 +202,7 @@ func (s *Store) Get(key string) (Asset, error) {
 			}
 			return s.assetLocked(key, meta, content), nil
 		}
-		updated, err := s.commitLocked(key, meta, content, "learner", "", "", meta.CurrentVersionID, nil, nil, "导入外部文件编辑", meta.ConversationCursor)
+		updated, err := s.commitLocked(key, meta, content, "learner", "", "", meta.CurrentVersionID, nil, nil, i18n.Text("Imported external file", "导入外部文件编辑"), meta.ConversationCursor)
 		if err != nil {
 			return Asset{}, err
 		}
@@ -224,7 +225,7 @@ func (s *Store) UpdateLearner(key string, baseRevision uint64, content string) (
 	if meta.EditRevision != baseRevision {
 		return Asset{}, &ConflictError{CurrentRevision: meta.EditRevision}
 	}
-	meta, err = s.commitLocked(key, meta, content, "learner", "", "", meta.CurrentVersionID, nil, nil, "学习者编辑", meta.ConversationCursor)
+	meta, err = s.commitLocked(key, meta, content, "learner", "", "", meta.CurrentVersionID, nil, nil, i18n.Text("Learner edit", "学习者编辑"), meta.ConversationCursor)
 	if err != nil {
 		return Asset{}, err
 	}
@@ -417,9 +418,9 @@ func mergeThreeWay(base, current, candidate string) (string, bool) {
 func titleFor(key string) string {
 	switch key {
 	case "review":
-		return "复习稿"
+		return i18n.Text("Review draft", "复习稿")
 	case "practice":
-		return "练习题"
+		return i18n.Text("Practice questions", "练习题")
 	default:
 		return key
 	}

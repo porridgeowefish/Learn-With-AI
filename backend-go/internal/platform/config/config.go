@@ -463,3 +463,56 @@ func OpenRuntime(opts Options, defaultRoot string, validate func(string, *paths.
 	}
 	return cfg, lease, nil
 }
+
+// LocaleUI reports the persisted interface locale ("en"/"zh"); an absent or
+// unknown value falls back to "zh" so native surfaces never guess English.
+func LocaleUI() string {
+	raw, err := os.ReadFile(filePath(""))
+	if err != nil {
+		return "zh"
+	}
+	var disk map[string]json.RawMessage
+	if json.Unmarshal(raw, &disk) != nil {
+		return "zh"
+	}
+	var locale string
+	if json.Unmarshal(disk["locale"], &locale) != nil {
+		return "zh"
+	}
+	if locale == "en" {
+		return "en"
+	}
+	return "zh"
+}
+
+// SetLocaleUI persists the interface locale for native desktop surfaces (tray
+// menu, startup dialogs). Raw round-trip preserves every other top-level key.
+func SetLocaleUI(locale string) error {
+	raw, err := os.ReadFile(filePath(""))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	var disk map[string]json.RawMessage
+	if len(raw) > 0 {
+		if json.Unmarshal(raw, &disk) != nil {
+			disk = map[string]json.RawMessage{}
+		}
+	}
+	if disk == nil {
+		disk = map[string]json.RawMessage{}
+	}
+	encoded, err := json.Marshal(locale)
+	if err != nil {
+		return err
+	}
+	disk["locale"] = encoded
+	out, err := json.Marshal(disk)
+	if err != nil {
+		return err
+	}
+	tmp := filePath("") + ".tmp"
+	if err := os.WriteFile(tmp, out, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, filePath(""))
+}

@@ -5,6 +5,7 @@ import (
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/learningprofile"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 )
 
@@ -18,7 +19,7 @@ func (s *Server) learningProfile(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "PUT" {
 		var cfg learningprofile.Settings
 		if e = httpx.ReadJSON(r, &cfg); e != nil {
-			httpx.Error(w, 400, "配置格式无效")
+			httpx.Error(w, 400, i18n.Text("Invalid config format.", "配置格式无效"))
 			return
 		}
 		if st.Settings.Search.Enabled && !cfg.Search.Enabled {
@@ -38,13 +39,13 @@ func (s *Server) learningProfile(w http.ResponseWriter, r *http.Request) {
 			if search == nil {
 				cfg.Search = st.Settings.Search
 				_ = learningprofile.SaveSettings(cfg)
-				httpx.Error(w, 400, "请完成搜索配置后再开启")
+				httpx.Error(w, 400, i18n.Text("Finish the search configuration before enabling it.", "请完成搜索配置后再开启"))
 				return
 			}
 			if _, e = search.Search(r.Context(), "OpenAI official website"); e != nil {
 				cfg.Search = st.Settings.Search
 				_ = learningprofile.SaveSettings(cfg)
-				httpx.Error(w, 400, "搜索验证失败，已保留原配置："+e.Error())
+				httpx.Error(w, 400, i18n.Text("Search verification failed; the previous config was kept: ", "搜索验证失败，已保留原配置：")+e.Error())
 				return
 			}
 		}

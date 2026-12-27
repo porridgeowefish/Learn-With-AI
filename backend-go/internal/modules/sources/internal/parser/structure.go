@@ -167,19 +167,19 @@ func splitCanonicalUnits(content string, u Unit) []Unit {
 	for _, b := range u.Blocks {
 		text := strings.TrimSpace(content[b.Range.Start:b.Range.End])
 		match := canonicalUnit.FindStringSubmatch(text)
-		if b.Type == "heading" && (match != nil || strings.HasPrefix(text, "## 工作表：")) {
+		if b.Type == "heading" && (match != nil || strings.HasPrefix(text, "## 工作表：") || strings.HasPrefix(text, "## Sheet:")) {
 			if len(current.Blocks) > 0 {
 				units = append(units, current)
 			}
 			if match != nil {
 				n, _ := strconv.Atoi(match[1])
 				kind := "page"
-				if match[2] == "张幻灯片" {
+				if match[2] == "张幻灯片" || match[2] == " slides" {
 					kind = "slide"
 				}
 				current = Unit{ID: fmt.Sprintf("%s_%d", kind, n), Kind: kind, Number: n}
 			} else {
-				current = Unit{ID: fmt.Sprintf("sheet_%d", len(units)+1), Kind: "sheet", Name: strings.TrimPrefix(text, "## 工作表：")}
+				current = Unit{ID: fmt.Sprintf("sheet_%d", len(units)+1), Kind: "sheet", Name: strings.TrimPrefix(strings.TrimPrefix(text, "## 工作表："), "## Sheet:")}
 			}
 		}
 		current.Blocks = append(current.Blocks, b)

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,10 +17,11 @@ import (
 )
 
 const (
-	MaxContentBytes  = 4 << 20
-	MaxInputBytes    = 100 << 20
-	truncationMarker = "\n\n[内容已截断：资料文本超过提取上限。]\n"
+	MaxContentBytes = 4 << 20
+	MaxInputBytes   = 100 << 20
 )
+
+var truncationMarker = i18n.Text("\n\n[Content truncated: the source text exceeds the extraction limit.]\n", "\n\n[内容已截断：资料文本超过提取上限。]\n")
 
 type Result struct {
 	Content   string     `json:"content"`

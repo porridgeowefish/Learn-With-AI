@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"log"
 	"net/http"
 	"os"
@@ -70,7 +71,7 @@ func (s *Server) handleDeleteFolder(w http.ResponseWriter, r *http.Request) {
 		ProjectSlugs []string `json:"projectSlugs"`
 	}
 	if err := httpx.ReadJSON(r, &in); err != nil || in.ProjectSlugs == nil {
-		httpx.Error(w, http.StatusBadRequest, "请确认要删除的分组内容。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Confirm the folder content to delete.", "请确认要删除的分组内容。"))
 		return
 	}
 	s.projectTreeMu.Lock()
@@ -78,19 +79,19 @@ func (s *Server) handleDeleteFolder(w http.ResponseWriter, r *http.Request) {
 	store, err := folderstore.NewFolderStore()
 	if err != nil {
 		log.Printf("open folders for deletion: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "无法读取学习分组，请重试。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read learning folders; please retry.", "无法读取学习分组，请重试。"))
 		return
 	}
 	layout, err := s.syncDisciplineMapFolders(store)
 	if err != nil {
 		log.Printf("sync folders for deletion: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "无法核对分组内容，请重试。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not verify folder content; please retry.", "无法核对分组内容，请重试。"))
 		return
 	}
 	id := r.PathValue("id")
 	index := slices.IndexFunc(layout.Folders, func(f folderstore.Folder) bool { return f.ID == id })
 	if index < 0 {
-		httpx.Error(w, http.StatusNotFound, "分组已不存在。")
+		httpx.Error(w, http.StatusNotFound, i18n.Text("The folder no longer exists.", "分组已不存在。"))
 		return
 	}
 	folder := layout.Folders[index]
@@ -99,7 +100,7 @@ func (s *Server) handleDeleteFolder(w http.ResponseWriter, r *http.Request) {
 		members = append(members, folder.MapProjectSlug)
 	}
 	if !slices.Equal(in.ProjectSlugs, members) {
-		httpx.Error(w, http.StatusConflict, "分组内容已变化，请重新确认。")
+		httpx.Error(w, http.StatusConflict, i18n.Text("Folder content changed; please confirm again.", "分组内容已变化，请重新确认。"))
 		return
 	}
 	result := folderDeletionResult{DeletedProjectSlugs: []string{}}
@@ -125,16 +126,16 @@ func (s *Server) handleDeleteFolder(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		log.Printf("delete folder %s, project %s: %v", id, slug, err)
-		result.Error = "无法完成项目「" + slug + "」的删除。请检查项目状态后重试。"
+		result.Error = i18n.Text("Could not delete project \""+slug+"\". Check the project state and retry.", "无法完成项目「"+slug+"」的删除。请检查项目状态后重试。")
 		if errors.Is(err, teacher.ErrResponseActive) {
-			result.Error = "项目「" + slug + "」正在生成内容，请等任务结束后再删除分组。"
+			result.Error = i18n.Text("Project \""+slug+"\" is still generating; wait for it to finish before deleting the folder.", "项目「"+slug+"」正在生成内容，请等任务结束后再删除分组。")
 		}
 		httpx.WriteJSON(w, http.StatusOK, result)
 		return
 	}
 	if err := store.RemoveEmptyFolder(id); err != nil {
 		log.Printf("delete folder %s: %v", id, err)
-		result.Error = "项目已删除，分组记录删除失败。请重试。"
+		result.Error = i18n.Text("The project was deleted but the folder record could not be removed; please retry.", "项目已删除，分组记录删除失败。请重试。")
 	} else {
 		result.Deleted = true
 	}

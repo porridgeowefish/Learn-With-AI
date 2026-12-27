@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -81,11 +82,11 @@ func read() (State, error) {
 		return st, e
 	}
 	if len(data) > 4<<20 {
-		return st, errors.New("学习记忆文件超出容量")
+		return st, errors.New(i18n.Text("The learning memory file exceeds its capacity.", "学习记忆文件超出容量"))
 	}
 	e = json.Unmarshal(data, &st)
 	if e == nil && st.SchemaVersion != 1 {
-		e = errors.New("不支持的学习记忆格式")
+		e = errors.New(i18n.Text("Unsupported learning memory format.", "不支持的学习记忆格式"))
 	}
 	if st.Forgotten == nil {
 		st.Forgotten = map[string]bool{}
@@ -163,10 +164,10 @@ func searchConfigured(s SearchSettings) bool {
 
 func SaveSettings(cfg Settings) error {
 	if cfg.Length != "short" && cfg.Length != "medium" && cfg.Length != "long" {
-		return errors.New("请选择回复长度")
+		return errors.New(i18n.Text("Choose a reply length.", "请选择回复长度"))
 	}
 	if cfg.Effort != "low" && cfg.Effort != "medium" && cfg.Effort != "high" && cfg.Effort != "xhigh" {
-		return errors.New("请选择有效思考强度")
+		return errors.New(i18n.Text("Choose a valid thinking intensity.", "请选择有效思考强度"))
 	}
 	mu.Lock()
 	defer mu.Unlock()
@@ -178,7 +179,7 @@ func SaveSettings(cfg Settings) error {
 		cfg.Search.APIKey = st.Settings.Search.APIKey
 	}
 	if cfg.Search.Enabled && !searchConfigured(cfg.Search) {
-		return errors.New("请先完成联网搜索配置")
+		return errors.New(i18n.Text("Finish the web-search configuration first.", "请先完成联网搜索配置"))
 	}
 	cfg.Search.HasKey = cfg.Search.APIKey != ""
 	if st.Settings.MemoryEnabled != cfg.MemoryEnabled {
@@ -217,7 +218,7 @@ func DeleteMemory(id string) error {
 func EditMemory(id, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" || utf8.RuneCountInString(text) > 500 {
-		return errors.New("记忆内容需要 1–500 个字")
+		return errors.New(i18n.Text("Memory content must be 1-500 characters.", "记忆内容需要 1–500 个字"))
 	}
 	mu.Lock()
 	defer mu.Unlock()
@@ -405,7 +406,7 @@ func Observe(slug, message, text, providerID string, gateway ai.Gateway) {
 			defer mu.Unlock()
 			latest, e := read()
 			if e == nil && latest.Settings.MemoryEnabled && latest.Revision == current.Revision {
-				latest.LastError = "上次记忆整理未完成，后续新对话会继续整理。"
+				latest.LastError = i18n.Text("The previous memory consolidation did not finish; new conversations will continue it.", "上次记忆整理未完成，后续新对话会继续整理。")
 				_ = write(latest)
 			}
 		}

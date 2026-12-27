@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/config"
 	"os"
 	"os/signal"
 	"syscall"
@@ -41,12 +42,12 @@ func run() int {
 				return 0
 			}
 			if !*headless {
-				desktop.ShowError("Learn-With-AI 已经在运行，但没有找到它的窗口。\n\n学习数据正被另一个 Learn-With-AI 程序使用（例如开发版服务）。请先关闭那个程序，再重新打开。\n\n数据目录：" + busy.Workspace)
+				desktop.ShowError(dialogBusy(busy.Workspace))
 			}
 			return 1
 		}
 		if !*headless {
-			desktop.ShowError("Learn-With-AI 启动失败：\n\n" + err.Error())
+			desktop.ShowError(dialogFail(err.Error()))
 		}
 		return 1
 	}
@@ -74,4 +75,18 @@ func run() int {
 		return 1
 	}
 	return 0
+}
+
+func dialogBusy(workspace string) string {
+	if config.LocaleUI() == "en" {
+		return "Learn-With-AI is already running, but its window was not found.\n\nThe learning data is being used by another Learn-With-AI program (for example the dev server). Close it first, then reopen.\n\nData directory: " + workspace
+	}
+	return "Learn-With-AI 已经在运行，但没有找到它的窗口。\n\n学习数据正被另一个 Learn-With-AI 程序使用（例如开发版服务）。请先关闭那个程序，再重新打开。\n\n数据目录：" + workspace
+}
+
+func dialogFail(message string) string {
+	if config.LocaleUI() == "en" {
+		return "Learn-With-AI failed to start:\n\n" + message
+	}
+	return "Learn-With-AI 启动失败：\n\n" + message
 }

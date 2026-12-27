@@ -3,11 +3,12 @@ package teacherservice
 import (
 	"context"
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 )
 
 // FeynmanFinishRequest is the exact learner text sent by the "我讲完了" button.
-const FeynmanFinishRequest = "我讲完了，请对照复习稿点评：哪些讲清楚了、哪些讲漏了、哪些讲错了。"
+var FeynmanFinishRequest = i18n.Text("I have finished my explanation; please check it against the review draft: what was clear, what was missed, what was wrong.", "我讲完了，请对照复习稿点评：哪些讲清楚了、哪些讲漏了、哪些讲错了。")
 
 // FeynmanOpening is the unpersisted instruction that lets the novice open a new round.
 var FeynmanOpening = promptText("feynman/context/opening")

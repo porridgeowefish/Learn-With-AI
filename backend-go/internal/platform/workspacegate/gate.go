@@ -4,11 +4,12 @@ package workspacegate
 import (
 	"context"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"sync"
 )
 
-var ErrBusy = errors.New("工作区正在转移，请稍后重试")
-var ErrRetired = errors.New("工作区已暂停读写，请重新打开应用")
+var ErrBusy = errors.New(i18n.Text("The workspace is moving; retry later.", "工作区正在转移，请稍后重试"))
+var ErrRetired = errors.New(i18n.Text("Workspace reads and writes are paused; reopen the app.", "工作区已暂停读写，请重新打开应用"))
 
 var state = struct {
 	sync.Mutex

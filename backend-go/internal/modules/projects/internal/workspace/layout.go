@@ -3,6 +3,7 @@ package workspace
 import (
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -121,7 +122,7 @@ func checkLayout(root string, state *ProjectState) error {
 			return ErrInvalidLayout
 		}
 		text := strings.TrimSpace(string(raw))
-		placeholder := strings.TrimSpace("# " + state.Title + "：学科总览\n\n当前总览尚未生成。点击“生成学科总览”，了解学科边界、主要领域、研究方法和典型应用。")
+		placeholder := strings.TrimSpace(i18n.Text("# "+state.Title+": Subject overview\n\nThe overview has not been generated yet. Click \"Generate subject overview\" to learn the subject boundaries, main areas, research methods and typical applications.", "# "+state.Title+": Subject overview\n\nCurrent overview not yet generated. Click \"Generate subject overview\" to learn about subject boundaries, main areas, research methods and typical applications."))
 		if text != "" && text != placeholder {
 			return ErrLegacyFormat
 		}
