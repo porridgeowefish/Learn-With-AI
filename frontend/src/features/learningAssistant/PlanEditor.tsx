@@ -5,6 +5,7 @@ import type { DisciplineLearningPlanResponse as Plan, DisciplineLearningTask as 
 import { useProjects, useDisciplineMap } from '@/features/projects';
 import { useStudyCalendar, calendarKey, type CourseProposal } from './api';
 import s from './PlanEditor.module.css';
+import { t } from '@/shared/lib/i18n';
 
 function Modal({ children, close }: { children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -13,7 +14,7 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog ref={ref} className={s.dialog} aria-label="调整学习安排" onCancel={event => { event.preventDefault(); close(); }}>
+  return <dialog ref={ref} className={s.dialog} aria-label={t('调整学习安排')} onCancel={event => { event.preventDefault(); close(); }}>
     {children}
   </dialog>;
 }
@@ -67,13 +68,13 @@ function Tasks({ initial, date, selected, topics, draft, completed, close, save 
     for (const item of cleaned) {
       const steps = item.steps ?? [];
       let issue = '';
-      if (!item.topicTitle || seen.has(item.topicTitle) || [...item.topicTitle].length > 60 || new TextEncoder().encode(item.topicTitle).length > 180) issue = '请填写不重复的任务名称，最多 60 个字。';
-      else if (!item.scheduledDate && (draft || !initial.some(old => old.id === item.id && !old.scheduledDate))) issue = '请选择学习日期。';
-      else if (draft && /[#*_<>\x60]/.test(item.topicTitle)) issue = '任务名称不能包含 Markdown 格式符号。';
-      else if (draft && (!item.goal || !item.reviewTask)) issue = '请填写学习目标和复习任务。';
-      else if (steps.length && (steps.length < 2 || steps.length > 5 || new Set(steps).size !== steps.length)) issue = '教学步骤可留空，填写时请分行输入 2 至 5 个不同的步骤。';
-      else if (draft && [item.goal, item.reviewTask].some(text => new TextEncoder().encode(text).length > 600)) issue = '请缩短学习目标或复习任务，每项最多 600 字节。';
-      else if (draft && steps.some(text => new TextEncoder().encode(text).length > 450)) issue = '请缩短教学步骤，每步最多 450 字节。';
+      if (!item.topicTitle || seen.has(item.topicTitle) || [...item.topicTitle].length > 60 || new TextEncoder().encode(item.topicTitle).length > 180) issue = t('请填写不重复的任务名称，最多 60 个字。');
+      else if (!item.scheduledDate && (draft || !initial.some(old => old.id === item.id && !old.scheduledDate))) issue = t('请选择学习日期。');
+      else if (draft && /[#*_<>\x60]/.test(item.topicTitle)) issue = t('任务名称不能包含 Markdown 格式符号。');
+      else if (draft && (!item.goal || !item.reviewTask)) issue = t('请填写学习目标和复习任务。');
+      else if (steps.length && (steps.length < 2 || steps.length > 5 || new Set(steps).size !== steps.length)) issue = t('教学步骤可留空，填写时请分行输入 2 至 5 个不同的步骤。');
+      else if (draft && [item.goal, item.reviewTask].some(text => new TextEncoder().encode(text).length > 600)) issue = t('请缩短学习目标或复习任务，每项最多 600 字节。');
+      else if (draft && steps.some(text => new TextEncoder().encode(text).length > 450)) issue = t('请缩短教学步骤，每步最多 450 字节。');
       if (issue) { setFilter(''); select(item.id); setError(issue); return; }
       seen.add(item.topicTitle);
     }
@@ -81,46 +82,46 @@ function Tasks({ initial, date, selected, topics, draft, completed, close, save 
     try {
       await save(cleaned.sort((a,b) => (a.scheduledDate || '9999').localeCompare(b.scheduledDate || '9999')));
       close();
-    } catch (e) { setError(e instanceof Error ? e.message : '保存失败，请重试。'); }
+    } catch (e) { setError(e instanceof Error ? e.message : t('保存失败，请重试。')); }
     finally { setBusy(false); }
   }
   return <fieldset className={s.editor} disabled={busy}>
     <div className={s.columns}>
       <div className={s.list}>
         <div className={s.actions}>
-          <button type="button" disabled={items.length >= limit} onClick={() => add()}>＋ 新增任务</button>
-          {!!available?.length && <select aria-label="从课程目录添加" value="" disabled={items.length >= limit} onChange={e => add(available.find(t => t.id === e.target.value))}>
-            <option value="" disabled>从课程目录添加</option>
+          <button type="button" disabled={items.length >= limit} onClick={() => add()}>{t('＋ 新增任务')}</button>
+          {!!available?.length && <select aria-label={t('从课程目录添加')} value="" disabled={items.length >= limit} onChange={e => add(available.find(t => t.id === e.target.value))}>
+            <option value="" disabled>{t('从课程目录添加')}</option>
             {available.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>}
         </div>
-        <input type="search" aria-label="查找学习任务" placeholder="按名称、日期或目标查找" value={filter} onChange={e => setFilter(e.target.value)} />
-        {!visible.length && filter && <small>没有匹配的任务</small>}
+        <input type="search" aria-label={t('查找学习任务')} placeholder={t('按名称、日期或目标查找')} value={filter} onChange={e => setFilter(e.target.value)} />
+        {!visible.length && filter && <small>{t('没有匹配的任务')}</small>}
         {visible.map(item => <button key={item.id} type="button" data-completed={item.status === 'completed' || completed?.has(item.id)} aria-pressed={item.id === id} onClick={() => select(item.id)}>
-          <small>{item.scheduledDate || '待排期'}{(item.status === 'completed' || completed?.has(item.id)) && ' · ✓ 已完成'}</small>
-          {item.topicTitle || '新任务'}
+          <small>{item.scheduledDate || t('待排期')}{(item.status === 'completed' || completed?.has(item.id)) && t(' · ✓ 已完成')}</small>
+          {item.topicTitle || t('新任务')}
         </button>)}
       </div>
       {task ? <div className={s.fields}>
-        <label>学习日期<input type="date" value={task.scheduledDate ?? ''} onChange={e => patch({ scheduledDate: e.target.value })} /></label>
-        <label>任务名称<input maxLength={60} value={task.topicTitle} onChange={e => patch({ topicTitle: e.target.value })} /></label>
-        <label>学习目标<textarea rows={2} value={task.goal ?? ''} onChange={e => patch({ goal: e.target.value })} /></label>
-        <label>教学步骤<textarea rows={3} placeholder="每行一个步骤，可留空" value={task.steps?.join('\n') ?? ''} onChange={e => patch({ steps: e.target.value.split('\n') })} /></label>
-        <label>复习任务<textarea rows={2} value={task.reviewTask ?? ''} onChange={e => patch({ reviewTask: e.target.value })} /></label>
-        {!draft && !task.topicId && <label><input type="checkbox" checked={task.status === 'completed'} onChange={e => patch({ status: e.target.checked ? 'completed' : 'planned', completedAt: undefined, startedAt: undefined })} /> 自学任务已完成</label>}
-        <button className={s.remove} type="button" onClick={remove}>删除这项安排</button>
-      </div> : <p>暂无任务。点击“新增任务”安排学习。</p>}
+        <label>{t('学习日期')}<input type="date" value={task.scheduledDate ?? ''} onChange={e => patch({ scheduledDate: e.target.value })} /></label>
+        <label>{t('任务名称')}<input maxLength={60} value={task.topicTitle} onChange={e => patch({ topicTitle: e.target.value })} /></label>
+        <label>{t('学习目标')}<textarea rows={2} value={task.goal ?? ''} onChange={e => patch({ goal: e.target.value })} /></label>
+        <label>{t('教学步骤')}<textarea rows={3} placeholder={t('每行一个步骤，可留空')} value={task.steps?.join('\n') ?? ''} onChange={e => patch({ steps: e.target.value.split('\n') })} /></label>
+        <label>{t('复习任务')}<textarea rows={2} value={task.reviewTask ?? ''} onChange={e => patch({ reviewTask: e.target.value })} /></label>
+        {!draft && !task.topicId && <label><input type="checkbox" checked={task.status === 'completed'} onChange={e => patch({ status: e.target.checked ? 'completed' : 'planned', completedAt: undefined, startedAt: undefined })} />{t(' 自学任务已完成')}</label>}
+        <button className={s.remove} type="button" onClick={remove}>{t('删除这项安排')}</button>
+      </div> : <p>{t('暂无任务。点击“新增任务”安排学习。')}</p>}
     </div>
     {error && <p role="alert">{error}</p>}
-    <footer><small>{items.length} 项 · {draft ? '应用后仍需确认创建' : '仅修改日历安排，保留课程和课堂记录'}</small>
-      <button type="button" onClick={close}>取消</button>
-      <button type="button" className={s.save} disabled={draft && !items.length} onClick={() => void submit()}>{busy ? '保存中…' : draft ? '应用调整' : '保存安排'}</button>
+    <footer><small>{items.length}{t(' 项 · ')}{draft ? t('应用后仍需确认创建') : t('仅修改日历安排，保留课程和课堂记录')}</small>
+      <button type="button" onClick={close}>{t('取消')}</button>
+      <button type="button" className={s.save} disabled={draft && !items.length} onClick={() => void submit()}>{busy ? t('保存中…') : draft ? t('应用调整') : t('保存安排')}</button>
     </footer>
   </fieldset>;
 }
 
 export function DraftEditor({ course, change, close }: { course: CourseProposal; change: (course: CourseProposal) => void; close: () => void }) {
-  return <Modal close={close}><h2>调整安排 · {course.title}</h2>
+  return <Modal close={close}><h2>{t('调整安排 · ')}{course.title}</h2>
     <Tasks draft date={course.startDate} close={close} initial={course.units.map((unit, i) => ({
       id: String(i), topicTitle: unit.title, goal: unit.goal, steps: unit.steps, reviewTask: unit.reviewTask,
       scheduledDate: unit.date, status: 'planned', addedAt: '',
@@ -138,13 +139,13 @@ export function CalendarEditor(props: CalendarProps) {
   const [choice, setChoice] = useState(props.slug);
   const slug = choice ?? courses[0]?.slug;
   return <Modal close={props.close}>
-    <header><h2>调整学习安排</h2>
-      {!!courses.length && <select aria-label="学习主题" value={slug} onChange={e => {
-        if (window.confirm('切换主题会放弃未保存的修改，继续吗？')) setChoice(e.target.value);
+    <header><h2>{t('调整学习安排')}</h2>
+      {!!courses.length && <select aria-label={t('学习主题')} value={slug} onChange={e => {
+        if (window.confirm(t('切换主题会放弃未保存的修改，继续吗？'))) setChoice(e.target.value);
       }}>{courses.map(p => <option key={p.slug} value={p.slug}>{p.title}</option>)}</select>}
     </header>
     {slug ? <SavedTasks key={slug} {...props} slug={slug} selected={slug === props.slug ? props.selected : undefined} />
-      : <><p>{projects.isPending ? '正在读取主题…' : projects.isError ? '读取主题失败。' : '请先在学习助手中创建学习主题。'}</p><button onClick={props.close}>关闭</button></>}
+      : <><p>{projects.isPending ? t('正在读取主题…') : projects.isError ? t('读取主题失败。') : t('请先在学习助手中创建学习主题。')}</p><button onClick={props.close}>{t('关闭')}</button></>}
   </Modal>;
 }
 
@@ -156,7 +157,7 @@ function SavedTasks({ slug, selected, date, close }: CalendarProps & {slug: stri
   const [revision] = useState(() => crypto.randomUUID());
   const plan = useQuery({ queryKey: ['schedule-editor', slug, revision], queryFn: () => http.get<Plan>(path),
     staleTime: Infinity, gcTime: 0, retry: false });
-  if (!plan.data) return <><p>{plan.isError ? '无法读取学习计划。' : '正在读取计划…'}</p><button onClick={close}>关闭</button></>;
+  if (!plan.data) return <><p>{plan.isError ? t('无法读取学习计划。') : t('正在读取计划…')}</p><button onClick={close}>{t('关闭')}</button></>;
   const current = plan.data;
   return <Tasks completed={new Set(calendar.data?.items.filter(item => item.slug === slug && item.kind === 'study' && item.completed).map(item => item.taskId ?? ''))} initial={current.items} selected={selected} date={date} close={close} topics={map.data?.topics?.topics}
     save={async items => {
