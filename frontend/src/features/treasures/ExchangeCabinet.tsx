@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
-import { collectionKey, redeemTreasure, rewardActivityNames, thumbnail, tierNames, tierTextColor, type Collection, type ExchangeMode, type ExchangeQuote, type RewardExchange } from './api';
+import { collectionKey, redeemTreasure, rewardActivityNames, thumbnail, tierNames, treasureName, tierTextColor, type Collection, type ExchangeMode, type ExchangeQuote, type RewardExchange } from './api';
 import s from './ExchangeCabinet.module.css';
 import { t, formatLocale } from '@/shared/lib/i18n';
 
@@ -69,7 +69,7 @@ export function ExchangeCabinet({ collection, exchange, mode, setMode, initialIt
 
   const receipt = chosen && <aside className={s.summary} aria-label={t('兑换明细')}>
     <div className={s.itemHero}><img src={thumbnail(chosen.id)} alt="" /></div>
-    <div className={s.summaryHeading}><h2>{chosen.name}</h2><span style={{ color: tierTextColor(chosen.tier) }}>{tierNames[chosen.tier - 1]}</span></div>
+    <div className={s.summaryHeading}><h2>{treasureName(chosen)}</h2><span style={{ color: tierTextColor(chosen.tier) }}>{tierNames[chosen.tier - 1]}</span></div>
     <label className={s.quantity}>{t('数量')}<select value={count} onChange={event => setQuantity(Number(event.target.value))}>
       {Array.from({ length: Math.max(1, limit) }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value}{t(' 颗')}</option>)}
     </select></label>
@@ -96,7 +96,7 @@ export function ExchangeCabinet({ collection, exchange, mode, setMode, initialIt
       <div className={s.shelf}>
         {items.map(item => <button type="button" key={item.id} className={s.specimen} aria-pressed={store ? undefined : chosen.id === item.id} onClick={() => { setSelected(item.id); setQuantity(1); setShowItem(true); }}>
           <img src={thumbnail(item.id)} alt="" /><span className={s.rarity} style={{ color: tierTextColor(item.tier) }}>{tierNames[item.tier - 1]}</span>
-          <strong>{item.name}</strong><span className={s.price}>{exchangeNumber.format(prices[item.tier - 1])} {purchases ? t('积分') : t('额度 / 颗')}</span>
+          <strong>{treasureName(item)}</strong><span className={s.price}>{exchangeNumber.format(prices[item.tier - 1])} {purchases ? t('积分') : t('额度 / 颗')}</span>
           {!purchases && <span>{t('持有 ')}{available.get(item.id)}{t(' 颗')}</span>}
         </button>)}
       </div>

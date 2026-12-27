@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
-import { collectionKey, portrait, redeemTreasure, rewardActivityNames, submitRewardPractice, thumbnail, tierNames, type Collection, type ExchangeMode, type ExchangeQuote, type RewardExchange, type TreasureItem } from './api';
+import { collectionKey, portrait, redeemTreasure, rewardActivityNames, submitRewardPractice, thumbnail, tierNames, treasureName, type Collection, type ExchangeMode, type ExchangeQuote, type RewardExchange, type TreasureItem } from './api';
 import { ExchangeCabinet, ExchangeHistory, exchangeNumber } from './ExchangeCabinet';
 import { chanceText, itemChance } from './rarity';
 import { TreasureSourceLink } from './TreasureSourceLink';
@@ -18,7 +18,7 @@ const accountDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' 
 const activityDescriptions = ['完成一份练习并提交，查看得分和解析。', '主动发出一条学习消息，并收到完整的教师回复。'];
 
 function TreasurePortrait({ item, decorative = false }: { item: TreasureItem; decorative?: boolean }) {
-  return <img key={item.id} src={portrait(item.id)} alt={decorative ? '' : item.name} width={1024} height={1024}
+  return <img key={item.id} src={portrait(item.id)} alt={decorative ? '' : treasureName(item)} width={1024} height={1024}
     onError={event => {
       if (!event.currentTarget.dataset.fallback) {
         event.currentTarget.dataset.fallback = 'true';
@@ -114,7 +114,7 @@ export function DiscoveryCabinet({ collection, exchange, catalogFooter }: { coll
           <div className={s.heroArt} aria-hidden="true"><TreasurePortrait item={goal} decorative /></div>
           <div className={s.heroCopy}>
             <p className={s.kicker}>{goalFound ? t('收藏目标已达成') : t('当前收藏目标')}</p>
-            <h2>{goal.name}</h2>
+            <h2>{treasureName(goal)}</h2>
             <p className={s.subtitle}>{quartz.includes(goal.id) ? t('水晶系列') : goal.kind === 'gem' ? t('宝石图鉴') : t('贝壳图鉴')}<span>·</span>{t(tierNames[goal.tier - 1])}</p>
             {goalFound ? <p className={s.goalNote}>{t('已收录到收藏图鉴。')}</p> : price ?
               <div className={s.meter}><div><span>{deficit ? t('还差 {p0} 学习积分', { p0: fmt(deficit) }) : t('积分已攒够')}</span><span>{fmt(Math.min(points, price))} / {fmt(price)}</span></div>
@@ -132,7 +132,7 @@ export function DiscoveryCabinet({ collection, exchange, catalogFooter }: { coll
         <section className={s.set} aria-labelledby="quartz-set-heading">
           <div className={s.sectionHead}><h2 id="quartz-set-heading">{t('水晶系列')}</h2><span><strong>{setCount}</strong> / {setItems.length}</span></div>
           <div className={s.setList}>{setItems.map(item => <button key={item.id} type="button" onClick={() => setFocus(item)} data-found={inventory.found.has(item.id)} data-target={goal?.id === item.id}>
-            <img src={thumbnail(item.id)} alt="" /><span>{item.name}</span><small>{inventory.found.has(item.id) ? t('已收录') : goal?.id === item.id ? t('当前目标') : t('待发现')}</small>
+            <img src={thumbnail(item.id)} alt="" /><span>{treasureName(item)}</span><small>{inventory.found.has(item.id) ? t('已收录') : goal?.id === item.id ? t('当前目标') : t('待发现')}</small>
           </button>)}</div>
         </section>
       </div>
@@ -141,7 +141,7 @@ export function DiscoveryCabinet({ collection, exchange, catalogFooter }: { coll
         <div className={s.findings}>{recent.map(entry => {
           const item = catalog.find(candidate => candidate.id === entry.itemId);
           return item && <button type="button" key={entry.id} onClick={() => setFocus(item)}>
-            <img src={thumbnail(item.id)} alt="" /><div><strong>{item.name}</strong><small>{entry.kind === 'exchange' ? t('通过学习积分兑换') : entry.projectTitle || t('学习中发现')}</small></div>
+            <img src={thumbnail(item.id)} alt="" /><div><strong>{treasureName(item)}</strong><small>{entry.kind === 'exchange' ? t('通过学习积分兑换') : entry.projectTitle || t('学习中发现')}</small></div>
           </button>;
         })}{!recent.length && <p>{t('第一件藏品会出现在这里。')}</p>}</div>
       </section>
@@ -159,8 +159,8 @@ export function DiscoveryCabinet({ collection, exchange, catalogFooter }: { coll
       <div className={s.catalog}>{shownItems.map(item => {
         const count = inventory.held.get(item.id) ?? 0;
         const status = count ? t('持有 {p0} 件', { p0: count }) : inventory.found.has(item.id) ? t('曾获得') : t('尚未发现');
-        return <button key={item.id} type="button" data-found={inventory.found.has(item.id)} aria-label={`${item.name} · ${status}`} onClick={() => setFocus(item)}>
-          <img src={thumbnail(item.id)} alt="" loading="lazy" /><strong>{item.name}</strong><small>{status}</small>
+        return <button key={item.id} type="button" data-found={inventory.found.has(item.id)} aria-label={`${treasureName(item)} · ${status}`} onClick={() => setFocus(item)}>
+          <img src={thumbnail(item.id)} alt="" loading="lazy" /><strong>{treasureName(item)}</strong><small>{status}</small>
         </button>;
       })}</div>
       {!shownItems.length && <p>{t('没有找到符合条件的藏品。')}</p>}

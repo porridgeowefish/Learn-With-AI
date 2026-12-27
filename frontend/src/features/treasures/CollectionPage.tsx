@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
-import { thumbnail, tierNames, tierTextColor, useCollection, type ExchangeMode } from './api';
+import { thumbnail, tierNames, treasureName, tierTextColor, useCollection, type ExchangeMode } from './api';
 import { chanceText, itemChance } from './rarity';
 import { ExchangeCabinet, ExchangeHistory, exchangeNumber } from './ExchangeCabinet';
 import { DiscoveryCabinet } from './DiscoveryCabinet';
@@ -69,8 +69,8 @@ export function CollectionPage() {
   }
 
   const detail = chosen && <section className={s.detail}>
-    <div className={`${s.detailImage} ${discovered.has(chosen.id) ? '' : s.locked}`}><img src={thumbnail(chosen.id)} alt={chosen.name} /></div>
-    <h2>{chosen.name}</h2>
+    <div className={`${s.detailImage} ${discovered.has(chosen.id) ? '' : s.locked}`}><img src={thumbnail(chosen.id)} alt={treasureName(chosen)} /></div>
+    <h2>{treasureName(chosen)}</h2>
     <p className={s.detailRarity} style={{ color: tierTextColor(chosen.tier) }}>◆ {t(tierNames[chosen.tier - 1])} · {chosen.kind === 'gem' ? t('宝石') : t('贝壳')}</p>
     <p className={s.english}>{chosen.english}</p>
     <p className={s.detailChance}>{t('获得宝物时，抽中这一件的概率约为 ')}<b>{chanceText(itemChance(chosen, catalog))}</b></p>
@@ -99,8 +99,8 @@ export function CollectionPage() {
         const count = counts.get(item.id) ?? 0;
         const found = discovered.has(item.id);
         const status = count ? t('持有 {p0} 件', { p0: count }) : found ? t('曾获得') : t('尚未发现');
-        return <button key={item.id} className={`${s.specimen} ${!store && selected === item.id ? s.selected : ''} ${found ? '' : s.locked}`} onClick={() => { setSelected(item.id); setDetailOpen(true); }} aria-pressed={store ? undefined : selected === item.id} aria-label={`${item.name} · ${status}`}>
-          <img src={thumbnail(item.id)} alt="" loading="lazy" /><span className={s.tierLabel} style={{ color: tierTextColor(item.tier) }}>◆ {t(tierNames[item.tier - 1])}</span><strong>{item.name}</strong>{!store && <span>{t('抽中率 ')}{chanceText(itemChance(item, catalog))}</span>}<span>{count ? `× ${count}` : status}</span>
+        return <button key={item.id} className={`${s.specimen} ${!store && selected === item.id ? s.selected : ''} ${found ? '' : s.locked}`} onClick={() => { setSelected(item.id); setDetailOpen(true); }} aria-pressed={store ? undefined : selected === item.id} aria-label={`${treasureName(item)} · ${status}`}>
+          <img src={thumbnail(item.id)} alt="" loading="lazy" /><span className={s.tierLabel} style={{ color: tierTextColor(item.tier) }}>◆ {t(tierNames[item.tier - 1])}</span><strong>{treasureName(item)}</strong>{!store && <span>{t('抽中率 ')}{chanceText(itemChance(item, catalog))}</span>}<span>{count ? `× ${count}` : status}</span>
         </button>;
       })}{!items.length && <p>{t('没有找到这件藏品，试试其他名字或筛选条件。')}</p>}</div>{!store && detail}</div>
       {store && <Modal open={detailOpen && !!chosen} onOpenChange={setDetailOpen} title={t('藏品详情')} description={t('查看藏品、持有数量和发现记录。')} size="sm">{detail}</Modal>}

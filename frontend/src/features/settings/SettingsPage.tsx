@@ -13,6 +13,7 @@ import { Button } from '@/shared/primitive/Button';
 import { MarkdownView } from '@/shared/primitive/MarkdownView';
 import { UpdatePanel } from './UpdatePanel';
 import tutorial from './tutorial.md?raw';
+import tutorialEn from './tutorial.en.md?raw';
 import s from './SettingsPage.module.css';
 import { FONT_SIZES, useFontSize, type FontSize } from '@/shared/lib/fontSize';
 import { t } from '@/shared/lib/i18n';
@@ -23,6 +24,7 @@ const categories = [ ['tutorial', '使用教程'], ['appearance', '外观'], ['m
 const visibleCategories = ([['account', '个人信息'], ...categories.filter(([id]) => id !== 'usage')] as const);
 export function SettingsPage() {
   const startGuide = useOnboardingStore(state => state.start);
+  const locale = useLocaleStore(state => state.locale);
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState('');
   const requested = params.get('section');
@@ -34,7 +36,7 @@ export function SettingsPage() {
       {section === 'account' && <AccountSettings />}
       {section === 'tutorial' && <section className={s.tutorial} aria-label={t('Learn-With-AI 使用教程')}>
         <div className={s.tutorialActions}><Button variant="primary" onClick={startGuide}>{t('开始屏幕向导')}</Button><Link to="/settings?section=models">{t('打开模型连接')}</Link></div>
-        <MarkdownView source={tutorial} />
+        <MarkdownView source={locale === 'en' ? tutorialEn : tutorial} />
       </section>}
       {section === 'appearance' && <AppearanceSection />}
       {section === 'models' && <ModelsPage />}

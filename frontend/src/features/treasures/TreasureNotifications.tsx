@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { subscribeToSSE } from '@/app/hooks/useSSE';
 import { SSE_EVENTS } from '@/shared/lib/constants';
-import { acknowledge, collectionKey, thumbnail, tierNames, tierTextColor, useCollection } from './api';
+import { acknowledge, collectionKey, thumbnail, treasureName, tierNames, tierTextColor, useCollection } from './api';
 import { chanceText, itemChance } from './rarity';
 import s from './Treasures.module.css';
 import { t } from '@/shared/lib/i18n';
@@ -52,7 +52,7 @@ export function TreasureNotifications() {
       <span className={s.rewardEyebrow}>{active.welcome ? t('探索从这里开始') : active.isNew ? t('发现一件新宝物') : t('又一次美好的发现')}</span>
       <div className={s.rewardImage}><img src={thumbnail(item.id)} alt="" /></div>
       <div className={s.rewardCopy}>
-        <h2 id="reward-title"><span className={s.rarityPrefix} style={{ color: tierTextColor(item.tier) }}>{tierNames[item.tier - 1]} · </span>{item.name}</h2>
+        <h2 id="reward-title"><span className={s.rarityPrefix} style={{ color: tierTextColor(item.tier) }}>{tierNames[item.tier - 1]} · </span>{treasureName(item)}</h2>
         <p id="reward-description">{t('已自动收入我的收藏')}{active.isNew ? '' : t(' · 数量 +1')}</p>
         <p className={s.chance}>{t('获得宝物时，抽中这一件的概率约为 ')}<strong>{chance}</strong></p>
         <div className={s.rewardActions}><Link to={`/collection/${item.id}`} onClick={event => { event.preventDefault(); finish(`/collection/${item.id}`); }}>{t('去展示柜查看')}</Link><button ref={returnButton} onClick={() => finish(location.pathname.startsWith('/project/') ? undefined : `/project/${active.projectId}`)}>{t('返回学习')}</button></div>
