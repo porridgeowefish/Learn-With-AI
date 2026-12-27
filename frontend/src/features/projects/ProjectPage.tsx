@@ -8,6 +8,7 @@ import { EmptyState } from '@/shared/primitive/EmptyState';
 import { useProjectStore } from '@/shared/store/slices/project';
 
 import s from './ProjectPage.module.css';
+import { t } from '@/shared/lib/i18n';
 
 export function ProjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,9 +18,9 @@ export function ProjectPage() {
 
   useEffect(() => { if (slug) selectProject(slug); }, [selectProject, slug]);
 
-  if (!slug) return <div className={s.host}><EmptyState title="未指定学习内容" description="从左侧学习库选择课程或对话。" /></div>;
-  if (isLoading) return <div className={s.host}>加载中…</div>;
-  if (error || !data?.project) return <div className={s.host}><EmptyState title={`暂时无法打开「${slug}」`} description={(error as Error)?.message ?? '请从主页选择一个已有项目。'} /></div>;
+  if (!slug) return <div className={s.host}><EmptyState title={t('未指定学习内容')} description={t('从左侧学习库选择课程或对话。')} /></div>;
+  if (isLoading) return <div className={s.host}>{t('加载中…')}</div>;
+  if (error || !data?.project) return <div className={s.host}><EmptyState title={t('暂时无法打开「{p0}」', { p0: slug })} description={(error as Error)?.message ?? t('请从主页选择一个已有项目。')} /></div>;
 
   if (data.project.projectType === 'discipline-map') return <DisciplineOverview key={slug} slug={slug} title={data.project.title} />;
   return <LearningWorkspace project={data.project} />;
