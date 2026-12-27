@@ -47,7 +47,7 @@ export function GenerationControl({slug, kind, disabled = false}: {slug:string;k
   </div>:<div className={s.result} data-status={job.status}>
    <div className={s.progress} role="status">
     <strong>{t(finished[job.status])}</strong>
-    {job.errorCode&&<small>{job.validation?.message??describeGenerationError(job.errorCode)}</small>}
+    {job.errorCode&&<small>{job.validation?.message?t(job.validation.message):describeGenerationError(job.errorCode)}</small>}
     {job.status==='succeeded'&&job.checkpoint?.hasMoreConversation&&<small>{t('本批已保存，还有对话可继续')}{kind==='practice'?t('生成下一轮'):t('总结')}。</small>}
    </div>
    {(job.status==='failed'||job.status==='interrupted')&&<Button size="sm" variant="ghost" disabled={disabled||action.isPending} onClick={()=>action.mutate({id:job.id,action:'retry',operationId:crypto.randomUUID()})}>{t('重试')}</Button>}
