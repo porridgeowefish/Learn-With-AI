@@ -74,7 +74,7 @@ export function BodyAnnotations({ slug, content, assetVersionId }: { slug: strin
     </Modal>
     <Modal open={Boolean(searchQuery)} onOpenChange={open => { if (!open) setSearchQuery(''); }} title={t('元宝搜索')} description={searchQuery}>
       {search.isPending && <p role="status">{t('正在搜索…')}</p>}
-      {search.isError && <p role="alert">{search.error.message}</p>}
+      {search.isError && <p role="alert">{t(search.error.message)}</p>}
       {search.isSuccess && !search.data.results?.length && <p>{t('没有找到相关结果。')}</p>}
       <ul className={s.searchResults}>{search.data?.results?.map((item, index) => <li key={index}>
         {/^https?:\/\//i.test(item.url) ? <a href={item.url} target="_blank" rel="noreferrer">{item.title || item.url}</a> : <strong>{item.title}</strong>}

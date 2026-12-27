@@ -112,7 +112,7 @@ export const TeacherMessage = memo(function Message({ slug, message, sourceNames
             ? (message.creditUsage.units ? t('已扣 {p0} 积分 · 部分待结算', { p0: credits.format(message.creditUsage.units / 1000) }) : t('积分待结算'))
             : t('消耗 {p0} 积分', { p0: credits.format(message.creditUsage.units / 1000) })}
         </p>}
-        {notice && <div className={s.notice}>{notice}</div>}
+        {notice && <div className={s.notice}>{t(notice)}</div>}
         {teacher && !streaming && message.status === 'failed' && <TeacherFailure code={message.failureCode}
           retry={actions?.canRegenerate ? actions.onRegenerate : undefined} />}
         {feedback && teacher && !streaming && hasAnswer && message.status !== 'failed' && (!message.comparison || message.comparison.vote)

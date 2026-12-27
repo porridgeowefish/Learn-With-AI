@@ -33,7 +33,7 @@ export function UpdatePanel({ compact = false }: { compact?: boolean }) {
       {waiting && <p role="status">{t('下载完成，正在等待学习和资料任务结束，随后自动安装。')}</p>}
       {installing && <p role="status">{t('正在退出并安装更新，完成后将重新打开应用。')}</p>}
       {info?.installResult && <p role="status">{info.installResult}</p>}
-      {(info?.error || query.isError || action.isError) && <p role="alert">{action.error?.message || info?.error || query.error?.message}</p>}
+      {(info?.error || query.isError || action.isError) && <p role="alert">{t((action.error?.message || info?.error || query.error?.message) ?? '')}</p>}
       {!compact && releaseNotes && <details><summary>{t('查看更新说明')}</summary><MarkdownView className={s.releaseNotes} source={releaseNotes} /></details>}
     </div>
     <div className={s.settingsActions}>

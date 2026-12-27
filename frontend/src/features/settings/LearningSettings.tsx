@@ -53,7 +53,7 @@ export function LearningSettings() {
       <div className={s.row}><p className={s.hint}>{cfg.memoryEnabled ? t('只整理开启后的新对话。相关内容会交给当前教师模型处理。') : t('关闭后不再整理或使用记忆，已保存的内容仍可管理。')}</p><Button variant="ghost" size="sm" onClick={() => setManage(!manage)}>{manage ? t('收起记忆') : t('管理记忆')}</Button></div>
       {manage && <MemoryManager />}
     </section>
-    {save.isError && <p className={s.error} role="alert">{(save.error as Error).message}</p>}
+    {save.isError && <p className={s.error} role="alert">{t((save.error as Error).message)}</p>}
   </>;
 }
 
@@ -72,7 +72,7 @@ function MemoryManager() {
     {clear && <div className={s.actions}><span className={s.hint}>{t('清空全部学习记忆？旧对话不会自动重建。')}</span><Button size="sm" variant="outline" loading={change.isPending} onClick={() => change.mutate({ id: 'all' }, { onSuccess: () => setClear(false) })}>{t('确认清空')}</Button><Button size="sm" variant="ghost" onClick={() => setClear(false)}>{t('取消')}</Button></div>}
     {query.isPending ? <p className={s.hint}>{t('加载记忆…')}</p> : query.isError ? <p className={s.error}>{t('记忆读取失败，请重试。')}</p> : !memories.length ? <p className={s.hint}>{t('还没有学习记忆。开启后，会从新对话中逐步整理。')}</p> : memories.filter(m => m.text.includes(filter)).map(m => <MemoryRow key={m.id} memory={m} />)}
     {query.data?.lastError && <p className={s.hint}>{query.data.lastError}</p>}
-    {change.isError && <p className={s.error} role="alert">{(change.error as Error).message}</p>}
+    {change.isError && <p className={s.error} role="alert">{t((change.error as Error).message)}</p>}
   </div>;
 }
 function MemoryRow({ memory: m }: { memory: LearningMemory }) {
@@ -85,6 +85,6 @@ function MemoryRow({ memory: m }: { memory: LearningMemory }) {
       {editing ? <><Button size="sm" variant="outline" loading={change.isPending} disabled={!text.trim()} onClick={() => change.mutate({ id: m.id, text }, { onSuccess: () => setEditing(false) })}>{t('保存')}</Button><Button size="sm" variant="ghost" onClick={() => { setText(m.text); setEditing(false); }}>{t('取消')}</Button></> : <><Button size="sm" variant="ghost" onClick={() => { setText(m.text); setEditing(true); }}>{t('编辑')}</Button><Button size="sm" variant="ghost" loading={change.isPending} onClick={() => change.mutate({ id: m.id })}>{t('删除')}</Button></>}
       <details className={s.source}><summary>{t('来源')}</summary><p>{m.edited ? t('你已编辑此记忆。原始来源：') : ''}{m.evidence}</p><a href={`/project/${encodeURIComponent(m.sourceProject)}/teacher?message=${encodeURIComponent(m.messageId)}`}>{t('查看对话')}</a></details>
     </div>
-    {change.isError && <p className={s.error} role="alert">{t('保存失败：')}{(change.error as Error).message}</p>}
+    {change.isError && <p className={s.error} role="alert">{t('保存失败：')}{t((change.error as Error).message)}</p>}
   </article>;
 }

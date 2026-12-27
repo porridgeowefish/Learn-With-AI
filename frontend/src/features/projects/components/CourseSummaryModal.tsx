@@ -36,7 +36,7 @@ export function CourseSummaryModal({ mapSlug, mapVersionId, title, lessons, open
       </div>)}
       {!lesson.summaries?.some(summary => summary.status === 'completed') && <Button onClick={() => navigate(`/project/${lesson.projectSlug}/teacher`)}>{t('返回学习')}</Button>}
     </section>)}
-    {retry.error && <p role="alert">{t('重试失败：')}{(retry.error as Error).message}</p>}
-    {associate.error && <p role="alert">{t('关联失败：')}{(associate.error as Error).message}</p>}
+    {retry.error && <p role="alert">{t('重试失败：')}{t((retry.error as Error).message)}</p>}
+    {associate.error && <p role="alert">{t('关联失败：')}{t((associate.error as Error).message)}</p>}
   </Modal>;
 }

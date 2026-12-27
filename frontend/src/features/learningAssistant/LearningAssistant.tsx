@@ -183,7 +183,7 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
   }, [activeReview, reviews, waiting, store]);
 
   function showFailure(problem: unknown) {
-    const detail = problem instanceof Error ? problem.message : t('暂时无法继续，请重试。');
+    const detail = problem instanceof Error ? t(problem.message) : t('暂时无法继续，请重试。');
     if (store.getState().waiting === 'reply') {
       const failure = problem instanceof ApiError && problem.body && typeof problem.body === 'object'
         ? problem.body as { failureCode?: string; creditUsage?: AssistantCreditUsage } : undefined;

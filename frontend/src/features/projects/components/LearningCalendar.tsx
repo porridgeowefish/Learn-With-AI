@@ -114,7 +114,7 @@ export function LearningCalendar() {
                   </button>}
                 {item.kind === 'study' && item.slug && !item.topicId && <Link to={`/project/${item.slug}`}>{t('打开目录 →')}</Link>}
               </li>)}</ul>}
-          {open.error && <p role="alert">{open.error.message}</p>}
+          {open.error && <p role="alert">{t(open.error.message)}</p>}
         </aside>
       </div>
     </div>

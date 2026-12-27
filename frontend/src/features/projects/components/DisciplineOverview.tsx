@@ -56,7 +56,7 @@ export function DisciplineOverview({ slug, title }: { slug: string; title: strin
           </div> : overview ? <section className={s.directory} aria-label={t('课程内容')}>
             <MarkdownView source={overview} />
           </section> : <section className={s.directory}><h2>{t('课程目录')}</h2><p>{t('这个主题还没有学习单元。')}</p><Link to="/">{t('和学习助手讨论课程')}</Link></section>}
-      {open.error && <p role="alert">{open.error.message}</p>}
+      {open.error && <p role="alert">{t(open.error.message)}</p>}
       {summaryTopic && <CourseSummaryModal mapSlug={slug} mapVersionId={projection.data?.mapVersionId ?? ''}
         title={topics.find(topic => topic.id === summaryTopic)?.title ?? t('本节')}
         lessons={lessons.filter(lesson => lesson.topicId === summaryTopic)} open

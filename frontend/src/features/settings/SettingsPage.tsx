@@ -101,7 +101,7 @@ function AppearanceSection() {
           </button>
         ))}
       </div>
-      {update.isError && <div className={s.error}>{t('主题保存失败：')}{(update.error as Error).message}</div>}
+      {update.isError && <div className={s.error}>{t('主题保存失败：')}{t((update.error as Error).message)}</div>}
     </section>
   );
 }

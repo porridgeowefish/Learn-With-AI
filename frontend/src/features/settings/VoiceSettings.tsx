@@ -28,7 +28,7 @@ export function VoiceSettings() {
     <h2 className={s.title} id="voice-settings-title">{t('本机语音转写')}</h2>
     <p className={s.description}>{t('学习助手与教师共用此设置。录音和音频附件都在本机转写。')}</p>
     {config.isPending && <p role="status">{t('正在读取语音设置…')}</p>}
-    {config.isError && <p role="alert" className={s.error}>{config.error.message}</p>}
+    {config.isError && <p role="alert" className={s.error}>{t(config.error.message)}</p>}
     {value && <form className={s.configuration} onSubmit={event => { event.preventDefault(); save.mutate(value); }}>
       <label className={s.field}>{t('语音引擎')}
         <select aria-label={t('语音引擎')} className={s.input} value={value.engine} disabled={save.isPending} onChange={event => {
@@ -60,7 +60,7 @@ export function VoiceSettings() {
         </Button>
         {save.isSuccess && <span role="status">{t('语音设置已保存')}</span>}
       </div>
-      {save.isError && <p role="alert" className={s.error}>{save.error.message}</p>}
+      {save.isError && <p role="alert" className={s.error}>{t(save.error.message)}</p>}
     </form>}
   </section>;
 }

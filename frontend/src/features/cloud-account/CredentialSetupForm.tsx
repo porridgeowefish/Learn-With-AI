@@ -48,6 +48,6 @@ export function CredentialSetupForm({ accountId, onSaved, onDismiss, dismissLabe
     <label>{t('确认密码')}<input type="password" name="confirmPassword" autoComplete="new-password" required /></label>
     <Button type="submit" className={s.submit} variant="outline" loading={busy}>{t('保存用户名和密码')}</Button>
     <button type="button" className={`${s.textLink} ${s.dismissLink}`} disabled={busy} onClick={onDismiss}>{dismissLabel}</button>
-    {message && <p className={s.notice} role="alert">{message}</p>}
+    {message && <p className={s.notice} role="alert">{t(message)}</p>}
   </form>;
 }

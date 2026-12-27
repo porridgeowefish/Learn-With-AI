@@ -24,7 +24,7 @@ export function SourcesView({ slug }: { slug: string }) {
         <SourceImportControl slug={slug} />
       </header>
       {sources.isError && <div className={s.error} role="alert">{t('资料列表读取失败。')}<button type="button" onClick={() => void sources.refetch()}>{t('重试')}</button></div>}
-      {retry.isError && <div className={s.error} role="alert">{t('重试解析失败：')}{retry.error.message}</div>}
+      {retry.isError && <div className={s.error} role="alert">{t('重试解析失败：')}{t(retry.error.message)}</div>}
       <section className={s.librarySection}>
         <div className={s.sectionHeading}><div><span>{t('上传附件')}</span><h3>{t('文件项')}</h3></div><small>{visible.length}{t(' 份')}</small></div>
         <div className={s.list}>
@@ -37,7 +37,7 @@ export function SourcesView({ slug }: { slug: string }) {
         </div>
       </section>
       <Modal open={Boolean(selected)} onOpenChange={open => { if (!open && !remove.isPending) setSelected(undefined); }} title={t('删除资料')} description={t('永久删除这份资料及其解析文字。')} footer={<><Button onClick={() => setSelected(undefined)} disabled={remove.isPending}>{t('取消')}</Button><Button variant="danger" loading={remove.isPending} onClick={() => selected && remove.mutate(selected.sourceId, { onSuccess: () => setSelected(undefined) })}>{t('永久删除')}</Button></>}>
-        <p className={s.deleteName}>{selected?.displayName}</p><p>{t('原件、解析文字、识别页图、历史解析版本与检索缓存将永久删除，无法恢复。')}</p><p>{t('已生成的地图和学习内容会保留。')}</p>{remove.isError && <p role="alert" className={s.error}>{t('删除失败：')}{remove.error.message}</p>}
+        <p className={s.deleteName}>{selected?.displayName}</p><p>{t('原件、解析文字、识别页图、历史解析版本与检索缓存将永久删除，无法恢复。')}</p><p>{t('已生成的地图和学习内容会保留。')}</p>{remove.isError && <p role="alert" className={s.error}>{t('删除失败：')}{t(remove.error.message)}</p>}
       </Modal>
     </section>
   );

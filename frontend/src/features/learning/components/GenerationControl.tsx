@@ -64,7 +64,7 @@ export function GenerationControl({slug, kind, disabled = false}: {slug:string;k
    </div>
   </Modal>
   <Modal open={candidateOpen} onOpenChange={setCandidateOpen} title={t('失败草稿')} description={t('已保留这次模型返回的正文，查看和导出不会调用模型。')} size="lg" footer={<Button disabled={!candidate.data} onClick={exportCandidate}>导出原始返回</Button>}>
-   {job?.validation&&<p role="status">{job.validation.message}</p>}
+   {job?.validation&&<p role="status">{t(job.validation.message)}</p>}
    {candidate.isLoading?<p>{t('正在读取本地草稿…')}</p>:candidate.isError?<p role="alert">{t('草稿读取失败，请重试。')}<button type="button" onClick={()=>void candidate.refetch()}>{t('重试读取')}</button></p>:candidate.data&&<div className={s.draft}>{candidate.data.overviewMarkdown?<MarkdownView source={candidate.data.overviewMarkdown}/>:<pre>{candidate.data.content}</pre>}</div>}
   </Modal>
  </div>;

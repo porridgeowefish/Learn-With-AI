@@ -1491,5 +1491,6 @@
   "无法打开系统目录选择器": "Cannot open the system directory picker",
   "搜索服务未返回MCP响应": "The search service returned no MCP response",
   "主题目录的版本字段不正确。": "The topic catalog version field is incorrect.",
-  "搜索未完成，不得声称最新信息已核验": "Search did not finish - do not claim the latest information was verified"
+  "搜索未完成，不得声称最新信息已核验": "Search did not finish - do not claim the latest information was verified",
+  "模型没有返回可显示的学习回复，请重试。": "The model returned no displayable learning reply. Please retry."
 }

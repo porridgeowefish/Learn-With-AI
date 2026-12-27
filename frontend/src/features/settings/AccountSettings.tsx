@@ -52,7 +52,7 @@ export function AccountSettings() {
       </dl>
       <p className={s.subtitle}>{t('最近 30 天 · 北京时间')}</p>
       {history.isPending && <p role="status">{t('正在读取签到记录…')}</p>}
-      {history.isError && <p role="alert">{history.error.message}</p>}
+      {history.isError && <p role="alert">{t(history.error.message)}</p>}
       {history.data && (history.data.entries.length ? <ul className={s.accountFacts} aria-label={t('签到记录')}>
         {history.data.entries.map(entry => <li key={entry.day}><time dateTime={entry.day}>{entry.day}</time><span>+{points.format(entry.units / 1000)}{t(' 积分')}</span></li>)}
       </ul> : <p className={s.subtitle}>{t('最近 30 天没有签到记录。')}</p>)}

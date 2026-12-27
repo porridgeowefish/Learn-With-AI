@@ -24,12 +24,12 @@ export function ConversationInstructions({ slug }: { slug: string }) {
       <Button variant="outline" disabled={save.isPending} onClick={() => changeOpen(false)}>{t('取消')}</Button>
       <Button variant="primary" loading={save.isPending} disabled={!query.data || query.isFetching} onClick={() => save.mutate(draft ?? query.data?.systemPrompt ?? '')}>{t('保存')}</Button>
     </>}>
-      {query.isLoading ? <p>{t('正在读取附加信息…')}</p> : query.error ? <p role="alert">{t('读取失败：')}{query.error.message}</p> : <>
+      {query.isLoading ? <p>{t('正在读取附加信息…')}</p> : query.error ? <p role="alert">{t('读取失败：')}{t(query.error.message)}</p> : <>
         <label className={s.label} htmlFor="conversation-instructions">{t('特殊要求 / 附加信息（选填）')}</label>
         <textarea id="conversation-instructions" className={s.input} rows={6} value={draft ?? query.data?.systemPrompt ?? ''} onChange={event => setDraft(event.target.value)} placeholder={t('例如：多用几何图示，先讲直觉，再讲公式。')} />
         <p className={s.hint}>{t('可以随时修改或清空。这是当前对话的系统提示补充，保存后从下一次回答生效。')}</p>
       </>}
-      {save.error && <p role="alert">{t('保存失败：')}{save.error.message}</p>}
+      {save.error && <p role="alert">{t('保存失败：')}{t(save.error.message)}</p>}
     </Modal>
   </>;
 }

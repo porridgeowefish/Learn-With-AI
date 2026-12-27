@@ -174,7 +174,7 @@ export function LoginPage() {
             </Button>
           </div>
         </>}
-        {message && <p className={s.notice} role="status">{message}</p>}
+        {message && <p className={s.notice} role="status">{t(message)}</p>}
         </>}
       </section>
     </main>
