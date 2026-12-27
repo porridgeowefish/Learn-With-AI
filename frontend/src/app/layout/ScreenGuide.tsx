@@ -5,6 +5,7 @@ import { useProjects } from '@/features/projects/api/projects';
 import { useAskAiSettings } from '@/features/settings';
 import { useOnboardingStore } from '@/shared/store/slices/onboarding';
 import s from './ScreenGuide.module.css';
+import { t } from '@/shared/lib/i18n';
 
 const steps = [
  { title: '欢迎，先认识你的学习工作台', target: 'welcome', route: '/', body: '跟着向导连接模型，再从学习助手开始。', next: '开始配置' },
@@ -81,7 +82,7 @@ export function ScreenGuide() {
   if(tour.step===7) { tour.finish(); if(tour.slug) navigate(`${projectPath}/teacher`); }
   else tour.move(tour.step+1);
  };
- if(geometry.modal) return createPortal(<p className={s.modalHint} role="status">屏幕向导 · 第 {tour.step+1} / 8 步<br/>{tour.step===1 ? '填写连接、检测并保存；向导将在关闭弹窗后继续。' : '按需完成此窗口的操作，关闭后继续向导。'}</p>,geometry.modal);
+ if(geometry.modal) return createPortal(<p className={s.modalHint} role="status">{t('屏幕向导 · 第')} {tour.step+1} / 8 {t('步')}<br/>{tour.step===1 ? t('填写连接、检测并保存；向导将在关闭弹窗后继续。') : t('按需完成此窗口的操作，关闭后继续向导。')}</p>,geometry.modal);
  const {box,width,height} = geometry;
  const panelWidth = Math.min(344,width-24), panelHeight = card.current?.offsetHeight ?? 238;
  const left = box ? Math.min(width-panelWidth-12,Math.max(12,(box.left+box.right-panelWidth)/2)) : (width-panelWidth)/2;
@@ -94,17 +95,17 @@ export function ScreenGuide() {
    <div className={s.shade} style={{left:0,top:box.bottom,right:0,bottom:0}}/>
    <div className={s.highlight} style={{left:box.left,top:box.top,width:box.right-box.left,height:box.bottom-box.top}}/>
   </> : <div className={s.shade} style={{inset:0}}/>}
-  <aside ref={card} tabIndex={-1} role="region" aria-label="屏幕向导" className={s.card} style={{left,top,width:panelWidth,maxHeight:height-24}}>
-   <div className={s.progress}><span>屏幕向导</span><span>{tour.step+1} / 8</span><button type="button" onClick={dismiss} aria-label="关闭屏幕向导">×</button></div>
+  <aside ref={card} tabIndex={-1} role="region" aria-label={t('屏幕向导')} className={s.card} style={{left,top,width:panelWidth,maxHeight:height-24}}>
+   <div className={s.progress}><span>{t('屏幕向导')}</span><span>{tour.step+1} / 8</span><button type="button" onClick={dismiss} aria-label={t('关闭屏幕向导')}>×</button></div>
    <div className={s.track} aria-hidden="true">{steps.map((item,i)=><i key={item.title} data-complete={i<=tour.step || undefined}/>)}</div>
-   <h2>{step.title}</h2><p>{step.body}</p>
-   {!box && <p role="status" className={s.wait}>正在等待此页的入口。若你离开了当前步骤，可点击“重新定位”。</p>}
-   {tour.step===3 && projects.data?.projects.some(p=>p.projectType==='system-learning') && <label className={s.projectPicker}>使用已有专题<select aria-label="选择已有学习专题" value="" onChange={event=>{if(event.target.value)tour.selectProject(event.target.value);}}><option value="">选择一个学习专题…</option>{projects.data.projects.filter(p=>p.projectType==='system-learning').map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
+   <h2>{t(step.title)}</h2><p>{t(step.body)}</p>
+   {!box && <p role="status" className={s.wait}>{t('正在等待此页的入口。若你离开了当前步骤，可点击“重新定位”。')}</p>}
+   {tour.step===3 && projects.data?.projects.some(p=>p.projectType==='system-learning') && <label className={s.projectPicker}>{t('使用已有专题')}<select aria-label={t('选择已有学习专题')} value="" onChange={event=>{if(event.target.value)tour.selectProject(event.target.value);}}><option value="">{t('选择一个学习专题…')}</option>{projects.data.projects.filter(p=>p.projectType==='system-learning').map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
    <div className={s.actions}>
-    <button type="button" onClick={()=>tour.move(tour.step-1)} disabled={tour.step===0}>上一步</button>
-    <button type="button" className={s.primary} disabled={blocked} onClick={next}>{step.next}</button>
+    <button type="button" onClick={()=>tour.move(tour.step-1)} disabled={tour.step===0}>{t('上一步')}</button>
+    <button type="button" className={s.primary} disabled={blocked} onClick={next}>{t(step.next)}</button>
    </div>
-   <div className={s.secondary}><button type="button" onClick={dismiss}>关闭向导</button>{tour.step===1 && !configured && <button type="button" onClick={()=>tour.move(2)}>稍后配置</button>}{tour.step===4 && !geometry.answered && <button type="button" onClick={()=>tour.move(5)}>先了解其他功能</button>}{!box && <button type="button" onClick={()=>{ const target=document.querySelector(`[data-tour="${step.target}"]`); if(target) target.scrollIntoView({block:'center',inline:'nearest'}); else navigate('route' in step ? step.route : `${projectPath}/${tour.step===4?'teacher':tour.step===5?'assets':'sources'}`); }}>重新定位</button>}</div>
+   <div className={s.secondary}><button type="button" onClick={dismiss}>{t('关闭向导')}</button>{tour.step===1 && !configured && <button type="button" onClick={()=>tour.move(2)}>{t('稍后配置')}</button>}{tour.step===4 && !geometry.answered && <button type="button" onClick={()=>tour.move(5)}>{t('先了解其他功能')}</button>}{!box && <button type="button" onClick={()=>{ const target=document.querySelector(`[data-tour="${step.target}"]`); if(target) target.scrollIntoView({block:'center',inline:'nearest'}); else navigate('route' in step ? step.route : `${projectPath}/${tour.step===4?'teacher':tour.step===5?'assets':'sources'}`); }}>{t('重新定位')}</button>}</div>
   </aside>
  </div>,document.body);
 }

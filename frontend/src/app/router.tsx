@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, RouteObject, useRoutes } from 'react-router-dom';
+import { t } from '@/shared/lib/i18n';
 
 import { AppShell } from '@/app/layout/AppShell';
 
@@ -19,7 +20,7 @@ const TreasureDisplay=lazy(()=>import('@/features/treasures').then(m=>({default:
 const TreasureFAQ=lazy(()=>import('@/features/treasures').then(m=>({default:m.TreasureFAQ})));
 
 function PageFallback() {
-  return <div style={{ padding: 24, color: 'var(--muted)' }}>加载中…</div>;
+  return <div style={{ padding: 24, color: 'var(--muted)' }}>{t('加载中…')}</div>;
 }
 
 function withShell(el: React.ReactNode) {

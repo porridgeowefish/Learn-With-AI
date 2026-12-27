@@ -7,6 +7,7 @@ import { UpdatePanel } from '@/features/settings';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
 import s from './CloudAccount.module.css';
+import { t } from '@/shared/lib/i18n';
 const points = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
 type Identity = 'email' | 'github';
 type IdentityView = 'bind-email' | Identity;
@@ -30,11 +31,11 @@ export function CloudAccount() {
   const showEmailBinding = identityView === 'bind-email' && !!account?.name && !account.email;
   const unlinkProvider = account?.name && (identityView === 'email' || identityView === 'github')
     ? identityView : undefined;
-  const unlinkTitle = unlinkProvider === 'email' ? '解绑邮箱' : '解绑 GitHub';
+  const unlinkTitle = unlinkProvider === 'email' ? t('解绑邮箱') : t('解绑 GitHub');
   const unlinkDescription = unlinkProvider === 'email'
-    ? '解绑后，此邮箱无法登录当前账号。其他设备需要重新登录。'
-    : '解绑后，此 GitHub 账号无法登录当前账号。其他设备需要重新登录。';
-  const name = account?.name || account?.email.split('@')[0] || '学习者';
+    ? t('解绑后，此邮箱无法登录当前账号。其他设备需要重新登录。')
+    : t('解绑后，此 GitHub 账号无法登录当前账号。其他设备需要重新登录。');
+  const name = account?.name || account?.email.split('@')[0] || t('学习者');
   const balance = ((wallet?.balance ?? account?.balance ?? 0) - (wallet?.held ?? 0)) / 1000;
   function updateAccount(user: Account) {
     qc.setQueryData<Status>(['cloud-account'], current => current?.signedIn && current.account?.id === user.id
@@ -54,8 +55,8 @@ export function CloudAccount() {
 
   function bindGitHub() {
     void perform('github', async () => {
-      updateAccount(await githubLogin(true, () => setMessage('请在浏览器完成 GitHub 授权。')));
-      setMessage('GitHub 已绑定。');
+      updateAccount(await githubLogin(true, () => setMessage(t('请在浏览器完成 GitHub 授权。'))));
+      setMessage(t('GitHub 已绑定。'));
     });
   }
 
@@ -70,31 +71,31 @@ export function CloudAccount() {
         setOpen(true); void status.refetch();
       }}>
         <span className={s.avatar} aria-hidden="true">{account ? Array.from(name)[0]?.toUpperCase() : <PersonIcon />}</span>
-        <span className={s.accountName}>{account ? name : '登录'}</span>
+        <span className={s.accountName}>{account ? name : t('登录')}</span>
       </button>
       {open && <Modal open={open} onOpenChange={next => {
         setOpen(next);
         if (!next) { showIdentity(); setShowHistory(false); }
-      }} size="sm" title={!account ? '账号与更新' : showEmailBinding ? '绑定邮箱' : unlinkProvider ? unlinkTitle : '我的账号'}
-        description={showEmailBinding ? '绑定后可以通过邮箱找回密码。' :
-          unlinkProvider ? unlinkDescription : account ? name : '未登录也可以检查和安装更新。'}>
-          {!account ? <Button variant="primary" onClick={() => { setOpen(false); navigate('/login'); }}>登录</Button> : showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
-            onSent={() => setMessage('验证码已发送，请查收邮件。')} onBound={linked => {
+      }} size="sm" title={!account ? t('账号与更新') : showEmailBinding ? t('绑定邮箱') : unlinkProvider ? unlinkTitle : t('我的账号')}
+        description={showEmailBinding ? t('绑定后可以通过邮箱找回密码。') :
+          unlinkProvider ? unlinkDescription : account ? name : t('未登录也可以检查和安装更新。')}>
+          {!account ? <Button variant="primary" onClick={() => { setOpen(false); navigate('/login'); }}>{t('登录')}</Button> : showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
+            onSent={() => setMessage(t('验证码已发送，请查收邮件。'))} onBound={linked => {
             updateAccount(linked);
             setIdentityView(undefined);
-            setMessage('邮箱已绑定。');
+            setMessage(t('邮箱已绑定。'));
           }} /> : unlinkProvider ? <UnlinkForm key={unlinkProvider} title={unlinkTitle} busy={!!busy}
             requirePassword={unlinkProvider === 'github'}
             onCancel={() => showIdentity()} onSubmit={password => {
               void perform('unlink', async () => {
                 updateAccount(await action<Account>(`unbind-${unlinkProvider}`, unlinkProvider === 'github' ? { password } : {}));
                 setIdentityView(undefined);
-                setMessage(unlinkProvider === 'email' ? '邮箱已解绑。' : 'GitHub 已解绑。');
+                setMessage(unlinkProvider === 'email' ? t('邮箱已解绑。') : t('GitHub 已解绑。'));
               });
             }} /> : <div className={s.account}>
             <div className={s.wallet}>
               <div>
-                <p className={s.caption}>可用积分</p>
+                <p className={s.caption}>{t('可用积分')}</p>
                 <strong>{balance.toLocaleString('zh-CN', { maximumFractionDigits: 3 })}</strong>
               </div>
               <Button variant={claimed ? 'outline' : 'primary'} disabled={claimed || !!busy} onClick={() => void perform('claim', async () => {
@@ -102,38 +103,38 @@ export function CloudAccount() {
                 qc.setQueryData<Status>(['cloud-account'], current => current && { ...current, wallet: next, dailyClaimed: true });
                 void qc.invalidateQueries({ queryKey: ['cloud-daily-history'] });
               })}>
-                {claimed ? '今日已领取' : '领取 100 积分'}
+                {claimed ? t('今日已领取') : t('领取 100 积分')}
               </Button>
             </div>
             {<div className={s.checkIns}>
-              <Button variant="ghost" className={s.signOut} aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>签到记录</Button>
-              {showHistory && <section aria-label="最近 30 天签到记录">
-                <p className={s.caption}>最近 30 天 · 北京时间</p>
-                {history.isPending && <p className={s.caption}>正在读取签到记录…</p>}
+              <Button variant="ghost" className={s.signOut} aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>{t('签到记录')}</Button>
+              {showHistory && <section aria-label={t('最近 30 天签到记录')}>
+                <p className={s.caption}>{t('最近 30 天 · 北京时间')}</p>
+                {history.isPending && <p className={s.caption}>{t('正在读取签到记录…')}</p>}
                 {history.isError && <p className={s.caption} role="alert">{history.error.message}</p>}
                 {history.data && (history.data.entries.length ? <ul className={s.claimHistory}>
                   {history.data.entries.map(entry => <li key={entry.day}><time dateTime={entry.day}>{entry.day}</time>
-                    <span>+{points.format(entry.units / 1000)} 积分</span></li>)}
-                </ul> : <p className={s.caption}>最近 30 天没有签到记录。</p>)}
+                    <span>+{points.format(entry.units / 1000)} {t('积分')}</span></li>)}
+                </ul> : <p className={s.caption}>{t('最近 30 天没有签到记录。')}</p>)}
               </section>}
             </div>}
             {<section className={s.identities} aria-labelledby="account-identities-title">
-              <h3 id="account-identities-title">登录方式</h3>
+              <h3 id="account-identities-title">{t('登录方式')}</h3>
               <div className={s.identityRow}>
                 <EnvelopeClosedIcon aria-hidden="true" />
-                <div><strong>邮箱</strong><p className={s.caption}>{account.email || '未绑定'}</p></div>
+                <div><strong>{t('邮箱')}</strong><p className={s.caption}>{account.email || t('未绑定')}</p></div>
                 {account.name && (account.email
-                  ? <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => showIdentity('email')}>解绑邮箱</Button>
-                  : <Button size="sm" variant="outline" disabled={!!busy} onClick={() => showIdentity('bind-email')}>绑定邮箱</Button>)}
+                  ? <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => showIdentity('email')}>{t('解绑邮箱')}</Button>
+                  : <Button size="sm" variant="outline" disabled={!!busy} onClick={() => showIdentity('bind-email')}>{t('绑定邮箱')}</Button>)}
               </div>
               <div className={s.identityRow}>
                 <GitHubLogoIcon aria-hidden="true" />
-                <div><strong>GitHub</strong><p className={s.caption}>{account.githubLinked ? '已绑定' : '未绑定'}</p></div>
+                <div><strong>GitHub</strong><p className={s.caption}>{account.githubLinked ? t('已绑定') : t('未绑定')}</p></div>
                 {account.githubLinked ? (account.name && <Button size="sm" variant="ghost" disabled={!!busy}
-                  onClick={() => showIdentity('github')}>解绑 GitHub</Button>) :
-                  <Button size="sm" variant="outline" disabled={!!busy} onClick={bindGitHub}>绑定 GitHub</Button>}
+                  onClick={() => showIdentity('github')}>{t('解绑 GitHub')}</Button>) :
+                  <Button size="sm" variant="outline" disabled={!!busy} onClick={bindGitHub}>{t('绑定 GitHub')}</Button>}
               </div>
-              {!account.name && <p className={s.caption}>解绑需要已设置的账号密码。</p>}
+              {!account.name && <p className={s.caption}>{t('解绑需要已设置的账号密码。')}</p>}
             </section>}
             <Button variant="ghost" className={s.signOut} disabled={!!busy} onClick={() => void perform('logout', async () => {
               await action('logout');
@@ -141,7 +142,7 @@ export function CloudAccount() {
               qc.setQueryData<Status>(['cloud-account'], { signedIn: false });
               setOpen(false);
               setShowHistory(false);
-            })}>退出登录</Button>
+            })}>{t('退出登录')}</Button>
           </div>}
         {message && <p className={s.caption} role="status">{message}</p>}
         {!identityView && <UpdatePanel compact />}
@@ -168,11 +169,11 @@ function UnlinkForm({ title, busy, requirePassword, onCancel, onSubmit }: {
     event.preventDefault();
     onSubmit(String(new FormData(event.currentTarget).get('password') ?? ''));
   }}>
-    {requirePassword && <label className={s.field}>当前密码<input ref={passwordInput} name="password" type="password"
+    {requirePassword && <label className={s.field}>{t('当前密码')}<input ref={passwordInput} name="password" type="password"
       autoComplete="current-password" required disabled={busy} /></label>}
     <div className={s.bindingActions}>
-      <Button ref={cancelButton} type="button" variant="ghost" disabled={busy} onClick={onCancel}>取消</Button>
-      <Button type="submit" variant="danger" loading={busy}>确认解绑</Button>
+      <Button ref={cancelButton} type="button" variant="ghost" disabled={busy} onClick={onCancel}>{t('取消')}</Button>
+      <Button type="submit" variant="danger" loading={busy}>{t('确认解绑')}</Button>
     </div>
   </form>;
 }
@@ -210,18 +211,18 @@ function EmailBindingForm({ busy, perform, onCancel, onSent, onBound }: {
     });
   }
 
-  return <form className={s.binding} onSubmit={submit} aria-label="绑定邮箱">
-    <label className={s.field}>邮箱<input ref={emailInput} name="email" type="email" autoComplete="email" required
+  return <form className={s.binding} onSubmit={submit} aria-label={t('绑定邮箱')}>
+    <label className={s.field}>{t('邮箱')}<input ref={emailInput} name="email" type="email" autoComplete="email" required
       disabled={busy} onChange={() => setSentTo('')} /></label>
     <div className={s.code}>
-      <label className={s.field}>六位验证码<input name="code" inputMode="numeric" autoComplete="one-time-code"
+      <label className={s.field}>{t('六位验证码')}<input name="code" inputMode="numeric" autoComplete="one-time-code"
         pattern="[0-9]{6}" maxLength={6} required disabled={busy} /></label>
-      <Button type="button" variant="outline" disabled={busy} onClick={sendCode}>发送验证码</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={sendCode}>{t('发送验证码')}</Button>
     </div>
-    <label className={s.field}>当前密码<input name="password" type="password" autoComplete="current-password" required disabled={busy} /></label>
+    <label className={s.field}>{t('当前密码')}<input name="password" type="password" autoComplete="current-password" required disabled={busy} /></label>
     <div className={s.bindingActions}>
-      <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>取消</Button>
-      <Button type="submit" variant="primary" disabled={busy || !sentTo}>确认绑定</Button>
+      <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>{t('取消')}</Button>
+      <Button type="submit" variant="primary" disabled={busy || !sentTo}>{t('确认绑定')}</Button>
     </div>
   </form>;
 }
