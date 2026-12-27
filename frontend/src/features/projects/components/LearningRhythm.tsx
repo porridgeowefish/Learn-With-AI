@@ -32,7 +32,7 @@ export function LearningRhythm({ projects }: Props) {
         <div className={s.filters}>
           <select value={project} onChange={(event) => setProject(event.target.value)} aria-label={t('筛选学习路线')}>
             <option value="">{t('全部学习内容')}</option>
-            {projects.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+            {projects.map((item) => <option key={item.slug} value={item.slug}>{t(item.title)}</option>)}
           </select>
           <button className={weeks === 26 ? s.activeRange : ''} onClick={() => setWeeks(26)}>{t('近26周')}</button>
           <button className={weeks === 52 ? s.activeRange : ''} onClick={() => setWeeks(52)}>{t('近一年')}</button>

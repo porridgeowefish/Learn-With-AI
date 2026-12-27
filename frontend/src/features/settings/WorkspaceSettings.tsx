@@ -149,8 +149,8 @@ export function WorkspaceSettings() {
           <span>{file ? t('选择其他文件') : t('或点击选择文件，选好后自动导入')}</span>
         </button>
         {status.section === 'transfer' && <p role="status">{status.text}</p>}
-        {visibleConflicts.map((c,i) => <div key={i}><strong>{c.kind === 'project' ? t('项目') : t('小项目')}{t('重名 · ')}{c.locations[0]?.title}</strong>
-          <ul>{c.locations.map((l,j) => <li key={j}>{l.source === 'incoming' ? t('导入包') : t('当前工作区')} · {l.projectTitle} ({l.projectSlug}){l.topicId && ' / ' + [l.chapter, l.title, l.topicId].filter(Boolean).join(' / ')}</li>)}</ul></div>)}
+        {visibleConflicts.map((c,i) => <div key={i}><strong>{c.kind === 'project' ? t('项目') : t('小项目')}{t('重名 · ')}{t(c.locations[0]?.title ?? '')}</strong>
+          <ul>{c.locations.map((l,j) => <li key={j}>{l.source === 'incoming' ? t('导入包') : t('当前工作区')} · {t(l.projectTitle)} ({l.projectSlug}){l.topicId && ' / ' + [l.chapter, l.title, l.topicId].filter(Boolean).join(' / ')}</li>)}</ul></div>)}
         {remainingConflicts > 0 && <div className={s.settingsActions}>
           <button type="button" aria-expanded={showAllConflicts} onClick={() => setShowAllConflicts(!showAllConflicts)}>
             {showAllConflicts ? t('收起') : t('还有 {n} 条冲突，展开全部', { n: remainingConflicts })}

@@ -53,7 +53,7 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
     <div className={s.workspace}>
       <header className={s.header}>
         <div className={s.identity}>
-          <h1>{project.title}</h1>
+          <h1>{t(project.title)}</h1>
           <span>{t('学习专题')}</span>
         </div>
         <nav className={s.tabs} aria-label={t('学习专题')}>

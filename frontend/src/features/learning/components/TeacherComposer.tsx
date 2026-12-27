@@ -140,7 +140,7 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
       onComposition={active => { composing.current = active; }}
       onSend={() => { if (media.hasRecording) void finishVoice(true); else void send(input); }}
       onDrop={media.onDrop} onPaste={media.onPaste}
-      placeholder={waitingForVote ? t('提交回答选择后可继续提问') : session.live ? t('教师正在回答…发送将进入等待队列') : t('和 {p0} 的教师继续讨论…', { p0: title })}>
+      placeholder={waitingForVote ? t('提交回答选择后可继续提问') : session.live ? t('教师正在回答…发送将进入等待队列') : t('和 {p0} 的教师继续讨论…', { p0: t(title) })}>
       <ChatMediaInput media={media} leadingActions={searchEnabled && <span className={s.searchStatus}>{t('自动联网')}</span>}>
         {!media.hasRecording && !media.voicePending && (<TeacherModelPicker status={cloudStatus} selected={providerId} onSelect={selectProvider}
             localModels={models.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))} />)}

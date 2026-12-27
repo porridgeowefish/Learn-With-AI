@@ -141,7 +141,7 @@ export function DiscoveryCabinet({ collection, exchange, catalogFooter }: { coll
         <div className={s.findings}>{recent.map(entry => {
           const item = catalog.find(candidate => candidate.id === entry.itemId);
           return item && <button type="button" key={entry.id} onClick={() => setFocus(item)}>
-            <img src={thumbnail(item.id)} alt="" /><div><strong>{treasureName(item)}</strong><small>{entry.kind === 'exchange' ? t('通过学习积分兑换') : entry.projectTitle || t('学习中发现')}</small></div>
+            <img src={thumbnail(item.id)} alt="" /><div><strong>{treasureName(item)}</strong><small>{entry.kind === 'exchange' ? t('通过学习积分兑换') : t(entry.projectTitle) || t('学习中发现')}</small></div>
           </button>;
         })}{!recent.length && <p>{t('第一件藏品会出现在这里。')}</p>}</div>
       </section>

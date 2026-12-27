@@ -100,7 +100,7 @@ export function ScreenGuide() {
    <div className={s.track} aria-hidden="true">{steps.map((item,i)=><i key={item.title} data-complete={i<=tour.step || undefined}/>)}</div>
    <h2>{t(step.title)}</h2><p>{t(step.body)}</p>
    {!box && <p role="status" className={s.wait}>{t('正在等待此页的入口。若你离开了当前步骤，可点击“重新定位”。')}</p>}
-   {tour.step===3 && projects.data?.projects.some(p=>p.projectType==='system-learning') && <label className={s.projectPicker}>{t('使用已有专题')}<select aria-label={t('选择已有学习专题')} value="" onChange={event=>{if(event.target.value)tour.selectProject(event.target.value);}}><option value="">{t('选择一个学习专题…')}</option>{projects.data.projects.filter(p=>p.projectType==='system-learning').map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
+   {tour.step===3 && projects.data?.projects.some(p=>p.projectType==='system-learning') && <label className={s.projectPicker}>{t('使用已有专题')}<select aria-label={t('选择已有学习专题')} value="" onChange={event=>{if(event.target.value)tour.selectProject(event.target.value);}}><option value="">{t('选择一个学习专题…')}</option>{projects.data.projects.filter(p=>p.projectType==='system-learning').map(p=><option key={p.slug} value={p.slug}>{t(p.title)}</option>)}</select></label>}
    <div className={s.actions}>
     <button type="button" onClick={()=>tour.move(tour.step-1)} disabled={tour.step===0}>{t('上一步')}</button>
     <button type="button" className={s.primary} disabled={blocked} onClick={next}>{t(step.next)}</button>

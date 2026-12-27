@@ -275,7 +275,7 @@ export function Sidebar() {
                     return (
                       <ProjectRow
                         slug={mapProject.slug}
-                        title={mapProject.title}
+                        title={t(mapProject.title)}
                         projectType="discipline-map"
                         currentFolderId={f.id}
                         folders={layout.folders}
@@ -353,7 +353,7 @@ export function Sidebar() {
         <div className={s.deleteSummary}>
           <Icon name="x" size={18} />
           <div>
-            <strong>{deleteTarget?.title}</strong>
+            <strong>{t(deleteTarget?.title ?? '')}</strong>
             <span>{t('删除后不能恢复')}</span>
           </div>
         </div>
@@ -430,7 +430,7 @@ function ProjectRow({
     <div className={s.projectRow}>
       <Link to={`/project/${slug}`} className={s.link}>
         <Icon name="folder" size={15} className={s.linkIcon} />
-        <span className={s.title}>{title}</span>
+        <span className={s.title}>{t(title)}</span>
         <span className={s.projectType}>{projectType === 'discipline-map' ? t('主题') : t('课堂')}</span>
       </Link>
       <div className={s.menuWrap}>

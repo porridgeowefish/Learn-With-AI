@@ -121,7 +121,7 @@ function Tasks({ initial, date, selected, topics, draft, completed, close, save 
 }
 
 export function DraftEditor({ course, change, close }: { course: CourseProposal; change: (course: CourseProposal) => void; close: () => void }) {
-  return <Modal close={close}><h2>{t('调整安排 · ')}{course.title}</h2>
+  return <Modal close={close}><h2>{t('调整安排 · ')}{t(course.title)}</h2>
     <Tasks draft date={course.startDate} close={close} initial={course.units.map((unit, i) => ({
       id: String(i), topicTitle: unit.title, goal: unit.goal, steps: unit.steps, reviewTask: unit.reviewTask,
       scheduledDate: unit.date, status: 'planned', addedAt: '',
@@ -142,7 +142,7 @@ export function CalendarEditor(props: CalendarProps) {
     <header><h2>{t('调整学习安排')}</h2>
       {!!courses.length && <select aria-label={t('学习主题')} value={slug} onChange={e => {
         if (window.confirm(t('切换主题会放弃未保存的修改，继续吗？'))) setChoice(e.target.value);
-      }}>{courses.map(p => <option key={p.slug} value={p.slug}>{p.title}</option>)}</select>}
+      }}>{courses.map(p => <option key={p.slug} value={p.slug}>{t(p.title)}</option>)}</select>}
     </header>
     {slug ? <SavedTasks key={slug} {...props} slug={slug} selected={slug === props.slug ? props.selected : undefined} />
       : <><p>{projects.isPending ? t('正在读取主题…') : projects.isError ? t('读取主题失败。') : t('请先在学习助手中创建学习主题。')}</p><button onClick={props.close}>{t('关闭')}</button></>}

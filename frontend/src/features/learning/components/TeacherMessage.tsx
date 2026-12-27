@@ -102,7 +102,7 @@ export const TeacherMessage = memo(function Message({ slug, message, sourceNames
       <div className={s.messageBody}>
         {(message.blocks ?? []).map((block) => block.type === 'reasoning-summary'
           ? (profile.data?.settings.showReasoning !== false && <ReasoningBlock key={block.id} messageID={message.id} source={block.source ?? ''} streaming={streaming} open={reasoningOpen} onOpenChange={setReasoningOpen} />)
-          : block.type === 'markdown' ? <MarkdownView key={block.id} source={annotateSourceCitations(teacher ? teacherMarkdown(block.source ?? '') : block.source ?? '', citations)} className={s.markdown} streaming={streaming} highlightCode={teacher} />
+          : block.type === 'markdown' ? <MarkdownView key={block.id} source={annotateSourceCitations(teacher ? teacherMarkdown(t(block.source ?? '')) : t(block.source ?? ''), citations)} className={s.markdown} streaming={streaming} highlightCode={teacher} />
             : block.type === 'attachment' ? <span key={block.id} className={s.attachment}>{t('附件 · ')}{sourceNames.get(block.artifactRef ?? '') ?? t('已选择附件')}</span>
               : block.type === 'chat-image' || block.type === 'chat-audio' ? <ChatMediaBlock key={block.id} slug={slug} id={block.artifactRef ?? ''} kind={block.type === 'chat-image' ? 'image' : 'audio'} name={block.name} text={block.source} /> : null)}
         {children}
