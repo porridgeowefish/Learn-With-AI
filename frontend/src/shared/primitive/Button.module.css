@@ -8,7 +8,7 @@
   font-size: 0.82rem;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   white-space: nowrap;
   user-select: none;
 }

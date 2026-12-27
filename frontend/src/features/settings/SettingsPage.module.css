@@ -49,7 +49,7 @@
 }
 
 .title {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-style: italic;
   font-weight: 500;
   font-size: 1.42rem;
@@ -277,7 +277,7 @@
   font-size: 0.82rem;
   background: var(--card);
   color: var(--fg);
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
 }
 
 .askDefault {

@@ -35,7 +35,7 @@
 
 .title {
   padding: 18px 24px 4px;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-style: normal;
   font-weight: 700;
   font-size: 1.2rem;

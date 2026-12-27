@@ -1,5 +1,5 @@
 html, body { margin: 0; }
-body { color: var(--fg); font: var(--font-size, 18px)/1.8 'FangSong', '仿宋', 'STFangsong', serif; overflow-wrap: anywhere; }
+body { color: var(--fg); font: var(--font-size, 18px)/1.8 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; overflow-wrap: anywhere; }
 main { display: flow-root; }
 p, ul, ol, pre { margin: 0 0 15px; }
 h1, h2, h3 { margin: 22px 0 12px; }

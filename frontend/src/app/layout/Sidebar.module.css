@@ -24,7 +24,7 @@
   padding: 6px 10px;
   font-size: 0.62rem;
   color: var(--muted);
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
 }
 
 .section {
@@ -187,7 +187,7 @@
   flex: 1;
   min-width: 0;
   font-size: 0.74rem;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   padding: 3px 6px;
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -287,7 +287,7 @@
   color: var(--fg);
   border-radius: 4px;
   cursor: pointer;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

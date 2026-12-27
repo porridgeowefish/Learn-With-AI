@@ -19,7 +19,7 @@
 .markdown :global(p:last-child) { margin-bottom: 0; }
 .markdown :global(h1), .markdown :global(h2), .markdown :global(h3) { margin: 24px 0 10px; line-height: 1.35; }
 .markdown :global(pre) { overflow: auto; margin: 14px 0; padding: 14px; color: var(--code-fg); background: var(--code-bg); border-radius: 9px; }
-.markdown :global(code) { font-family: 'FangSong', '仿宋', 'STFangsong', serif; font-size: .9em; }
+.markdown :global(code) { font-family: 'Cascadia Mono', Consolas, 'SF Mono', monospace; font-size: .9em; }
 .markdown :global(img), .markdown :global(svg) { max-width: 100%; height: auto; }
 /* Only the pending/fallback state is centred. A rendered diagram must stay a
    block-level child: grid centring shrink-wraps the stage, and an SVG with

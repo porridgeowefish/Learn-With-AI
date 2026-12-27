@@ -33,7 +33,7 @@
 }
 
 .projTitle {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-style: italic;
   font-weight: 500;
   font-size: 0.85rem;
@@ -44,7 +44,7 @@
 }
 
 .projSlug {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-size: 0.6rem;
   color: var(--muted);
   display: block;
@@ -131,7 +131,7 @@
 }
 
 .title {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-style: italic;
   font-weight: 500;
   font-size: 1.2rem;
