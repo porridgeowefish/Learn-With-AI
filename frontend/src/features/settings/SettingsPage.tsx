@@ -73,7 +73,7 @@ function AppearanceSection() {
       <label className={s.fontSize}>
         <span><strong>{t('界面字号')}</strong><small>{t('同时调整主页、设置和学习页面，保留文字层级。更改立即生效。')}</small></span>
         <select aria-label={t('界面字号')} value={fontSize} onChange={event => setFontSize(Number(event.target.value) as FontSize)}>
-          {FONT_SIZES.map((size, index) => <option key={size} value={size}>{t(['标准', '舒适（默认）', '大号', '特大'][index])}</option>)}
+          {FONT_SIZES.map((size, index) => <option key={size} value={size}>{t(['标准（默认）', '舒适', '大号', '特大'][index])}</option>)}
         </select>
       </label>
       <label className={s.fontSize}>

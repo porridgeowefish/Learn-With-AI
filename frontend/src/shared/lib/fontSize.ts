@@ -6,8 +6,8 @@ export type FontSize = typeof FONT_SIZES[number];
 function readFontSize(): FontSize {
   try {
     const value = Number(localStorage.getItem(FONT_SIZE_KEY));
-    return FONT_SIZES.includes(value as FontSize) ? value as FontSize : 18;
-  } catch { return 18; }
+    return FONT_SIZES.includes(value as FontSize) ? value as FontSize : 16;
+  } catch { return 16; }
 }
 function applyFontSize(size: FontSize) {
   document.documentElement.style.setProperty('--ui-font-size', `${size}px`);
