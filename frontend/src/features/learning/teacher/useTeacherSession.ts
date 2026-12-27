@@ -8,6 +8,7 @@ import {
 } from '../api/learningWorkspace';
 import type { ChatAttachment } from '../components/ChatMediaInput';
 import { emptyLive, initialSessionState, placeholderLearner, teacherSessionReducer, type LiveResponse, type SessionAction } from './sessionState';
+import { t } from '@/shared/lib/i18n';
 
 export interface TeacherSubmission {
   operationId: string;
@@ -96,7 +97,7 @@ export function useTeacherSession(slug: string) {
       if (!owns()) return accepted;
       flush();
       // Keep the partial response and its cursor for a read-only retry.
-      commit({ type: 'settle', error: (cause as Error).message || '教师暂时无法响应', preserve: accepted || reconnect });
+      commit({ type: 'settle', error: (cause as Error).message || t('教师暂时无法响应'), preserve: accepted || reconnect });
       await refresh().catch(() => undefined);
       return accepted;
     } finally {
@@ -154,7 +155,7 @@ export function useTeacherSession(slug: string) {
       };
       return await run((signal, emit) => streamTeacherTurn(slug, data, signal, emit), emptyLive(learner), false, accept);
     } catch (cause) {
-      if (token === generation.current) reportError((cause as Error).message || '排队失败，请稍后重试');
+      if (token === generation.current) reportError((cause as Error).message || t('排队失败，请稍后重试'));
       return accepted;
     }
   };
@@ -165,7 +166,7 @@ export function useTeacherSession(slug: string) {
       await stopTeacherResponse(slug, id);
       // The stream owns terminal persistence and refresh, including cancellation.
       await refresh();
-    } catch (cause) { reportError((cause as Error).message || '停止失败'); }
+    } catch (cause) { reportError((cause as Error).message || t('停止失败')); }
   };
   const steer = (item: QueuedTurn) => run((signal, emit) => steerQueuedTurn(slug, item.queueId, signal, emit), emptyLive({
     ...placeholderLearner(`local-steer-${item.queueId}`), blocks: [{ id: 'local', type: 'markdown', source: item.content }, ...(item.mediaBlocks ?? [])],
@@ -179,7 +180,7 @@ export function useTeacherSession(slug: string) {
   const queueCommand = async (command: () => Promise<unknown>) => {
     const token = generation.current;
     try { await command(); if (token !== generation.current) return false; await refresh(); return true; }
-    catch (cause) { if (token === generation.current) reportError((cause as Error).message || '队列操作失败'); return false; }
+    catch (cause) { if (token === generation.current) reportError((cause as Error).message || t('队列操作失败')); return false; }
   };
   const reconnect = () => run((signal, emit) => resumeTeacherTurn(slug, signal, emit, current.current.cursor), undefined, true);
   return {
