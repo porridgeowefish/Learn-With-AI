@@ -23,4 +23,5 @@ export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS];
 export const STORAGE_KEYS = {
   uiSidebarCollapsed: 'lll.ui.sidebarCollapsed',
   projectSelectedId: 'lll.project.selectedId',
+  locale: 'lll.locale',
 } as const;
