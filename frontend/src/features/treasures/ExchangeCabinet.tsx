@@ -4,14 +4,14 @@ import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
 import { collectionKey, redeemTreasure, rewardActivityNames, thumbnail, tierNames, tierTextColor, type Collection, type ExchangeMode, type ExchangeQuote, type RewardExchange } from './api';
 import s from './ExchangeCabinet.module.css';
-import { t } from '@/shared/lib/i18n';
+import { t, formatLocale } from '@/shared/lib/i18n';
 
 export const exchangeNumber = new Intl.NumberFormat('zh-CN');
 
 export function ExchangeHistory({ exchange, open, close }: { exchange: RewardExchange; open: boolean; close: () => void }) {
   return <Modal open={open} onOpenChange={value => { if (!value) close(); }} title={t('兑换记录')} description={t('查看宝石与额度的到账记录。')}>
     {exchange.history.length === 0 ? <p className={s.muted}>{t('暂无兑换记录。')}</p> : <ul className={s.history}>{exchange.history.map(row => <li key={row.id}>
-      <div><strong>{row.name} ×{row.quantity}</strong><time dateTime={row.time}>{new Date(row.time).toLocaleString('zh-CN')}</time></div>
+      <div><strong>{row.name} ×{row.quantity}</strong><time dateTime={row.time}>{new Date(row.time).toLocaleString(formatLocale())}</time></div>
       <span>{row.mode === 'gem' ? t('−{p0} 学习积分', { p0: exchangeNumber.format(row.amount) }) : t('+{p0} 模型额度', { p0: exchangeNumber.format(row.amount) })}</span>
     </li>)}</ul>}
   </Modal>;

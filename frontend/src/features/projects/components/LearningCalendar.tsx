@@ -7,7 +7,7 @@ import s from './LearningCalendar.module.css';
 import { t, formatLocale } from '@/shared/lib/i18n';
 
 const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-const fullDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
+const fullDate = (date: Date) => new Intl.DateTimeFormat(formatLocale(), { month: 'long', day: 'numeric', weekday: 'long' }).format(date);
 
 function dayKey(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -95,7 +95,7 @@ export function LearningCalendar() {
         </section>
         <aside className={s.agenda} aria-label={t('当日安排')}>
           <header>
-            <h2>{fullDate.format(new Date(selected + 'T12:00:00'))}</h2>
+            <h2>{fullDate(new Date(selected + 'T12:00:00'))}</h2>
             <p>{selected === today ? t('今天') : t('当日单元')}</p>
           </header>
           {calendar.isPending ? <p className={s.empty}>{t('正在读取日历…')}</p>

@@ -290,7 +290,7 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
           {history.map(item => <li key={item.id}><button type="button"
             aria-current={item.id === sessionId ? 'true' : undefined} onClick={() => openSession(item.id)}>
             <span>{item.title}</span>
-            {!!item.updatedAt && <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString()}</time>}
+            {!!item.updatedAt && <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString(formatLocale())}</time>}
           </button></li>)}
         </ul>}
       </div>}

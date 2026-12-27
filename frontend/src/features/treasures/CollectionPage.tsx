@@ -8,7 +8,7 @@ import { ExchangeCabinet, ExchangeHistory, exchangeNumber } from './ExchangeCabi
 import { DiscoveryCabinet } from './DiscoveryCabinet';
 import { TreasureSourceLink } from './TreasureSourceLink';
 import s from './Treasures.module.css';
-import { t } from '@/shared/lib/i18n';
+import { t, formatLocale } from '@/shared/lib/i18n';
 
 function NewtonQuote() {
   return <figure className={s.newtonQuote} aria-label={t('牛顿：真理的海洋')}>
@@ -77,7 +77,7 @@ export function CollectionPage() {
     {discovered.has(chosen.id) ? <><p>{owned ? <>{t('持有 ')}<b>{owned}</b>{t(' 件')}</> : t('曾获得 · 当前持有 0 件')}</p>
       <Link className={s.primary} to={`/collection/${chosen.id}`}>{t('✧ 展示这件宝物')}</Link>
       {canExchange && <Button className={s.exchangeItem} onClick={() => { setMode('credit'); setExchangeItem(chosen.id); setDetailOpen(false); updateView('view', 'exchange'); }}>{t('用宝石换额度')}</Button>}
-      <h3>{t('发现的记忆')}</h3>{history.map(reward => reward.kind === 'exchange' ? <div className={s.source} key={reward.id}><small>{new Date(reward.createdAt).toLocaleDateString()}{t(' · 学习积分兑换')}{reward.redeemed ? t(' · 已换额度') : ''}</small></div> : <TreasureSourceLink key={reward.id} reward={reward} />)}
+      <h3>{t('发现的记忆')}</h3>{history.map(reward => reward.kind === 'exchange' ? <div className={s.source} key={reward.id}><small>{new Date(reward.createdAt).toLocaleDateString(formatLocale())}{t(' · 学习积分兑换')}{reward.redeemed ? t(' · 已换额度') : ''}</small></div> : <TreasureSourceLink key={reward.id} reward={reward} />)}
     </> : <div className={s.waiting}><h3>{t('尚未发现')}</h3><Link to="/collection/faq">{t('了解如何获得 →')}</Link></div>}
   </section>;
   return <section className={s.collection}>

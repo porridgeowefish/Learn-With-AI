@@ -5,7 +5,7 @@ import { Button } from '@/shared/primitive/Button';
 import { LEARNING_PRESETS } from './presets';
 
 import s from './PreferencesPage.module.css';
-import { t } from '@/shared/lib/i18n';
+import { t, formatLocale } from '@/shared/lib/i18n';
 
 export function PreferencesPage() {
   const preferences = usePreferences();
@@ -39,7 +39,7 @@ export function PreferencesPage() {
         <div className={s.fileBar}>
           <span className={s.dot} />
           <strong>{preferences.data?.path ?? 'preferences.md'}</strong>
-          <small>{new Blob([draft]).size.toLocaleString()} / {(preferences.data?.maxBytes ?? 262144).toLocaleString()} bytes</small>
+          <small>{new Blob([draft]).size.toLocaleString(formatLocale())} / {(preferences.data?.maxBytes ?? 262144).toLocaleString(formatLocale())} bytes</small>
         </div>
         <textarea
           value={preferences.isLoading ? t('加载中…') : draft}
