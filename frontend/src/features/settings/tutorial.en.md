@@ -1,48 +1,56 @@
-Learn-With-AI is a learning workbench. You can keep materials, questions and practice in the same project, let AI help you understand difficult points, and then check whether you really learned them.
+Learn-With-AI keeps your reading, questions and practice together in one study topic. Work through a difficult idea with the teacher, then check your understanding by solving a problem or explaining it in your own words.
 
-## First time: walk through the complete learning flow
+Click **Start the screen guide** above for a tour. To switch between English and Chinese, open **Settings → Appearance → Language**. If you want the teacher to reply in a particular language, ask in the conversation.
 
-1. **Pick a model.** After signing in you can use the system model; balance and daily check-ins are under "Settings → Personal information". You can also fill in your own API Key under "Model connections", or connect an existing ChatGPT account. Configuring your own connection does not require signing in to Learn-With-AI.
-2. **Pick a concrete question.** Open "Learning Methodology" from the sidebar, or tell the learning assistant on the home page what you want to learn and send it the materials you want to read. Try asking: "I can compute derivatives, but I don't understand why they express a rate of change — can you show me an example?"
-3. **Ask while you read.** Open the original text under "Attachments" and continue the discussion under "Teacher". When a paragraph is hard, circle or quote it before asking; in the review draft you can also select text to open Ask AI.
-4. **Close the material and do a practice.** Open "Review & practice", start from "Practice", answer independently first, then read the feedback. Bring still-unclear points back to the teacher conversation.
-5. **Teach it back.** Explain "why derivatives express a rate of change" in your own words and let the teacher ask. Being able to answer counterexamples and state the applicability conditions is usually more useful than reciting the definition.
+## Start with one question
 
-## What is in the workspace
+1. **Choose a model.** Sign in to use the system model. Check your balance and daily check-in under **Settings → Personal information**. You can also open **Settings → Model connections** and enter your own API key or connect a ChatGPT account. These options work without a Learn-With-AI account.
+2. **Ask a specific question.** Open **Learning Methodology** in the sidebar, or tell the **Learning assistant** on the home page what you want to learn and attach your materials. Try asking, “I can calculate a derivative, but why does it measure a rate of change? Can you show me an example?”
+3. **Read and follow up.** Open the original document in **Attachments**, then return to **Teacher**. If the book shows a tangent on a position graph, ask, “How does the slope of this line tell me the velocity at that instant?”
+4. **Close the book and try a problem.** Open **Review & practice → Practice**. Answer on your own before reading the feedback. Take any remaining questions back to the teacher.
+5. **Try Teach-back.** Explain why a derivative measures a rate of change. Answer the teacher’s follow-up questions, then click **I am done, please critique**. Use the feedback to fill in the gaps in your explanation.
+
+## Find your way around
 
 | Feature | When to use it |
 | --- | --- |
-| Learning assistant | Discuss learning goals, units and the weekly schedule on the home page; after confirming, open the course catalog in the learning library. |
-| Learning calendar | See concretely what to study and review today. After finishing a unit, say "I am done" in the classroom conversation. |
-| Materials & teacher | When reading a book, documents or a concept, keep the material and the question in the same project. The teacher can explain, discuss or guide you through the reading by topic. |
-| Review draft | After a stretch of study, organize the key points into a draft you can read next time. You can edit it yourself and follow up with Ask AI. |
-| Practice | Use questions to expose blind spots; finish, read the feedback, then go back and patch the weak links. |
-| Teach-back | Treat the AI as an audience, try to explain the whole story, and fill gaps according to its follow-up questions. |
-| Collection | See the treasures discovered during study, and jump back to the corresponding study record. |
+| Learning assistant | Plan a course around your goals and weekly schedule. Resume a discussion in **Conversation history** or adjust **Thinking effort** for supported models. |
+| Learning calendar | See what to study and review today. When you finish a unit, tell the teacher you’ve finished in the classroom conversation. |
+| Attachments and Teacher | Keep textbooks, slides and questions in one topic. Ask about a single idea or read through a document together. |
+| Review draft | Edit your notes or select a passage and use Ask AI to explore it further. |
+| Practice | Try a problem and use the feedback to decide what to revisit. |
+| Teach-back | Explain the idea to the teacher and refine your explanation as you answer questions. |
+| My collection | Browse treasures you’ve discovered and revisit the study sessions where you found them. |
 
-## Make the workbench yours
+## Plan a course in a folder
 
-- **Learning preferences**: write long-term preferences, e.g. "examples first, definitions second". Requests that only matter for the current discussion belong in that conversation.
-- **Replies, search & memory**: choose the reply style and configure web search and learning memory. Once search is configured, the teacher and the learning assistant retrieve on demand. For online material the teacher uses, going back to the original is still recommended.
-- **Model connections**: pick the default learning model; if needed, assign a separate connection for the review draft, practice and more in advanced settings.
-- **Storage & data**: view or migrate the local workspace here. Before switching workspaces, confirm where the current materials and conversations live.
+In **Learning library**, click **+** to create a folder. Open the folder and choose **Go to the learning assistant to create one**. Describe your goal, what you already know and how much time you have. Drag in your materials or say you have none. Confirm the plan, then open the course in the same folder and choose a unit.
 
-You can use "Start the screen guide" above to follow the interface. For your first study session, finish one small question, leave one explanation of your own, then widen the scope.
+## Focus with immersive study
 
+Open **Teacher → Immersive study**. The first time, choose a six-character password using letters, digits or both. The unlock guide shows this password on screen, so use a dedicated one you don’t use for any account.
 
-## Ask the learning assistant to plan in the catalog
+- Choose a duration each time you start, or enter a value from 1 to 600 minutes. The sidebar and tabs disappear while your conversation stays open.
+- Hover over the timer area in the top bar or focus it with the keyboard to see the time left. Click to change the duration. The timer restarts when you save the change.
+- The session ends automatically. To leave early, open **Unlock guide**, use the rules for this session to calculate the six-character exit code, then select **Unlock and exit**.
+- On Windows, the full-screen app stays on top. Press Ctrl+Shift+F to restore the window without stopping the timer. Click **Resume full screen** to return.
 
-Click "+" in the learning library to create a catalog, then open "Create with the learning assistant" inside it. Supplement the goals and the schedule. Reference materials can be "none", or drag materials into the dialog so the assistant plans around them. After confirming, open the course from the original catalog.
+## Make the workspace your own
 
-## Use Faster Whisper for transcription
+- **Learning preferences** lets you save recurring requests such as “Give me an example before the definition.” Put one-time instructions in the conversation.
+- **Replies, search and memory** controls response style, web search and learning memory. Once search is configured, the teacher and assistant can look things up as needed. Check important claims against the original sources.
+- **Model connections** lets you choose a default learning model or override it for tasks such as review drafts and practice.
+- **Storage and data** shows the location of your local workspace. Check where your documents and conversations are stored before moving it.
 
-Under "Settings → Voice transcription" choose Faster Whisper. Fill in the Python executable that has Faster Whisper installed and the local model directory, then click "Verify and save".
+## Transcribe audio with Faster Whisper
 
-1. Install Faster Whisper in your chosen Python per the official instructions. [Faster Whisper installation](https://github.com/SYSTRAN/faster-whisper#installation)
-2. Prepare a complete multilingual CTranslate2 model directory. You can download the small model from the same Python environment and print the directory path. [small model](https://huggingface.co/Systran/faster-whisper-small)
+The teacher and assistant share the speech engine under **Settings → Voice transcription**. You can start with system speech recognition. For local Faster Whisper transcription, follow these steps.
+
+1. Follow the [Faster Whisper installation instructions](https://github.com/SYSTRAN/faster-whisper#installation) in your chosen Python environment.
+2. Prepare a complete multilingual CTranslate2 model directory. For example, run this command in the same environment to download the [small model](https://huggingface.co/Systran/faster-whisper-small) and print its directory.
 
 ```sh
 python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Systran/faster-whisper-small'))"
 ```
 
-3. Put the printed directory into "Local model directory". Once verification passes, the learning assistant and the teacher will use the chosen engine for the next recording or audio upload. With the model ready, transcription runs offline.
+3. Select **Faster Whisper** in **Voice transcription**. Enter the absolute path to the **Python executable** and paste the printed path into **Local model directory**. Click **Verify & save**. After verification, new recordings and audio uploads use the selected model. Transcription works offline once the model is ready.

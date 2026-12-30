@@ -2,13 +2,13 @@
 
 <img src="frontend/public/app-icon.png" width="80" alt="Learn-With-AI app icon" />
 
-# Learn-With-AI — Local-first AI Learning App
+# Learn-With-AI
 
 [简体中文](./README.md) · English
 
-**Learn-With-AI is an open-source, local-first AI learning app for Windows, macOS and Linux.**
+**A local-first study workspace for Windows, macOS and Linux.**
 
-Build a subject knowledge map, explore concepts with formulas and interactive diagrams, and check your understanding with notes, quizzes and teach-back practice.
+Bring your course materials, ask a question, then see if you can explain the answer in your own words. Keep the conversation, review draft and practice questions together on your computer.
 
 [![Release](https://img.shields.io/github/v/release/porridgeowefish/Learn-With-AI)](https://github.com/porridgeowefish/Learn-With-AI/releases/latest)
 [![CI](https://github.com/porridgeowefish/Learn-With-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/porridgeowefish/Learn-With-AI/actions/workflows/ci.yml)
@@ -18,57 +18,55 @@ Build a subject knowledge map, explore concepts with formulas and interactive di
 
 [Gitee repository](https://gitee.com/szu-andrew/learn-with-ai) · [Gitee releases](https://gitee.com/szu-andrew/learn-with-ai/releases)
 
-The bundled example needs no API key. New conversations and generated content require a configured model connection; provider charges may apply.
-
 </div>
-
-## What can I do with it?
-
-Learn-With-AI is a desktop study workspace for moving from reading an explanation to explaining it yourself. Start with a question or bring your own textbook, lecture notes or slides.
-
-| Learning task | What the app provides |
-| --- | --- |
-| Find a starting point | Subject maps with topic relationships, prerequisites and learning priorities |
-| Understand a concept | AI tutor conversations with text, formulas, tables, diagrams and interactive examples |
-| Study your own materials | PDF, Markdown, TXT, PPTX, DOCX, XLSX and CSV import, local parsing and source references |
-| Work with scanned pages | Local OCR where supported by the operating system; check formulas against the original |
-| Keep useful explanations | Automatic notes, HTML review guides from learning conversations, text annotations and Yuanbao Search |
-| Test your understanding | Generated quizzes with objective-question scoring, answers and explanations |
-| Keep a formula in view while reading an explanation | In the Windows app's Teacher view, use the crop icon beside Additional Information to capture any visible app area; resize or move the temporary card, then close it when done |
-| Explain it yourself | Teach-back practice: explain a concept and let the tutor ask follow-up questions |
-| Collect small discoveries | Start with an empty collection, receive a random gem after your first completed exchange, then discover 50 gems and shells through learning. View owned treasures in 3D; deleting their source conversation keeps the collection |
-| Adjust how you learn | Part-based teaching, optional understanding checks, reply length, supported reasoning levels, five themes and four font sizes |
-| Use search and memory by choice | Configure and verify web search before enabling it in a conversation; optional learning memory with source references, editing and deletion |
-| Move your study workspace | Change storage location or import/export learning records as ZIP; personal preferences, API configuration and learning memory stay private and are excluded from ZIP exports |
-| Update from Gitee (current source) | Automatic version checks, download progress, cancellation and retry; registered Windows MSI installations can install and restart from Settings. Other systems and portable builds use the installer download link |
-
-The Gitee updater ships with v0.8.15. Existing v0.8.14 and earlier installations need one manual installation of v0.8.15 or later. This release publishes packages on GitHub; Gitee receives source and tags only. Until Gitee packages are published, the updater reports that no official release is available. Live Gitee download and complete upgrade verification follow separately.
-
-Learning files stay on your computer. You choose the model connection, including OpenAI- and Anthropic-compatible APIs. Local-first describes storage and local processing; model generation can use a remote service.
 
 ## Quick start
 
-1. Download an installer from [Releases](https://github.com/porridgeowefish/Learn-With-AI/releases/latest).
-2. Open the app and choose the bundled example (`体验示例`). Explore the gradient-descent example, review and quizzes without an API key. The example uses preset content and resets when closed.
-3. To create your own learning content, configure an OpenAI- or Anthropic-compatible API connection in Settings (`设置`), or sign in with a ChatGPT plan. Available models and quotas depend on the provider and plan.
-4. Create a learning unit for a question, or a subject map for a broader field. Import your reference material if needed.
+1. **Install the app.** Download the package for your system from [GitHub Releases](https://github.com/porridgeowefish/Learn-With-AI/releases/latest). The table below lists the installer names.
+2. **Choose your language.** Learn-With-AI detects your system or browser language on first use. Switch at any time in **Settings → Appearance → Language**. If you see Chinese, open **设置 → 外观 → 界面语言** and select **English**. The app remembers your choice.
+3. **Choose a model.** Sign in to use the system model, or go to **Settings → Model connections** to connect a ChatGPT account or an OpenAI- or Anthropic-compatible API. You can use your own connection without a Learn-With-AI account. Available models, limits and costs depend on your provider.
+4. **Start small.** Open **Learning Methodology** in the sidebar to explore the included example. For your own topic, tell the **Learning assistant** what you want to understand and attach your notes. Try “I can calculate a derivative. Why does it measure a rate of change? Show me with a position graph.”
+5. **Test yourself.** Open **Review & practice** and solve a problem before looking at the answer. Then try **Teach-back** and explain the idea to the teacher.
 
-This guide is in English. Current screenshots and the bundled example use Chinese; this page does not promise a fully translated app interface.
+For a guided tour, open **Settings → Tutorial → Start the screen guide**. Read the [English tutorial](frontend/src/features/settings/tutorial.en.md) for course planning, immersive study and optional offline transcription. Switching the interface language preserves your documents and past conversations. Ask the teacher directly if you want replies in a particular language.
 
-| System | Package | How it opens |
+### Choose an installer
+
+| System | Package | How to start |
 | --- | --- | --- |
-| Windows 10/11 x64 or ARM64 | `…-windows-<arch>.msi` | Native window; requires Microsoft WebView2 Runtime |
-| macOS Intel or Apple Silicon | `…-darwin-<arch>.pkg` or `…-app.tar.gz` | Local interface in your default browser |
-| Debian / Ubuntu | `…-linux-<arch>.deb` | Install with `sudo apt install ./package.deb` |
-| Other Linux distributions | `…-linux-<arch>-install.tar.gz` | Extract and run `./install.sh` |
+| Windows 10/11 x64 or ARM64 | `…-windows-<arch>.msi` | Run the installer. The desktop window uses Microsoft WebView2 Runtime. |
+| macOS Intel or Apple Silicon | `…-darwin-<arch>.pkg` or `…-app.tar.gz` | Launch the app to open the local interface in your browser. |
+| Debian or Ubuntu | `…-linux-<arch>.deb` | Run `sudo apt install ./package.deb` with the downloaded filename. |
+| Other Linux distributions | `…-linux-<arch>-install.tar.gz` | Extract the archive and run `./install.sh`. |
 
-Choose `amd64` for x64 or `arm64` for ARM. Release packages include the frontend, backend and document parser; end users do not need Go, Node.js, Python or Office. Releases include `SHA256SUMS` for download verification. Windows packages are currently unsigned and may trigger a system warning; verify the official download source.
+Use `amd64` for x64 or Intel and `arm64` for ARM64 or Apple silicon. The installers include the frontend, backend and document parser. You only need Python if you opt into Faster Whisper. Windows packages are unsigned, so check the download source and the SHA-256 digest on GitHub.
+
+**Updates.** Open **Settings → Updates and about → Check for updates**. Registered Windows MSI installations can update and restart in the app. The updater retrieves the matching Windows package in parts from [Gitee](https://gitee.com/szu-andrew/learn-with-ai/releases). For a manual installation, a portable build, macOS or Linux, download a complete package from [GitHub](https://github.com/porridgeowefish/Learn-With-AI/releases/latest). If you still use v0.8.15 or earlier, install the latest version manually once.
+
+## What can I do with it?
+
+| Goal | Try this |
+| --- | --- |
+| Plan a course | Share your goal, starting point and available time with the learning assistant. Confirm the plan, open it in **Learning library** and check **Learning calendar** for today’s units. |
+| Pick up where you left off | Reopen **Conversation history**, queue a follow-up while the assistant is replying or adjust **Thinking effort** on supported models. |
+| Study your own materials | Bring PDFs, slides, documents, spreadsheets or plain text. Use **Attachments** to check the original and **Teacher** to discuss a passage. |
+| Explore an idea | Build a subject map, trace prerequisites and ask for examples, equations or interactive diagrams. |
+| Keep a formula in view | In the Windows app, use the crop tool in **Teacher** to pin a visible region. Move or resize the card as you read. |
+| Review and practise | Generate an editable review draft. Select a passage to ask a follow-up, try a quiz or explain the idea aloud in **Teach-back**. |
+| Use your voice | Record or upload audio in the assistant or teacher. Choose system recognition or configure a local Faster Whisper model in **Settings → Voice transcription**. |
+| Personalize the workspace | Set your learning preferences, choose a theme and text size, or revisit discoveries in **My collection**. |
+
+### Focus on one session
+
+In **Teacher**, select **Immersive study**. Set a dedicated six-character password the first time, then choose a duration from 1 to 600 minutes. The guide displays the password, so choose one you do not use for an account.
+
+The sidebar and tabs disappear while the conversation stays open. Hover over the timer or focus it with the keyboard to see the time left. Changing the duration restarts the timer. When time is up, the app returns to the regular view. To leave early, open **Unlock guide** and follow the worked example to calculate your exit code. On Windows, **Ctrl+Shift+F** restores the window while the timer continues.
 
 ## The learning workflow
 
 **Bring material → map the subject → explore → review → practise → teach it back.**
 
-Screenshots were refreshed on November 5, 2026 using the current product components in an isolated design preview. Projects, materials, conversations, scores and treasures are demo data, not live model results. The examples cover vectors and displacement. Generated explanations and visualizations depend on the model and the question.
+These screenshots show a Chinese-language preview with sample data about vectors and displacement. They illustrate the workflow. The app also supports English, and live explanations depend on your question and model.
 
 ### 1. See where a topic fits
 
@@ -80,7 +78,7 @@ Build a map around a subject or around the recognized text from your materials. 
 
 Ask for a new example, missing prerequisites or a visual explanation. Supported output includes mathematical notation, Mermaid diagrams, SVG illustrations and interactive HTML. Built-in JSXGraph controls can display 2D functions and rotatable 3D surfaces.
 
-The tutor marks the current teaching position as Part i/N. Optional multiple-choice checks allow uncertainty or skipping; learners can also type freely. Teaching progress is not a mastery score.
+When the teacher breaks a topic into parts, the progress indicator shows where you are in the explanation. Use the optional checks to answer, say you’re unsure or skip a question. You can also type a reply.
 
 ![Tutor explains vector addition with Part progress, formulas, an SVG diagram and response choices](docs/images/teacher.png)
 
@@ -90,7 +88,7 @@ The interactive screenshot uses preset HTML in the real renderer, without a mode
 
 ### 3. Review and check your understanding
 
-Keep notes and generate an HTML review from your learning conversations. Select text to annotate it or look it up with Yuanbao Search. Attempt a quiz before revealing the answers and explanations. In teach-back practice, explain the idea in your own words and ask for feedback.
+Keep notes and generate an HTML review from your learning conversations. Select text to annotate it or ask a follow-up with Ask AI. Attempt a quiz before revealing the answers and explanations. In teach-back practice, explain the idea in your own words and ask for feedback.
 
 ![Quiz feedback showing correct and incorrect responses](docs/images/practice.png)
 
@@ -102,11 +100,11 @@ Local OCR can process an entire document in the background, continue after leavi
 
 ![Material library with whole-document OCR guidance](docs/images/sources.png)
 
-Choose reply length, supported reasoning effort and whether to display the provider's reasoning summary. Web search is off by default and requires configuration and verification. Learning memory is also off by default; when enabled, it extracts explicit background, goals and preferences from new learner messages. It does not scan past conversations. Saved memories remain manageable after disabling the feature.
+Choose reply length, supported reasoning effort and whether to display the provider's reasoning summary. Once you configure search in **Settings → Replies, search and memory**, both the teacher and the learning assistant can search when needed. Check the linked sources for important details. Learning memory is also off by default. When enabled, it extracts explicit background, goals and preferences from new learner messages. It does not scan past conversations. Saved memories remain manageable after disabling the feature.
 
 ![Reply controls, web search and optional learning memory](docs/images/learning-settings.png)
 
-Change storage location or transfer learning records as ZIP. Restart the app after a successful move; conflicting project names are reported during import.
+Change storage location or transfer learning records as ZIP. Restart the app after a successful move. Conflicting project names are reported during import.
 
 ![Storage location and learning-record import/export](docs/images/workspace-settings.png)
 
@@ -115,12 +113,12 @@ Change storage location or transfer learning records as ZIP. Restart the app aft
 ## Data and model boundaries
 
 - Projects, conversations, imported materials, notes and configuration are stored as ordinary local files. Updates and uninstalling preserve learning data.
-- The app does not require an account with a Learn-With-AI cloud service. Live tutoring and generation need a working connection to the model provider you select.
+- You can use your own model connection without signing in to Learn-With-AI. The system model requires sign-in. Live tutoring and generation require a working model connection.
 - Local parsing and local OCR do not upload documents. Tutoring, generation, web search, memory extraction and optional cloud recognition send the necessary content to the relevant configured services.
 - Model output, quiz answers and OCR can be wrong. Check important claims and formulas against your sources.
-- API connection keys are stored in `config.local.json`; search configuration and learning memory are in `learning-profile.json`. These local files are not encrypted. Do not commit or share them in an issue.
+- API connection keys are stored in `config.local.json`. Search configuration and learning memory are in `learning-profile.json`. These local files are not encrypted. Do not commit or share them in an issue.
 
-Default data locations: Windows `%LOCALAPPDATA%\learn-with-ai`; macOS `~/Library/Application Support/learn-with-ai`; Linux `$XDG_DATA_HOME/learn-with-ai` or `~/.local/share/learn-with-ai`. The full path is shown in Settings. On Windows, closing the window hides it to the tray; use the tray menu to exit.
+Check **Settings → Storage and data** for the current workspace path. On Windows, closing the window hides it to the tray. Use the tray menu to exit.
 
 ## Build from source
 
@@ -140,9 +138,9 @@ You can also clone `https://gitee.com/szu-andrew/learn-with-ai.git` and run the 
 
 ## Feedback and contributions
 
-Previous repository links redirect to the current Learn-With-AI repository.
+Thanks to [Yessine Ben Rhouma](https://github.com/YessineBR) for contributing the English interface, language detection and localized desktop messages in [PR #1](https://github.com/porridgeowefish/Learn-With-AI/pull/1).
 
-[Report a bug or suggest an improvement](https://github.com/porridgeowefish/Learn-With-AI/issues). Include the app version, operating system and steps to reproduce the problem; remove keys and private learning content. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution workflow.
+[Report a bug or suggest an improvement](https://github.com/porridgeowefish/Learn-With-AI/issues). Include the app version, operating system and steps to reproduce the problem and remove keys and private learning content. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution workflow.
 
 The project uses GitHub and Gitee for version management and releases. Maintainer uploads synchronize branches, version tags and release content across both services. You can also report issues on [Gitee](https://gitee.com/szu-andrew/learn-with-ai/issues).
 
