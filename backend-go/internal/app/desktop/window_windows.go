@@ -274,7 +274,20 @@ func RunWindow(engine *Engine, smokeResult string) error {
 			return err
 		}
 		// Timers only: requestAnimationFrame is suspended while a window is occluded (CI desktops).
-		view.Init(`window.addEventListener('DOMContentLoaded',()=>{const deadline=Date.now()+40000;const state=()=>{const nav=document.querySelector('aside[data-region="app-nav"]');const root=document.getElementById('root');const main=root&&root.querySelector('main');return {nav:!!nav,navHeight:nav?nav.getBoundingClientRect().height:0,brand:!!root&&root.textContent.includes('Learn-With-AI'),heading:!!(main&&main.querySelector('h1')),mainHeight:main?main.getBoundingClientRect().height:0,visibility:document.visibilityState,textLength:root?root.textContent.length:0,title:document.title,url:location.href};};const check=()=>{const s=state();if(s.nav&&s.navHeight>0&&s.brand&&s.heading&&s.mainHeight>0){setTimeout(async ()=>{
+		view.Init(`window.addEventListener('DOMContentLoaded',()=>{const deadline=Date.now()+40000;let firstLanguage='';const state=()=>{const nav=document.querySelector('aside[data-region="app-nav"]');const root=document.getElementById('root');const main=root&&root.querySelector('main');return {firstLanguage,nav:!!nav,navHeight:nav?nav.getBoundingClientRect().height:0,brand:!!root&&root.textContent.includes('Learn-With-AI'),heading:!!(main&&main.querySelector('h1')),mainHeight:main?main.getBoundingClientRect().height:0,visibility:document.visibilityState,textLength:root?root.textContent.length:0,title:document.title,url:location.href};};const check=()=>{
+            // A fresh workspace must pass through the real first-run choice.
+            const title=document.getElementById('language-title');
+            if(title && !firstLanguage){
+                const section=title.closest('section');
+                const zh=section?.querySelector('button[lang="zh-CN"]');
+                const en=section?.querySelector('button[lang="en"]');
+                if(zh && en && !en.disabled){
+                    firstLanguage='en';
+                    en.click();
+                }
+            }
+            const s=state();
+            if((!firstLanguage || document.documentElement.lang===firstLanguage)&&s.nav&&s.navHeight>0&&s.brand&&s.heading&&s.mainHeight>0){setTimeout(async ()=>{
             try {
                 const resize=()=>new Promise(resolve=>setTimeout(resolve,350));
                 await window.lllStudyFullscreen(true);

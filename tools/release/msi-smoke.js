@@ -140,6 +140,7 @@ function main(input) {
     assert.equal(native.status, 0, "Installed native desktop smoke failed");
     const evidence = JSON.parse(fs.readFileSync(nativeResult, "utf8"));
     assert.equal(evidence.ok, true);
+    assert.equal(evidence.firstLanguage, "en", "First launch did not offer the language choice");
     assert.equal(evidence.hasWindowIcon, true);
     // A second launch must hand off to the running window and exit cleanly.
     const single = path.join(scratch, "single-instance");
