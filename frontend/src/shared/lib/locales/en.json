@@ -1,6 +1,7 @@
 {
   "界面语言": "Language",
-  "界面语言，更改立即生效。": "Interface language; changes take effect immediately.",
+  "界面和 AI 教学使用同一种语言。已有内容保持原样。": "The interface and AI teaching use the same language. Existing content stays as it is.",
+  "语言保存失败，请重试。": "Could not save the language. Please try again.",
   "English": "English",
   "Chinese": "Chinese",
   "图示正在生成…": "The diagram is being generated...",

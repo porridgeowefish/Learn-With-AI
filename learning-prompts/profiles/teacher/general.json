@@ -51,6 +51,9 @@
       "resource": "teaching/context/preference-policy"
     },
     {
+      "resource": "language/teacher"
+    },
+    {
       "contextBinding": "guideline"
     },
     {

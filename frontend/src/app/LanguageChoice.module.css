@@ -1,0 +1,25 @@
+.welcome {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.25rem;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+.welcome section { width: min(100%, 22rem); }
+.welcome p { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+.welcome h1 { margin: 1.8rem 0; font-size: 1.65rem; line-height: 1.4; }
+.welcome span { display: block; font-size: 1.1rem; font-weight: 500; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .8rem; }
+.welcome button {
+  padding: .85rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: .65rem;
+  background: var(--card);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.welcome button:hover, .welcome button:focus-visible { color: var(--on-accent); background: var(--accent); }
+.welcome button:disabled { opacity: .65; cursor: wait; }

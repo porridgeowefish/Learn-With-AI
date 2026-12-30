@@ -4,6 +4,7 @@
 
 | 调整内容 | 文件 |
 | --- | --- |
+| 界面语言对应的教学指令 | language/zh.json、language/en.json。组合时按场景选取一条。 |
 | 教师共同规则 | teaching/teacher.md |
 | 回复长短 | teaching/response-length.json：short、medium、long |
 | 公式与图示格式 | teaching/formatting.md |
@@ -27,6 +28,6 @@ Markdown 用于完整任务提示。JSON 的 prompts 对象集中保存同类短
 3. 运行 powershell -File scripts/update-prompt-manifest.ps1，更新 UTF-8、LF 和资源 hash。
 4. 重启应用，保持模型、输入和偏好一致进行试学。
 
-复习只组合 common + review，练习只组合 common + practice，教法各由主提示负责，没有额外方法层。
+复习组合 common + review，练习组合 common + practice，两者再加入对应的语言指令，教法各由主提示负责，没有额外方法层。
 内置学习模式只维护 modes/ 下当前四份文本，新项目引用当前资源。已有 v1 项目的原文快照、进行中的请求和已封存任务不被覆盖。
 资源 hash 校验失败会报错，不回退到另一份提示。新增数据来源或工具能力仍需实现注册；更改文本和已有资源组合不需修改业务流程。

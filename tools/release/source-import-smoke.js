@@ -110,7 +110,12 @@ async function main(binary){
     const system=request.messages.find(m=>m.role==='system')?.content;assert.equal(typeof system,'string');
     const profile=JSON.parse(fs.readFileSync(path.join(promptRoot,"profiles","generation",kind+".json"),"utf8"));
     const resources=profile.slots.filter(slot=>slot.resource).map(slot=>slot.resource);
-    for(const resource of resources)assert(system.includes(fs.readFileSync(path.join(promptRoot,resource+'.md'),'utf8').trim()),'packaged prompt missing '+resource);
+    for(const resource of resources){
+      const text=resource.startsWith('language/')
+        ? JSON.parse(fs.readFileSync(path.join(promptRoot,'language/zh.json'),'utf8')).prompts[resource.slice('language/'.length)]
+        : fs.readFileSync(path.join(promptRoot,resource+'.md'),'utf8').trim();
+      assert(text && system.includes(text),'packaged prompt missing '+resource);
+    }
     assert.equal(request.stream,true);
     res.setHeader('Content-Type','text/event-stream');
     let content=kind==='review'?review:kind==='practice'?practice:JSON.stringify(map);

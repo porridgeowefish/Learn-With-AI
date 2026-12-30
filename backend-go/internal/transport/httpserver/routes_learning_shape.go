@@ -96,6 +96,12 @@ func (s *Server) handleProjectTypeAdvice(w http.ResponseWriter, r *http.Request)
 		httpx.Error(w, 500, promptErr.Error())
 		return
 	}
+	language, promptErr := ai.LanguagePrompt("advice")
+	if promptErr != nil {
+		httpx.Error(w, 500, promptErr.Error())
+		return
+	}
+	system += "\n\n" + language
 	draft := map[string]string{}
 	for key, value := range map[string]string{
 		"title": in.Title, "why": in.Why, "current": in.Current,

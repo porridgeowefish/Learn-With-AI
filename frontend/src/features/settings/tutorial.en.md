@@ -1,6 +1,6 @@
 Learn-With-AI keeps your reading, questions and practice together in one study topic. Work through a difficult idea with the teacher, then check your understanding by solving a problem or explaining it in your own words.
 
-Click **Start the screen guide** above for a tour. To switch between English and Chinese, open **Settings → Appearance → Language**. If you want the teacher to reply in a particular language, ask in the conversation.
+Click **Start the screen guide** above for a tour. Choose English or Chinese at first launch. You can switch later in **Settings → Appearance → Language**. The learning assistant, teacher, new review articles and practice questions follow your choice. Existing materials and conversations stay in their original language.
 
 ## Start with one question
 

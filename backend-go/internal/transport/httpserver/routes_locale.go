@@ -31,6 +31,12 @@ func googleCallbackText(r *http.Request, english, chinese string) string {
 	return chinese
 }
 
+func (s *Server) getLocale(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"locale": config.SavedLocale()})
+}
+
 // handleLocale persists the interface locale so native desktop surfaces
 // (tray menu, startup dialogs) render in the language the learner chose.
 func (s *Server) handleLocale(w http.ResponseWriter, r *http.Request) {

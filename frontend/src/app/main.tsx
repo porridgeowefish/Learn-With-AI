@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { useLocaleStore } from '@/shared/store/slices/locale';
 import { App } from './App';
 import 'katex/dist/katex.min.css';
 import '@/shared/styles/tokens.css';
@@ -41,6 +42,7 @@ async function mount() {
       }
     }
   }
+  void useLocaleStore.getState().loadLocale();
   createRoot(container!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

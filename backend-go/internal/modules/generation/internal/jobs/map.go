@@ -167,6 +167,7 @@ func inspectNewMap(out *MapProjection) *MapValidationIssue {
 		return mapIssue(err.Error(), message)
 	}
 	required := []string{"这门学科研究什么", "学科边界", "主要研究领域与知识架构", "领域之间如何关联", "常用研究方法与证据", "典型应用"}
+	english := []string{"What the field studies", "Scope and boundaries", "Main areas and knowledge structure", "Connections between areas", "Methods and evidence", "Typical applications"}
 	headings := []string{}
 	chapter := ""
 	chapters := map[string]int{}
@@ -175,8 +176,11 @@ func inspectNewMap(out *MapProjection) *MapValidationIssue {
 	for _, line := range structuralLines(out.OverviewMarkdown) {
 		if strings.HasPrefix(line, "## ") {
 			title := strings.TrimSpace(strings.TrimPrefix(line, "## "))
+			if len(headings) == 0 && title == english[0] {
+				required = english
+			}
 			headings = append(headings, title)
-			inside = title == "主要研究领域与知识架构"
+			inside = title == required[2]
 		}
 		if strings.HasPrefix(line, "### ") {
 			if !inside {

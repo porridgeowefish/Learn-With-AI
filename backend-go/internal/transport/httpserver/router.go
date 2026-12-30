@@ -69,6 +69,7 @@ func (s *Server) Broadcaster() *httpx.Broadcaster { return s.broadcaster }
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/learning-assistant", s.handleLearningAssistant)
+	mux.HandleFunc("GET /api/locale", s.getLocale)
 	mux.HandleFunc("POST /api/locale", s.handleLocale)
 	mux.HandleFunc("POST /api/learning-assistant/settlements", s.handleAssistantSettlements)
 	mux.HandleFunc("POST /api/learning-assistant/courses", s.handleConfirmStudyCourse)

@@ -102,6 +102,7 @@ async function importSnapshot({state, request, json}) {
 export async function settings(ctx) {
   const {url,path,method,request,state,json} = ctx;
   const key = path.replace('/api/settings/','');
+  if (path === '/api/locale' && method === 'GET') return json({locale:state.locale || ''});
   if (path === '/api/locale' && method === 'POST') {
     const {locale} = await request.json();
     if (locale !== 'en' && locale !== 'zh') return json({error:{code:'invalid_locale'}}, 400);

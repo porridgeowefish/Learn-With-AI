@@ -3,183 +3,193 @@
   "schemaVersion": 1,
   "resources": [
     {
-      "variables": [],
       "sha256": "f8db567861ff51a5df5e60677ba4a7a3b1aee883dd49dea5b691c1364e52ce5e",
+      "variables": [],
       "path": "learning-prompts/auxiliary/conversation-compaction.md"
     },
     {
+      "sha256": "b695f2e48d093ccc13e60daf179cf1130f73a62278f5fb6242c861a4a69aecb5",
       "variables": [
         "existing"
       ],
-      "sha256": "b695f2e48d093ccc13e60daf179cf1130f73a62278f5fb6242c861a4a69aecb5",
       "path": "learning-prompts/auxiliary/memory-extraction.md"
     },
     {
-      "variables": [],
       "sha256": "47ce020569a43543f254d9c759c19cece716f65af09c36f11e238e1daeba907e",
+      "variables": [],
       "path": "learning-prompts/auxiliary/ocr.md"
     },
     {
+      "sha256": "daf8de84f2401980517d5d7eca41f079052c718a29689f6e537683acc730cb82",
       "variables": [],
-      "sha256": "76badb7a330abe435dd60f4493619430a62566a5623c8e6ac6dda10ce8d52aa1",
       "path": "learning-prompts/auxiliary/project-advice.md"
     },
     {
-      "variables": [],
       "sha256": "c6f101dd0c01d59ddb4988e09dec40a92052582f8f77f7966c5cd39b4383e78e",
+      "variables": [],
       "path": "learning-prompts/auxiliary/provider-probe.md"
     },
     {
-      "variables": [],
       "sha256": "bb35899d4b659da1381566d2219af7b60e29c336821f87b301be8c791b9277e9",
+      "variables": [],
       "path": "learning-prompts/auxiliary/section-summary.md"
     },
     {
-      "variables": [],
       "sha256": "da5038612021ec1a7b469d88dc85d8a8651b804837097e28ad05c46acc745cd1",
+      "variables": [],
       "path": "learning-prompts/auxiliary/tool-intent.md"
     },
     {
+      "sha256": "002eb393bd9a38f94b80f47509d99c6e3ce04c26402bde1f5a748fe60c082204",
       "variables": [],
-      "sha256": "2858d4a8a5d8cb8f527bb1c53ad7c732832f982444ffc74b229e68c5bb9cdd3c",
       "path": "learning-prompts/common.md"
     },
     {
+      "sha256": "36d24b614556ed61c523b38ab09e5d40b8a4595e1f7fe2153c044a3e526c9d02",
       "variables": [],
-      "sha256": "9cb0b01560179c7d3d73e39fef34cdedaf7b17487a4d0ebbdebb6bf1ef6a3ba9",
       "path": "learning-prompts/discipline-map.md"
     },
     {
+      "sha256": "dedb981291dd3bb39f131eded405939718bf4a63f7cd7a15bb74601925b0a821",
       "variables": [],
-      "sha256": "d55779be39f2dbd35cfe4af56e3d8ac5e0516fc2730f880dbfdb2cd8001d820d",
       "path": "learning-prompts/feynman/base.md"
     },
     {
+      "sha256": "c6a46915975290c3e26fffc2b3bc52111d50e25b1f760a9d742aa5d0f802f6b9",
       "variables": [
         "content"
       ],
-      "sha256": "c6a46915975290c3e26fffc2b3bc52111d50e25b1f760a9d742aa5d0f802f6b9",
       "path": "learning-prompts/feynman/context.json"
     },
     {
+      "sha256": "cd382274417a1f4989b2ca13d20cfac1d882f7e981770f5af649a0f64f6f57e7",
       "variables": [],
+      "path": "learning-prompts/language/en.json"
+    },
+    {
+      "sha256": "ea2f90ae0cb0b579da93c702625f8b345265138b8271c4f618484bab3f627a63",
+      "variables": [],
+      "path": "learning-prompts/language/zh.json"
+    },
+    {
       "sha256": "137951fda43328ee11a8aa7a0a4594670a5bf0e487dc44c19a9e5bdad3d55354",
+      "variables": [],
       "path": "learning-prompts/modes/book.md"
     },
     {
-      "variables": [],
       "sha256": "45f708a65be8495186e431a868000abf35f7a11cc06ead82991c85d869231320",
+      "variables": [],
       "path": "learning-prompts/modes/concept.md"
     },
     {
-      "variables": [],
       "sha256": "8fd1824143b83bfd855d0b0ed34f75f1d5176d6c7999a1bd7f37ac4783d53472",
+      "variables": [],
       "path": "learning-prompts/modes/general.md"
     },
     {
-      "variables": [],
       "sha256": "0351c38073d23a1adc4b60d248c68f852a7aee4e4a3b4190a0fd9017e272cd13",
+      "variables": [],
       "path": "learning-prompts/modes/history.md"
     },
     {
-      "variables": [],
       "sha256": "b36a498ced3e2d0a9313d2ea88ce6c52136b7fe8b023c7e41d092aec6298f9be",
+      "variables": [],
       "path": "learning-prompts/practice.md"
     },
     {
+      "sha256": "09b5387b8fe7fe0be9b6600ccdc2f448f8a7bd70bca8038640cf6e20928dd679",
       "variables": [],
-      "sha256": "b9ef9aaf38e2adf31e9aa3e459383a046ef305492336b8365f703fd45501facb",
       "path": "learning-prompts/profiles/auxiliary/section-summary.json"
     },
     {
+      "sha256": "e5a1a02001d05ebbbe50549fc882f2526051722e5c46df6b5858d318fe19e21d",
       "variables": [],
-      "sha256": "b2e41c78f4f0fd6e7edca46935adf1aed0d0258195a4c401c9bf7542adec36f9",
       "path": "learning-prompts/profiles/generation/discipline-map.json"
     },
     {
+      "sha256": "dcfd48d36f63f121ca51c27e109aad276468227d776399d1fa4e811e5f9000f6",
       "variables": [],
-      "sha256": "529668b659db39dfff7938d33531329875cb31876154c11003945689ef62c4f5",
       "path": "learning-prompts/profiles/generation/practice.json"
     },
     {
+      "sha256": "e5791b4544923efb6b5aa0bea008367abbe1690a7b17125b49dcc5c2ed3e9eb1",
       "variables": [],
-      "sha256": "8cf44afdaff6fc8c18dd3d458aa845bbd27c491d7a9b8d392b27ef0ef3bc3878",
       "path": "learning-prompts/profiles/generation/review.json"
     },
     {
-      "variables": [],
       "sha256": "179e5a92546b18653da2563c875ac4649723980fd5e9637d1200b75f9157721e",
+      "variables": [],
       "path": "learning-prompts/profiles/schema.json"
     },
     {
+      "sha256": "49e1dccce09384ef4811c9ff4cd7a8276d2faf305d203b08e073b56a7431f922",
       "variables": [],
-      "sha256": "a15539c520e2f1a289c704531aabec9db010f0b3563f09acb32fdfb3df8e7418",
       "path": "learning-prompts/profiles/teacher/feynman.json"
     },
     {
+      "sha256": "f794cceed96b3dee9a8752ddba1a5c9c97bfa8695eea4725770dcd86b93affd7",
       "variables": [],
-      "sha256": "0365df6af63985c23b69dbee7b1f235dc5b278fbbd313bf844c0fb5e96b328da",
       "path": "learning-prompts/profiles/teacher/general.json"
     },
     {
+      "sha256": "a241e54499f6f20d4911e3ca06f5fb8112cad693a07fd7cf309dc5917e9e4696",
       "variables": [],
-      "sha256": "4bb4f4deb1798a1ee2a9f8193ff06fd311a0e6514c7ca0aba101407ec55fcec2",
       "path": "learning-prompts/README.md"
     },
     {
+      "sha256": "916524d29e10c9b1f3f65d9826595090c247610ae4e064a523eb2c9a45d79205",
       "variables": [],
-      "sha256": "c086ed835ef35cae0a185f8d4282020c7c78041cfa3ca59757cf8d79f109eea2",
       "path": "learning-prompts/review.md"
     },
     {
+      "sha256": "4946e48c88e9b55d033c4f58a13bc79818f59f6cec05f4b627300c41fb2c99c9",
       "variables": [
         "content"
       ],
-      "sha256": "4946e48c88e9b55d033c4f58a13bc79818f59f6cec05f4b627300c41fb2c99c9",
       "path": "learning-prompts/teaching/context.json"
     },
     {
+      "sha256": "086269a172e4fca139296b353fd57aaec56f5da266a026a65030422e885ae94c",
       "variables": [],
-      "sha256": "22f9d4b31f811d99a65fd59a961fd09a184e36ee85d05a60a6ea33344614eb98",
       "path": "learning-prompts/teaching/formatting.md"
     },
     {
-      "variables": [],
       "sha256": "e6f10a6aef7e93e385214b1871a11f4f05d8bbb95e28cae15ec547ae8e299aea",
+      "variables": [],
       "path": "learning-prompts/teaching/interactive.md"
     },
     {
-      "variables": [],
       "sha256": "649142c2493bd9410f012d1f4aed5414cf26c2b24c19337a393c90a8eba2a876",
+      "variables": [],
       "path": "learning-prompts/teaching/response-length.json"
     },
     {
+      "sha256": "997073e9ef9ea47716fde434a411ac23ad2a79fd71792d7915a9a1397ab3034e",
       "variables": [
         "content",
         "tool",
         "tools"
       ],
-      "sha256": "997073e9ef9ea47716fde434a411ac23ad2a79fd71792d7915a9a1397ab3034e",
       "path": "learning-prompts/teaching/runtime.json"
     },
     {
-      "variables": [],
       "sha256": "4f87b7e1091058e97fbd0659bd24443361069b9257263bdfa53da0278c2e68b6",
+      "variables": [],
       "path": "learning-prompts/teaching/teacher.md"
     },
     {
-      "variables": [],
       "sha256": "a8db16103ddcd772f84141679312eb455adeb1bfcf041c47b32ef9538755ff9f",
+      "variables": [],
       "path": "learning-prompts/tools/sources.json"
     },
     {
-      "variables": [],
       "sha256": "5c67a584d754f562ef45d9448a4afa77b5a2d92f890b133c2bccd62e5e109e60",
+      "variables": [],
       "path": "learning-prompts/tools/visual.json"
     },
     {
-      "variables": [],
       "sha256": "8805d595770abc8fcc9e5d6625588497713451d21891f80c874ab2e68353e37c",
+      "variables": [],
       "path": "learning-prompts/tools/web-search.json"
     }
   ]

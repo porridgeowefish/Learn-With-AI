@@ -23,12 +23,12 @@ Bring your course materials, ask a question, then see if you can explain the ans
 ## Quick start
 
 1. **Install the app.** Download the package for your system from [GitHub Releases](https://github.com/porridgeowefish/Learn-With-AI/releases/latest). The table below lists the installer names.
-2. **Choose your language.** Learn-With-AI detects your system or browser language on first use. Switch at any time in **Settings → Appearance → Language**. If you see Chinese, open **设置 → 外观 → 界面语言** and select **English**. The app remembers your choice.
+2. **Choose your language.** On first launch, select **English** or **中文**. The interface and AI teaching use the same language. Switch at any time in **Settings → Appearance → Language**. If you see Chinese, open **设置 → 外观 → 界面语言** and select **English**. The app remembers your choice.
 3. **Choose a model.** Sign in to use the system model, or go to **Settings → Model connections** to connect a ChatGPT account or an OpenAI- or Anthropic-compatible API. You can use your own connection without a Learn-With-AI account. Available models, limits and costs depend on your provider.
 4. **Start small.** Open **Learning Methodology** in the sidebar to explore the included example. For your own topic, tell the **Learning assistant** what you want to understand and attach your notes. Try “I can calculate a derivative. Why does it measure a rate of change? Show me with a position graph.”
 5. **Test yourself.** Open **Review & practice** and solve a problem before looking at the answer. Then try **Teach-back** and explain the idea to the teacher.
 
-For a guided tour, open **Settings → Tutorial → Start the screen guide**. Read the [English tutorial](frontend/src/features/settings/tutorial.en.md) for course planning, immersive study and optional offline transcription. Switching the interface language preserves your documents and past conversations. Ask the teacher directly if you want replies in a particular language.
+For a guided tour, open **Settings → Tutorial → Start the screen guide**. Read the [English tutorial](frontend/src/features/settings/tutorial.en.md) for course planning, immersive study and optional offline transcription. Switching the interface language preserves your documents and past conversations. New replies, review articles and practice questions follow the selected language.
 
 ### Choose an installer
 

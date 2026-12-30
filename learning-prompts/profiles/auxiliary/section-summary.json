@@ -4,6 +4,9 @@
   "slots": [
     {
       "resource": "auxiliary/section-summary"
+    },
+    {
+      "resource": "language/summary"
     }
   ],
   "tools": []

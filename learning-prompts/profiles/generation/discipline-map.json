@@ -7,6 +7,9 @@
     },
     {
       "resource": "discipline-map"
+    },
+    {
+      "resource": "language/map"
     }
   ],
   "schemaVersion": 1,

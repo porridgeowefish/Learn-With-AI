@@ -1,0 +1,12 @@
+{
+  "prompts": {
+    "teacher": "Write in English. Teach, ask questions, give feedback and label diagrams in English, even when the conversation, materials or examples are in another language. Preserve quotations, code, proper names and terms under study. Keep all tool names and structured fields unchanged.",
+    "feynman": "Write in English. As the learner’s listener, paraphrase what you understood, ask focused follow-up questions and give feedback in English. Use the review as evidence regardless of its language. Preserve quoted text and code.",
+    "assistant": "Write in English. Use English for the reply, course title, unit titles, goals, steps, review tasks and feedback. Chinese examples illustrate the format only. Keep JSON keys, enum values, dates, IDs and verbatim quotations unchanged.",
+    "advice": "Write in English. Give advice, ask questions and draft learning goals in English. Keep the required JSON keys and enum values unchanged.",
+    "review": "Write in English. This language choice overrides any earlier instruction to write in Chinese. Use English for all article headings, explanations, examples, diagram labels and captions, even when the source or an earlier draft is in another language. Preserve quotations, code, HTML structure and evidence markers.",
+    "practice": "Write in English. This overrides any earlier instruction to write in Chinese. Use English for question text, choices and explanations. Preserve the grading syntax exactly, including ## 第1题 (increment the number), 题型：, 难度：, ### 参考答案, 答案：, 正确, 错误, 、 and ### 解析. Never translate these machine-readable markers.",
+    "map": "Write in English. This overrides any earlier request for Chinese prose. Write topic names, descriptions and overview content in English. Use these six H2 headings exactly, in order, in place of the Chinese headings: What the field studies / Scope and boundaries / Main areas and knowledge structure / Connections between areas / Methods and evidence / Typical applications. Keep all JSON keys, priority codes and IDs unchanged.",
+    "summary": "Write in English. Summarize the concepts taught and the teaching scenario in English. Preserve proper names, source terms where helpful and required JSON keys."
+  }
+}

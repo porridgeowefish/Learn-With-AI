@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/config"
 	"github.com/xmz14/lll/backend-go/internal/platform/filesystem"
 	"github.com/xmz14/lll/backend-go/internal/platform/llmcloud"
 	"github.com/xmz14/lll/backend-go/internal/platform/promptpack"
@@ -198,6 +199,12 @@ func snapshotFile(snapshot map[string][]byte, name, extension string) ([]byte, e
 	}
 	return nil, fmt.Errorf("unregistered prompt resource %s", name)
 }
+
+// LanguagePrompt selects a scene-specific instruction from the verified bundle.
+func LanguagePrompt(scene string) (string, error) {
+	return RenderPrompt("language/"+config.LocaleUI()+"/"+scene, nil)
+}
+
 func RenderPrompt(name string, variables map[string]string) (string, error) {
 	return RenderPromptContext(context.Background(), name, variables)
 }
@@ -398,7 +405,11 @@ func ComposePrompt(ctx context.Context, scene string, facts map[string]string, s
 	var historyStart, historyEnd int
 	var skipped []string
 	var fragments []PromptFragment
+	locale := config.LocaleUI()
 	for _, s := range p.Slots {
+		if sceneName, ok := strings.CutPrefix(s.Resource, "language/"); ok {
+			s.Resource = "language/" + locale + "/" + sceneName
+		}
 		var binding promptBinding
 		selectors := 0
 		if s.History {

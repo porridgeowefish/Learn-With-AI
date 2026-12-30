@@ -19,6 +19,9 @@
       "resource": "teaching/formatting"
     },
     {
+      "resource": "language/feynman"
+    },
+    {
       "contextBinding": "review"
     },
     {

@@ -60,7 +60,7 @@ function AppearanceSection() {
   const fontSize = useFontSize(state => state.size);
   const setFontSize = useFontSize(state => state.setSize);
   const locale = useLocaleStore(state => state.locale);
-  const setLocale = useLocaleStore(state => state.setLocale);
+  const { setLocale, saving, saveFailed } = useLocaleStore();
   const appearance = useAppearance();
   const update = useUpdateAppearance();
   const selected = update.data?.theme ?? appearance.data?.theme ?? 'lychee-paper';
@@ -77,12 +77,13 @@ function AppearanceSection() {
         </select>
       </label>
       <label className={s.fontSize}>
-        <span><strong>{t('界面语言')}</strong><small>{t('界面语言，更改立即生效。')}</small></span>
-        <select aria-label={t('界面语言')} value={locale} onChange={event => setLocale(event.target.value as Locale)}>
+        <span><strong>{t('界面语言')}</strong><small>{t('界面和 AI 教学使用同一种语言。已有内容保持原样。')}</small></span>
+        <select aria-label={t('界面语言')} value={locale} disabled={saving} onChange={event => setLocale(event.target.value as Locale)}>
           <option value="en">{t('English')}</option>
           <option value="zh">{t('Chinese')}</option>
         </select>
       </label>
+      {saveFailed && <p role="alert">{t('语言保存失败，请重试。')}</p>}
       <div className={s.themeChoices} role="radiogroup" aria-label={t('界面主题')}>
         {THEME_OPTIONS.map((theme) => (
           <button

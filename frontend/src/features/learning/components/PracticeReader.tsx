@@ -3,7 +3,7 @@ import { MarkdownView } from '@/shared/primitive/MarkdownView';
 import type { PracticeResult } from '../api/practiceResults';
 import { choiceLabel, expectedAnswer, gradeTest, type GradedTest } from './practiceGrading';
 import s from './AssetsView.module.css';
-import { t, formatLocale } from '@/shared/lib/i18n';
+import { t, formatLocale, currentLocale } from '@/shared/lib/i18n';
 
 export interface PracticeQuestion { question: string; answer: string; kind?: string; options?: Array<{id:string;text:string}> }
 export const withoutPracticeTitle = (source:string) => source.replace(/^\s*#\s+(?:练习|练习题)[ \t]*(?:\r?\n|$)/, '');
@@ -45,7 +45,16 @@ const KIND_LABELS:Record<string,string>={'single-choice':'单选题','multiple-c
 /** Show the metadata line as its own readable paragraph instead of letting
  * Markdown join it to the stem ("题型：single-choice · 难度：1/5 题干…"). */
 export function readableQuestion(source:string){
+ if (currentLocale() === 'en') source = source.replace(/^##\s+第\s*(\d+)\s*题[ \t]*$/m, '## Question $1');
  return source.replace(/^题型：\s*([a-z-]+)\s*·\s*难度：\s*([1-5])\/5[ \t]*$/m,(_m,kind:string,level:string)=>`${t(KIND_LABELS[kind]??kind)} · ${t('难度')} ${level}/5\n`);
+}
+// Localize only the structural lines. Grading reads the original answer key.
+export function readableAnswer(source: string) {
+ if (currentLocale() !== 'en') return source;
+ return source.replace(/^###\s+参考答案[ \t]*$/m, '### Reference answer')
+   .replace(/^(### Reference answer\n\s*)答案：(正确|错误|[A-Z](?:、[A-Z])*)[ \t]*$/m,
+     (_, heading: string, key: string) => heading + 'Answer: ' + (key === '正确' || key === '错误' ? t(key) : key.replaceAll('、', ', ')))
+   .replace(/^###\s+解析[ \t]*$/m, '### Explanation');
 }
 function optionsOf(question:PracticeQuestion){
  return question.options?.length?question.options:question.kind==='true-false'?[{id:'true',text:t('正确')},{id:'false',text:t('错误')}]:[];
@@ -61,7 +70,7 @@ function Exercise({question,index,selected,onSelect,mark,locked}:{question:Pract
    return <label key={option.id} className={s.option} data-key={mark?key:undefined} data-picked={selected.includes(option.id)||undefined}><input type={multiple?'checkbox':'radio'} name={`practice-${index}`} checked={selected.includes(option.id)} onChange={event=>onSelect(multiple?(event.target.checked?[...selected,option.id]:selected.filter(id=>id!==option.id)):[option.id])}/><span><MarkdownView source={`${option.id==='true'||option.id==='false'?'':`${option.id}. `}${option.text}`}/></span></label>;
   })}</fieldset>:<label className={s.practiceField}>{t('我的作答')}<textarea aria-label={t('第{p0}题作答', { p0: index+1 })} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
   {mark&&<p className={mark.correct?s.verdictRight:s.verdictWrong} role="status">{mark.correct?t('✓ 回答正确'):t('✗ 回答错误 · 正确答案：{p0}', { p0: choiceLabel(question,mark.expected) })}</p>}
-  {gradable&&!mark?<p className={s.answerHidden}>{t('提交测试后显示答案与解析')}</p>:<details className={s.answer}><summary>{t('参考答案与解析')}</summary><MarkdownView source={question.answer}/></details>}
+  {gradable&&!mark?<p className={s.answerHidden}>{t('提交测试后显示答案与解析')}</p>:<details className={s.answer}><summary>{t('参考答案与解析')}</summary><MarkdownView source={readableAnswer(question.answer)}/></details>}
  </section>;
 }
 

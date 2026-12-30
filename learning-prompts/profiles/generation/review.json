@@ -7,6 +7,9 @@
     },
     {
       "resource": "review"
+    },
+    {
+      "resource": "language/review"
     }
   ],
   "schemaVersion": 1,
