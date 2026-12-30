@@ -26,11 +26,9 @@ export interface ImmersiveController {
   timerTotalMs: number | null;
   notice: string | null;
   setup: (secret: string, confirmation: string) => string | null;
-  enter: () => void;
+  enter: (minutes: number) => string | null;
   unlock: (value: string) => string | null;
-  setDuration: (minutes: number) => void;
-  clearDuration: () => void;
-  reset: () => void;
+  setDuration: (minutes: number) => string | null;
   dismissNotice: () => void;
 }
 
@@ -49,6 +47,11 @@ const inactiveRound: Pick<ImmersiveRecord, 'active' | 'timerEndsAt' | 'timerTota
   timerEndsAt: null,
   timerTotalMs: null,
 };
+
+function durationToMs(minutes: number): number | null {
+  if (!Number.isInteger(minutes) || minutes < IMMERSIVE_MIN_MINUTES || minutes > IMMERSIVE_MAX_MINUTES) return null;
+  return minutes * 60_000;
+}
 
 export function useImmersive(slug: string): ImmersiveController {
   const [state, setState] = useState<LoadedState>(() => load(slug));
@@ -110,21 +113,22 @@ export function useImmersive(slug: string): ImmersiveController {
     if (normalizeSecret(confirmation).replace(/\s+/g, '') !== check.secret) {
       return '两次输入的密码不一致。';
     }
-    const scheme = drawScheme(record?.scheme ?? null);
     commit({
       v: 1,
       secret: check.secret,
-      scheme,
-      ciphertext: encryptSecret(check.secret, scheme),
-      active: true,
+      scheme: record?.scheme ?? null,
+      ciphertext: record?.ciphertext ?? null,
+      active: false,
       timerEndsAt: null,
       timerTotalMs: null,
     }, null);
     return null;
-  }, [commit, record?.scheme]);
+  }, [commit, record?.scheme, record?.ciphertext]);
 
-  const enter = useCallback(() => {
-    if (!record?.secret) return;
+  const enter = useCallback((minutes: number): string | null => {
+    if (!record?.secret) return '请先设置密码。';
+    const total = durationToMs(minutes);
+    if (total === null) return `请输入 ${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES} 之间的整数分钟。`;
     const scheme = drawScheme(record.scheme);
     commit({
       v: 1,
@@ -132,9 +136,10 @@ export function useImmersive(slug: string): ImmersiveController {
       scheme,
       ciphertext: encryptSecret(record.secret, scheme),
       active: true,
-      timerEndsAt: null,
-      timerTotalMs: null,
+      timerEndsAt: Date.now() + total,
+      timerTotalMs: total,
     }, null);
+    return null;
   }, [commit, record]);
 
   const unlock = useCallback((value: string): string | null => {
@@ -147,21 +152,13 @@ export function useImmersive(slug: string): ImmersiveController {
     return null;
   }, [commit, record]);
 
-  const setDuration = useCallback((minutes: number) => {
-    if (!record?.active) return;
-    const total = Math.round(minutes * 60_000);
-    if (!Number.isFinite(total) || total <= 0) return;
+  const setDuration = useCallback((minutes: number): string | null => {
+    if (!record?.active) return '当前不在沉浸学习中。';
+    const total = durationToMs(minutes);
+    if (total === null) return `请输入 ${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES} 之间的整数分钟。`;
     commit({ ...record, timerEndsAt: Date.now() + total, timerTotalMs: total }, null);
+    return null;
   }, [commit, record]);
-
-  const clearDuration = useCallback(() => {
-    if (!record?.active) return;
-    commit({ ...record, timerEndsAt: null, timerTotalMs: null }, null);
-  }, [commit, record]);
-
-  const reset = useCallback(() => {
-    commit(null, null);
-  }, [commit]);
 
   const dismissNotice = useCallback(() => {
     setState((previous) => (previous.slug === slug ? { ...previous, notice: null } : previous));
@@ -185,8 +182,6 @@ export function useImmersive(slug: string): ImmersiveController {
     enter,
     unlock,
     setDuration,
-    clearDuration,
-    reset,
     dismissNotice,
   };
 }

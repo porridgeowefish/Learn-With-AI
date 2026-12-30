@@ -42,9 +42,6 @@ export function validateSecret(value: string): SecretCheck {
   if (!new RegExp(`^[A-Z0-9]{${SECRET_LENGTH}}$`).test(secret)) {
     return { ok: false, error: `请输入 ${SECRET_LENGTH} 位字母或数字。` };
   }
-  if (!/[A-Z]/.test(secret) || !/[0-9]/.test(secret)) {
-    return { ok: false, error: '密码需同时包含字母和数字。' };
-  }
   return { ok: true, secret };
 }
 

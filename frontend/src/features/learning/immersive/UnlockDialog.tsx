@@ -19,7 +19,6 @@ export function UnlockDialog({
 }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
   const guide = immersive.guide;
   const secret = immersive.record?.secret ?? '';
 
@@ -27,7 +26,6 @@ export function UnlockDialog({
     if (open) {
       setValue('');
       setError(null);
-      setConfirmReset(false);
     }
   }, [open]);
 
@@ -43,19 +41,16 @@ export function UnlockDialog({
   };
 
   return (
-    <>
-      <Modal
-        open={open}
-        onOpenChange={onOpenChange}
-        title="解锁沉浸学习"
-        description="按本轮规则算出 6 位密文，逐格填入才能退出。输入原密码不能解锁。"
-        footer={<>
-          <button type="button" className={s.resetLink} onClick={() => setConfirmReset(true)}>重置沉浸设置</button>
-          <span className={s.footerSpacer} />
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-          <Button variant="primary" type="submit" form="immersive-unlock">解锁并退出</Button>
-        </>}
-      >
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="解锁沉浸学习"
+      description="按本轮规则算出 6 位密文，逐格填入才能退出。输入原密码不能解锁。"
+      footer={<>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+        <Button variant="primary" type="submit" form="immersive-unlock">解锁并退出</Button>
+      </>}
+    >
         <form id="immersive-unlock" className={s.unlockForm} onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <div className={s.compareRow}>
             <span className={s.rowLabel}>原文</span>
@@ -88,29 +83,8 @@ export function UnlockDialog({
               </ol>
             </div>
           </section>
-        </form>
-      </Modal>
-      <Modal
-        open={confirmReset}
-        onOpenChange={setConfirmReset}
-        title="重置沉浸设置"
-        description="会清空已设置的密码、本轮密文和计时，并退出沉浸学习。此操作无法撤销。"
-        size="sm"
-        footer={<>
-          <Button variant="outline" onClick={() => setConfirmReset(false)}>取消</Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              setConfirmReset(false);
-              onOpenChange(false);
-              immersive.reset();
-            }}
-          >确认重置</Button>
-        </>}
-      >
-        <p className={s.hint}>重置后，下次进入需要重新设置 6 位密码。</p>
-      </Modal>
-    </>
+      </form>
+    </Modal>
   );
 }
 
