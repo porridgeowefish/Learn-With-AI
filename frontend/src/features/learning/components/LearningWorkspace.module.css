@@ -14,6 +14,11 @@
 .headerActions [data-region-pin-slot] { flex: 0 0 auto; }
 .headerActions a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 7px; color: var(--muted); font-size: 0.73333rem; text-decoration: none; }
 .headerActions a:hover { color: var(--fg); background: var(--surface-sunken); text-decoration: none; }
+.header[hidden] { display: none; }
+.noticeSlot { flex: 0 0 auto; }
+.noticeSlot:empty { display: none; }
+.noticeBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--border); background: var(--surface-tint); color: var(--fg); font-size: 0.8rem; line-height: 1.5; }
+.noticeBar button { flex-shrink: 0; padding: 2px 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .content { flex: 1; min-height: 0; overflow: hidden; }
 @media (max-width: 900px) {
   .header { height: auto; min-height: var(--workspace-header-h); flex-basis: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px 34px; gap: 8px 16px; padding: 10px 16px 0; }
@@ -25,4 +30,4 @@
   .headerActions a span { display: none; }
 }
 
-.withTreasure{display:flex;gap:16px;min-width:0}.mainPane{flex:1;min-width:0;min-height:0;height:100%;overflow:hidden}.treasureSlot{width:290px;flex-shrink:0;overflow:auto}.treasureSlot:empty{display:none}@media(max-width:760px){.withTreasure{flex-direction:column;gap:6px}.mainPane{height:auto}.treasureSlot{width:100%;max-height:160px;flex-shrink:0}}
+.withTreasure{display:flex;gap:16px;min-width:0}.mainPane{flex:1;min-width:0;min-height:0;height:100%;overflow:hidden;display:flex;flex-direction:column}.immersiveBarSlot{flex:0 0 auto}.viewHost{flex:1 1 auto;min-height:0;overflow:hidden}.treasureSlot{width:290px;flex-shrink:0;overflow:auto}.treasureSlot:empty{display:none}.workspace[data-immersive='true'] .treasureSlot{display:none}@media(max-width:760px){.withTreasure{flex-direction:column;gap:6px}.mainPane{height:auto}.treasureSlot{width:100%;max-height:160px;flex-shrink:0}.noticeBar{padding:8px 16px}}

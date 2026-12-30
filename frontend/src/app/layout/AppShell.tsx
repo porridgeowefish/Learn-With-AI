@@ -14,6 +14,7 @@ export function AppShell() {
  const [open, setOpen] = useState(false), location = useLocation();
  const sidebarCollapsed = useUiStore(state => state.sidebarCollapsed);
  const sidebarWidth = useUiStore(state => state.sidebarWidth);
+ const immersiveActive = useUiStore(state => state.immersiveActive);
  const setSidebarCollapsed = useUiStore(state => state.setSidebarCollapsed);
  const setSidebarWidth = useUiStore(state => state.setSidebarWidth);
  const resizing = useRef(false);
@@ -21,7 +22,7 @@ export function AppShell() {
  const close = () => {setOpen(false); trigger.current?.focus();};
  useEffect(() => {setOpen(false);}, [location.pathname]);
  useEffect(() => {if (open) panel.current?.querySelector<HTMLButtonElement>('button')?.focus();}, [open]);
- return <div className={s.root}><button ref={trigger} className={s.menuButton} onClick={() => setOpen(true)} aria-label="打开侧栏" aria-expanded={open}>☰</button><div className={s.shell}>
+ return <div className={s.root} data-immersive={immersiveActive ? 'true' : undefined}><button ref={trigger} className={s.menuButton} onClick={() => setOpen(true)} aria-label="打开侧栏" aria-expanded={open}>☰</button><div className={s.shell}>
   {open && <button className={s.backdrop} aria-label="关闭侧栏" onClick={close}/>}
   <button type="button" className={s.collapseButton} style={{ left: sidebarCollapsed ? 8 : `min(${sidebarWidth - 14}px, calc(100vw - 374px))` }} onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed ? '›' : '‹'}</button>
   <div ref={panel} className={s.sidePanel} data-open={open} data-collapsed={sidebarCollapsed} style={{ width: sidebarWidth }} onKeyDown={event => {

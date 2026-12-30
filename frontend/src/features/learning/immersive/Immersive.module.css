@@ -1,0 +1,198 @@
+.entry {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--muted);
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 0.73333rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.entry:hover { color: var(--fg); background: var(--surface-sunken); }
+.entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.barTitle { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.04em; white-space: nowrap; }
+.barSpacer { flex: 1; }
+.barAction {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.barAction:hover { color: var(--fg); background: var(--surface-sunken); }
+.barAction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.timerSlot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 118px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.timerSlot:hover,
+.timerSlot:focus-visible { color: var(--fg); background: var(--surface-sunken); border-color: var(--border); }
+.timerSlot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.timerReveal { opacity: 0; white-space: nowrap; transition: opacity 0.15s ease; }
+.timerSlot:hover .timerReveal,
+.timerSlot:focus-visible .timerReveal { opacity: 1; }
+.timerTrack {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 3px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--border);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.timerFill { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width 1s linear; }
+.timerSlot:hover .timerTrack,
+.timerSlot:focus-visible .timerTrack { opacity: 1; }
+
+.form { display: flex; flex-direction: column; gap: 10px; }
+.label { display: block; margin: 0; color: var(--fg); font-size: 0.86667rem; font-weight: 600; }
+.codeInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.codeInput:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.codeInput::placeholder { color: var(--muted); opacity: 0.7; letter-spacing: 0.12em; }
+.hint { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
+.error { margin: 0; color: var(--pink); font-size: 0.8rem; line-height: 1.5; }
+
+.unlockForm { display: flex; flex-direction: column; gap: 12px; }
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-sunken);
+}
+.guideIntro { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
+.rule h3,
+.sample h3 { margin: 0 0 2px; color: var(--fg); font-size: 0.86667rem; font-weight: 600; }
+.rule p { margin: 0; color: var(--fg); font-size: 0.82rem; line-height: 1.6; }
+.sample { padding-top: 8px; border-top: 1px solid var(--border); }
+.sampleTotal {
+  margin: 0 0 4px;
+  color: var(--fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+.steps { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.8rem; line-height: 1.7; }
+.compareRow { display: flex; align-items: center; gap: 10px; }
+.rowLabel { flex: 0 0 34px; color: var(--muted); font-size: 0.8rem; }
+.cells { display: flex; gap: 6px; }
+.charCell,
+.charInput {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-sunken);
+  color: var(--fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  text-align: center;
+}
+.charInput { background: var(--card); text-transform: uppercase; caret-color: var(--accent); }
+.charInput:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.resetLink {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.resetLink:hover { color: var(--pink); }
+.resetLink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.footerSpacer { flex: 1; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset,
+.presetActive {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.preset:hover { background: var(--surface-sunken); }
+.presetActive { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.preset:focus-visible,
+.presetActive:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.minutesInput {
+  width: 200px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.86667rem;
+}
+.minutesInput:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .timerReveal,
+  .timerTrack,
+  .timerFill { transition: none; }
+}
+@media (max-width: 520px) {
+  .bar { padding: 0 12px; }
+  .cells { gap: 4px; }
+  .charCell,
+  .charInput { width: 34px; height: 38px; }
+}

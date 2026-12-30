@@ -13,12 +13,14 @@ interface UiState {
   summaryPanelCollapsed: boolean;
   drawerOpen: boolean;
   collapsedFolderIds: string[];
+  immersiveActive: boolean;
   setSidebarCollapsed: (v: boolean) => void;
   setSidebarWidth: (v: number) => void;
   setSummaryPanelCollapsed: (v: boolean) => void;
   setDrawerOpen: (v: boolean) => void;
   toggleDrawer: () => void;
   toggleFolderCollapsed: (id: string) => void;
+  setImmersiveActive: (v: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -29,11 +31,13 @@ export const useUiStore = create<UiState>()(
       summaryPanelCollapsed: false,
       drawerOpen: false,
       collapsedFolderIds: [],
+      immersiveActive: false,
       setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
       setSidebarWidth: (v) => set({ sidebarWidth: Math.max(220, Math.min(440, Math.round(v))) }),
       setSummaryPanelCollapsed: (v) => set({ summaryPanelCollapsed: v }),
       setDrawerOpen: (v) => set({ drawerOpen: v }),
       toggleDrawer: () => set((s) => ({ drawerOpen: !s.drawerOpen })),
+      setImmersiveActive: (v) => set({ immersiveActive: v }),
       toggleFolderCollapsed: (id) =>
         set((s) => ({
           collapsedFolderIds: s.collapsedFolderIds.includes(id)

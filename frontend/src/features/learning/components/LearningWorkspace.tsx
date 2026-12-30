@@ -4,11 +4,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 
 import type { ProjectState } from '@/shared/types/domain';
+import { useUiStore } from '@/shared/store';
 import { TeacherView } from './TeacherView';
 import { ConversationInstructions } from './ConversationInstructions';
 import { AssetsView } from './AssetsView';
 import { SourcesView } from './SourcesView';
 import { SourceImportControl } from './SourceImportControl';
+import { ImmersiveEntry } from '../immersive/ImmersiveEntry';
+import { ImmersiveBar } from '../immersive/ImmersiveBar';
+import { useImmersive } from '../immersive/useImmersive';
 import { subscribeToSSE } from '@/app/hooks/useSSE';
 import { SSE_EVENTS } from '@/shared/lib/constants';
 import { conversationExportURL, learningWorkspaceKeys } from '@/features/learning/api/learningWorkspace';
@@ -27,6 +31,14 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const active = tabs.some((tab) => tab.key === zone) ? zone! : 'teacher';
+  const immersive = useImmersive(project.slug);
+  const immersiveOn = active === 'teacher' && Boolean(immersive.record?.active);
+  const setImmersiveActive = useUiStore((state) => state.setImmersiveActive);
+
+  useEffect(() => {
+    setImmersiveActive(immersiveOn);
+    return () => setImmersiveActive(false);
+  }, [immersiveOn, setImmersiveActive]);
 
   useEffect(() => {
     if (zone !== active) navigate(`/project/${project.slug}/${active}`, { replace: true });
@@ -49,8 +61,8 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
   }, [project.slug, queryClient]);
 
   return (
-    <div className={s.workspace}>
-      <header className={s.header}>
+    <div className={s.workspace} data-immersive={immersiveOn ? 'true' : undefined}>
+      <header className={s.header} hidden={immersiveOn}>
         <div className={s.identity}>
           <h1>{project.title}</h1>
           <span>学习专题</span>
@@ -65,17 +77,32 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
         <div className={s.headerActions}>
           <CollectionShortcut/>
           {active === 'teacher' && <div data-region-pin-slot />}
+          {active === 'teacher' && <ImmersiveEntry immersive={immersive} />}
           {active === 'teacher' && <ConversationInstructions key={`instructions-${project.slug}`} slug={project.slug} />}
           {active === 'sources' && <SourceImportControl key={`sources-${project.slug}`} slug={project.slug} compact />}
           {active === 'teacher' && <a href={conversationExportURL(project.slug)} download aria-label="导出全部对话" title="导出全部对话为 Markdown"><DownloadIcon /><span>导出对话</span></a>}
         </div>
       </header>
-      <main className={`${s.content} ${s.withTreasure}`}>
+      <div className={s.noticeSlot}>
+        {active === 'teacher' && !immersiveOn && immersive.notice && (
+          <div className={s.noticeBar} role="status">
+            <span>{immersive.notice}</span>
+            <button type="button" onClick={immersive.dismissNotice}>知道了</button>
+          </div>
+        )}
+      </div>
+      <main className={`${s.content} ${immersiveOn ? s.immersiveContent : s.withTreasure}`}>
         <div className={s.mainPane}>
-        {active === 'teacher' && <TeacherView key={project.slug} slug={project.slug} title={project.title} initialProviderId={project.providerId} />}
-        {active === 'assets' && <AssetsView slug={project.slug} />}
-        {active === 'sources' && <SourcesView slug={project.slug} />}
-        </div><div className={s.treasureSlot} data-treasure-slot/>
+          <div className={s.immersiveBarSlot}>
+            {immersiveOn && <ImmersiveBar immersive={immersive} />}
+          </div>
+          <div className={s.viewHost}>
+            {active === 'teacher' && <TeacherView key={project.slug} slug={project.slug} title={project.title} initialProviderId={project.providerId} />}
+            {active === 'assets' && <AssetsView slug={project.slug} />}
+            {active === 'sources' && <SourcesView slug={project.slug} />}
+          </div>
+        </div>
+        {!immersiveOn && <div className={s.treasureSlot} data-treasure-slot/>}
       </main>
     </div>
   );

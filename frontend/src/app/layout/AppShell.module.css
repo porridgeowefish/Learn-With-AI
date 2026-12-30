@@ -31,6 +31,10 @@
 .sidePanel[data-collapsed="true"] ~ .main { padding-left: 0; }
 .resizeHandle { position: absolute; right: -7px; top: 0; bottom: 0; width: 8px; z-index: 2; cursor: col-resize; touch-action: none; }
 .menuButton, .closeMenu, .backdrop { display: none; }
+
+.root[data-immersive='true'] .sidePanel,
+.root[data-immersive='true'] .collapseButton,
+.root[data-immersive='true'] .menuButton { display: none; }
 @media (max-width: 760px) {
  .collapseButton,.resizeHandle { display: none; }
  .sidePanel { max-width: min(86vw, 340px); }
