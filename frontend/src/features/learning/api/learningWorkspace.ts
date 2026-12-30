@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useMemo } from 'react';
 
 import { ApiError, http } from '@/shared/client';
+import { t } from '@/shared/lib/i18n';
 
 export interface MessageBlock {
   id: string;
@@ -271,7 +272,7 @@ export function useUploadSource(slug: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ file, operationId }: { file: File; operationId: string }) => {
-      if (file.size > MAX_SOURCE_FILE_BYTES) throw new Error('单文件不能超过 100 MiB');
+      if (file.size > MAX_SOURCE_FILE_BYTES) throw new Error(t('单文件不能超过 100 MiB'));
       const form = new FormData();
       form.set('operationId', operationId);
       form.set('displayName', file.name);
@@ -279,11 +280,11 @@ export function useUploadSource(slug: string) {
       const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/sources`, { method: 'POST', body: form });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        const message = response.status === 413 ? (typeof payload?.error === 'string' ? '单文件不能超过 100 MiB' : '项目资料超出存储限额')
-          : response.status === 409 ? '这次上传与已保存的资料冲突，请重新选择文件' : '资料上传失败';
+        const message = response.status === 413 ? (typeof payload?.error === 'string' ? t('单文件不能超过 100 MiB') : t('项目资料超出存储限额'))
+          : response.status === 409 ? t('这次上传与已保存的资料冲突，请重新选择文件') : t('资料上传失败');
         throw new ApiError(response.status, message, payload);
       }
-      if (!payload?.source) throw new TypeError('上传结果未收到，请重试');
+      if (!payload?.source) throw new TypeError(t('上传结果未收到，请重试'));
       return payload as { source: LearningSource; revision: SourceRevision; parseDisposition: string; parseReason: string };
     },
     retry: (failureCount, error) => failureCount === 0 && error instanceof TypeError,
@@ -328,7 +329,7 @@ export async function streamTeacherTurn(slug: string, input: { operationId: stri
     await resumeTeacherTurn(slug, signal, onFrame);
     return;
   }
-  if (!response.ok || !response.body) throw new ApiError(response.status, `教师响应无法开始（HTTP ${response.status}），请重试`, await response.text());
+  if (!response.ok || !response.body) throw new ApiError(response.status, t('教师响应无法开始（HTTP {p0}），请重试', { p0: response.status }), await response.text());
   await consumeSSE(response, onFrame);
 }
 
@@ -340,7 +341,7 @@ export async function resumeTeacherTurn(slug: string, signal: AbortSignal, onFra
   const query = cursor ? `?responseId=${encodeURIComponent(cursor.responseId)}&afterFrame=${cursor.frameSeq}` : '';
   const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/conversation/responses/active${query}`, { signal });
   if (response.status === 204) return false;
-  if (!response.ok || !response.body) throw new ApiError(response.status, '教师响应无法恢复', await response.text());
+  if (!response.ok || !response.body) throw new ApiError(response.status, t('教师响应无法恢复'), await response.text());
   await consumeSSE(response, onFrame);
   return true;
 }
@@ -350,7 +351,7 @@ export async function startTeacherOpening(slug: string, signal: AbortSignal, onF
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ providerId }), signal,
   });
   if (response.status === 204) return false;
-  if (!response.ok || !response.body) throw new ApiError(response.status, '教师开场无法开始', await response.text());
+  if (!response.ok || !response.body) throw new ApiError(response.status, t('教师开场无法开始'), await response.text());
   await consumeSSE(response, onFrame);
   return true;
 }
@@ -383,14 +384,14 @@ export async function discardQueuedTurn(slug: string, queueId: string) {
 export async function steerQueuedTurn(slug: string, queueId: string, signal: AbortSignal, onFrame: (frame: TeacherStreamFrame) => void) {
   const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/conversation/queue/${encodeURIComponent(queueId)}/steer`, { method: 'POST', signal });
   if (response.status === 204) return false;
-  if (!response.ok || !response.body) throw new ApiError(response.status, '引导未能开始', await response.text());
+  if (!response.ok || !response.body) throw new ApiError(response.status, t('引导未能开始'), await response.text());
   await consumeSSE(response, onFrame);
   return true;
 }
 
 export async function regenerateTeacherResponse(slug: string, responseId: string, signal: AbortSignal, onFrame: (frame: TeacherStreamFrame) => void, controls: { providerId?: string; options?: { effort: string; webSearch: boolean } } = {}) {
   const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/conversation/responses/${encodeURIComponent(responseId)}/regenerate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(controls), signal });
-  if (!response.ok || !response.body) throw new ApiError(response.status, '重新生成未能开始', await response.text());
+  if (!response.ok || !response.body) throw new ApiError(response.status, t('重新生成未能开始'), await response.text());
   await consumeSSE(response, onFrame);
 }
 
@@ -419,7 +420,7 @@ async function consumeSSE(response: Response, onFrame: (frame: TeacherStreamFram
     }
     if (done) break;
   }
-    if (!terminal) throw new Error('教师连接已中断，已保留收到的内容，请重新连接');
+    if (!terminal) throw new Error(t('教师连接已中断，已保留收到的内容，请重新连接'));
   } finally {
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();

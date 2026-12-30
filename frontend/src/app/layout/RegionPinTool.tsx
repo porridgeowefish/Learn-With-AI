@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CropIcon } from '@radix-ui/react-icons';
 import { selectionRect, type RegionRect } from '@/shared/lib/regionCapture';
 import s from './RegionPinTool.module.css';
+import { t } from '@/shared/lib/i18n';
 
 interface CaptureRequest extends RegionRect { id: number; viewportWidth: number; viewportHeight: number }
 interface CaptureResult { id: number; dataUrl?: string; width?: number; height?: number; error?: string }
@@ -13,11 +14,11 @@ const MIN_SELECTION = 12;
 const CAPTURE_EVENT = 'lll-region-capture-result';
 const nextPaint = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-const errorMessage = (error: unknown) => error instanceof Error ? error.message : '截图失败，请重试。';
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : t('截图失败，请重试。');
 
 function requestCapture(request: CaptureRequest): Promise<Required<CaptureResult>> {
   const native = (window as DesktopWindow).lllCaptureRegion;
-  if (!native) return Promise.reject(new Error('桌面截图能力不可用，请重启应用。'));
+  if (!native) return Promise.reject(new Error(t('桌面截图能力不可用，请重启应用。')));
   return new Promise((resolve, reject) => {
     const cleanup = () => { window.removeEventListener(CAPTURE_EVENT, onResult); window.clearTimeout(timeout); };
     const onResult = (event: Event) => {
@@ -25,10 +26,10 @@ function requestCapture(request: CaptureRequest): Promise<Required<CaptureResult
       if (result?.id !== request.id) return;
       cleanup();
       if (result.error) reject(new Error(result.error));
-      else if (!result.dataUrl?.startsWith('data:image/png;base64,') || !result.width || !result.height) reject(new Error('截图数据无效，请重试。'));
+      else if (!result.dataUrl?.startsWith('data:image/png;base64,') || !result.width || !result.height) reject(new Error(t('截图数据无效，请重试。')));
       else resolve(result as Required<CaptureResult>);
     };
-    const timeout = window.setTimeout(() => { cleanup(); reject(new Error('截图等待超时，请重试。')); }, 15000);
+    const timeout = window.setTimeout(() => { cleanup(); reject(new Error(t('截图等待超时，请重试。'))); }, 15000);
     window.addEventListener(CAPTURE_EVENT, onResult);
     native(request).catch(error => { cleanup(); reject(error); });
   });
@@ -108,7 +109,7 @@ export function RegionPinTool({ routeKey }: { routeKey: string }) {
     if (!startPoint.current) return;
     const rect = selectionRect(startPoint.current, { x: event.clientX, y: event.clientY }, { width: window.innerWidth, height: window.innerHeight });
     startPoint.current = null;
-    if (rect.width < MIN_SELECTION || rect.height < MIN_SELECTION) { setSelection(null); setSelectionHint('框选区域太小，请重新拖动。'); return; }
+    if (rect.width < MIN_SELECTION || rect.height < MIN_SELECTION) { setSelection(null); setSelectionHint(t('框选区域太小，请重新拖动。')); return; }
     void capture(rect);
   };
   const closePin = (id: number) => setPins(current => {
@@ -120,13 +121,13 @@ export function RegionPinTool({ routeKey }: { routeKey: string }) {
 
   return <>
     {host && createPortal(<div className={s.tool} style={{ visibility: busy ? 'hidden' : undefined }}>
-      <button type="button" onClick={begin} disabled={busy || selecting} aria-label="框选画面" title="框选画面并固定为临时卡片"><CropIcon aria-hidden="true" /></button>
-      {notice && <div className={s.notice} role="alert">{notice}<button type="button" onClick={() => setNotice('')} aria-label="关闭提示">×</button></div>}
+      <button type="button" onClick={begin} disabled={busy || selecting} aria-label={t('框选画面')} title={t('框选画面并固定为临时卡片')}><CropIcon aria-hidden="true" /></button>
+      {notice && <div className={s.notice} role="alert">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('关闭提示')}>×</button></div>}
     </div>, host)}
     {createPortal(<>
       {host && !selecting && !busy && pins.map(pin => <PinWindow key={pin.id} pin={pin} onClose={() => closePin(pin.id)} onChange={change => updatePin(pin.id, change)} />)}
-      {host && selecting && <div className={s.overlay} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancel} role="application" aria-label="框选应用画面">
-        <div className={s.instructions}>{selectionHint || '拖动框选要保留的画面 · Esc 取消'} <button type="button" onPointerDown={event => event.stopPropagation()} onClick={cancel}>取消</button></div>
+      {host && selecting && <div className={s.overlay} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancel} role="application" aria-label={t('框选应用画面')}>
+        <div className={s.instructions}>{selectionHint || t('拖动框选要保留的画面 · Esc 取消')} <button type="button" onPointerDown={event => event.stopPropagation()} onClick={cancel}>{t('取消')}</button></div>
         {selection && <div className={s.selection} style={{ left: selection.x, top: selection.y, width: selection.width, height: selection.height }} />}
       </div>}
     </>, document.body)}
@@ -144,15 +145,15 @@ function PinWindow({ pin, onClose, onChange }: { pin: Pin; onClose: () => void; 
     if (!resize.current) return;
     onChange({ width: within(resize.current.width + event.clientX - resize.current.x, 160, Math.max(160, window.innerWidth - pin.left - 8)), height: within(resize.current.height + event.clientY - resize.current.y, 120, Math.max(120, window.innerHeight - pin.top - 8)) });
   };
-  return <aside className={s.pin} style={{ left: pin.left, top: pin.top, width: pin.width, height: pin.minimized ? 36 : pin.height }} aria-label="临时框选卡片">
+  return <aside className={s.pin} style={{ left: pin.left, top: pin.top, width: pin.width, height: pin.minimized ? 36 : pin.height }} aria-label={t('临时框选卡片')}>
     <header className={s.pinHeader} onPointerDown={event => {
       if ((event.target as HTMLElement).closest('button')) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       drag.current = { x: event.clientX, y: event.clientY, left: pin.left, top: pin.top };
     }} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-      <span>框选画面</span>
-      <div><button type="button" onClick={() => onChange({ minimized: !pin.minimized })} aria-label={pin.minimized ? '恢复卡片' : '最小化卡片'} title={pin.minimized ? '恢复' : '最小化'}>{pin.minimized ? '□' : '−'}</button><button type="button" onClick={onClose} aria-label="关闭卡片" title="关闭">×</button></div>
+      <span>{t('框选画面')}</span>
+      <div><button type="button" onClick={() => onChange({ minimized: !pin.minimized })} aria-label={pin.minimized ? t('恢复卡片') : t('最小化卡片')} title={pin.minimized ? t('恢复') : t('最小化')}>{pin.minimized ? '□' : '−'}</button><button type="button" onClick={onClose} aria-label={t('关闭卡片')} title={t('关闭')}>×</button></div>
     </header>
-    {!pin.minimized && <div className={s.pinBody}><img className={s.image} src={pin.url} alt="框选的应用画面" draggable={false} /><button type="button" className={s.resizeHandle} aria-label="调整卡片大小" title="拖动调整卡片大小" onPointerDown={event => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); resize.current = { x: event.clientX, y: event.clientY, width: pin.width, height: pin.height }; }} onPointerMove={resizeMove} onPointerUp={() => { resize.current = null; }} onPointerCancel={() => { resize.current = null; }} onKeyDown={event => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); onChange({ width: within(pin.width + (event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0), 160, Math.max(160, window.innerWidth - pin.left - 8)), height: within(pin.height + (event.key === 'ArrowDown' ? 16 : event.key === 'ArrowUp' ? -16 : 0), 120, Math.max(120, window.innerHeight - pin.top - 8)) }); } }}>↘</button></div>}
+    {!pin.minimized && <div className={s.pinBody}><img className={s.image} src={pin.url} alt={t('框选的应用画面')} draggable={false} /><button type="button" className={s.resizeHandle} aria-label={t('调整卡片大小')} title={t('拖动调整卡片大小')} onPointerDown={event => { event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); resize.current = { x: event.clientX, y: event.clientY, width: pin.width, height: pin.height }; }} onPointerMove={resizeMove} onPointerUp={() => { resize.current = null; }} onPointerCancel={() => { resize.current = null; }} onKeyDown={event => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); onChange({ width: within(pin.width + (event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0), 160, Math.max(160, window.innerWidth - pin.left - 8)), height: within(pin.height + (event.key === 'ArrowDown' ? 16 : event.key === 'ArrowUp' ? -16 : 0), 120, Math.max(120, window.innerHeight - pin.top - 8)) }); } }}>↘</button></div>}
   </aside>;
 }

@@ -8,6 +8,7 @@ import { learningWorkspaceKeys, saveAnswerFeedback, saveComparisonVote, type Com
 import { teacherMarkdown } from './LearningProgress';
 import { annotateSourceCitations, SourceCitations } from './SourceCitations';
 import s from './AnswerFeedback.module.css';
+import { t } from '@/shared/lib/i18n';
 
 type Feedback = NonNullable<ConversationMessage['feedback']>;
 
@@ -22,15 +23,15 @@ export function AnswerFeedback({ slug, message, children }: { slug: string; mess
     },
   });
   const value = saved ?? message.feedback;
-  return <div className={s.feedback} role="group" aria-label="回复操作">
-    <button type="button" aria-label="喜欢这个回答" title="喜欢这个回答" aria-pressed={value === 'up'}
+  return <div className={s.feedback} role="group" aria-label={t('回复操作')}>
+    <button type="button" aria-label={t('喜欢这个回答')} title={t('喜欢这个回答')} aria-pressed={value === 'up'}
       disabled={vote.isPending} onClick={() => vote.mutate('up')}><Thumb /></button>
-    <button type="button" aria-label="不喜欢这个回答" title="不喜欢这个回答" aria-pressed={value === 'down'}
+    <button type="button" aria-label={t('不喜欢这个回答')} title={t('不喜欢这个回答')} aria-pressed={value === 'down'}
       disabled={vote.isPending} onClick={() => vote.mutate('down')}><Thumb down /></button>
     {children}
-    {vote.isError ? <span role="alert">反馈未保存，请重试。</span> : vote.data?.synced === false && value ?
-      <span role="status">已保存在本机，尚未同步 <Button variant="ghost" size="sm" disabled={vote.isPending} onClick={() => vote.mutate(value)}>重试同步</Button></span>
-      : value && <span role="status">感谢您的反馈</span>}
+    {vote.isError ? <span role="alert">{t('反馈未保存，请重试。')}</span> : vote.data?.synced === false && value ?
+      <span role="status">{t('已保存在本机，尚未同步 ')}<Button variant="ghost" size="sm" disabled={vote.isPending} onClick={() => vote.mutate(value)}>{t('重试同步')}</Button></span>
+      : value && <span role="status">{t('感谢您的反馈')}</span>}
   </div>;
 }
 
@@ -54,31 +55,31 @@ export function AnswerComparison({ slug, message, streaming, sourceNames }: {
     },
   });
   const identityUnavailable = vote.error instanceof ApiError && vote.error.status === 410;
-  return <section className={s.comparison} aria-label="比较两个回答" aria-busy={streaming}>
-    <header className={s.heading}><strong>哪一个回答更好？</strong><span>本次对比不消耗积分</span></header>
+  return <section className={s.comparison} aria-label={t('比较两个回答')} aria-busy={streaming}>
+    <header className={s.heading}><strong>{t('哪一个回答更好？')}</strong><span>{t('本次对比不消耗积分')}</span></header>
     <div className={s.answers}>
       {(['a', 'b'] as const).map((arm) => {
         const citations = (arm === 'a' ? comparison.sourceCitationsA : comparison.sourceCitationsB) ?? [];
         const text = annotateSourceCitations(teacherMarkdown(comparison[arm]), citations);
         return <div key={arm} className={s.answer} data-selected={choice === arm || undefined}>
-          <div className={s.answerTitle}>回答 {arm.toUpperCase()}</div>
+          <div className={s.answerTitle}>{t('回答 ')}{arm.toUpperCase()}</div>
           {text.trim() ? <MarkdownView source={text} streaming={streaming} highlightCode /> : streaming &&
-            <div className={s.waiting} role="status" aria-label={`回答 ${arm.toUpperCase()} 正在思考`}>
-              <LearnWriting /><span aria-hidden="true">思考中</span>
+            <div className={s.waiting} role="status" aria-label={t('回答 {p0} 正在思考', { p0: arm.toUpperCase() })}>
+              <LearnWriting /><span aria-hidden="true">{t('思考中')}</span>
             </div>}
           {!streaming && <SourceCitations citations={citations} sourceNames={sourceNames} />}
           {!streaming && <Button variant="outline" size="sm" aria-pressed={choice === arm}
-            disabled={vote.isPending} onClick={() => setChoice(arm)}>选择 {arm.toUpperCase()}</Button>}
+            disabled={vote.isPending} onClick={() => setChoice(arm)}>{t('选择 ')}{arm.toUpperCase()}</Button>}
         </div>;
       })}
     </div>
     {!streaming && <div className={s.choices}>
-      <Button variant="ghost" size="sm" aria-pressed={choice === 'tie'} disabled={vote.isPending} onClick={() => setChoice('tie')}>一样好</Button>
-      <Button variant="primary" size="sm" loading={vote.isPending} disabled={!choice} onClick={() => choice && vote.mutate(choice)}>提交选择</Button>
+      <Button variant="ghost" size="sm" aria-pressed={choice === 'tie'} disabled={vote.isPending} onClick={() => setChoice('tie')}>{t('一样好')}</Button>
+      <Button variant="primary" size="sm" loading={vote.isPending} disabled={!choice} onClick={() => choice && vote.mutate(choice)}>{t('提交选择')}</Button>
     </div>}
     {identityUnavailable ? <div className={s.choices}>
-      <span role="alert">原参与身份已失效。</span>
-      <Button variant="outline" size="sm" onClick={() => vote.mutate('skipped')}>保留 A 并继续</Button>
-    </div> : vote.isError && <p role="alert">选择未保存，请重试。</p>}
+      <span role="alert">{t('原参与身份已失效。')}</span>
+      <Button variant="outline" size="sm" onClick={() => vote.mutate('skipped')}>{t('保留 A 并继续')}</Button>
+    </div> : vote.isError && <p role="alert">{t('选择未保存，请重试。')}</p>}
   </section>;
 }

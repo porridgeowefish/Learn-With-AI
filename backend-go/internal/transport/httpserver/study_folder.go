@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 
 	"errors"
@@ -38,14 +39,14 @@ func reserveStudyFolder(w http.ResponseWriter, id, slug string) bool {
 	}
 	layout, folder, err := readStudyFolder(id)
 	if err != nil {
-		httpx.Error(w, http.StatusNotFound, "找不到要规划的目录。")
+		httpx.Error(w, http.StatusNotFound, i18n.Text("The directory to plan was not found.", "找不到要规划的目录。"))
 		return false
 	}
 	if folder.MapProjectSlug == slug {
 		return true
 	}
 	if folder.MapProjectSlug != "" {
-		httpx.Error(w, http.StatusConflict, "这个目录已经有课程。")
+		httpx.Error(w, http.StatusConflict, i18n.Text("This directory already has a course.", "这个目录已经有课程。"))
 		return false
 	}
 	folder.MapProjectSlug = slug
@@ -54,7 +55,7 @@ func reserveStudyFolder(w http.ResponseWriter, id, slug string) bool {
 		_, err = store.Replace(layout)
 	}
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法绑定目录。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("The directory cannot be bound right now.", "暂时无法绑定目录。"))
 		return false
 	}
 	return true

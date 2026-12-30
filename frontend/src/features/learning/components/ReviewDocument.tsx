@@ -4,6 +4,7 @@ import type { SavedHighlight } from '@/shared/lib/summaryHighlights';
 import { connectPreview } from '@/shared/preview/connectPreview';
 import { MAX_REVIEW_HTML, type PreviewSelection } from '@/shared/preview/protocol';
 import s from './BodyAnnotations.module.css';
+import { t } from '@/shared/lib/i18n';
 
 const emptyHighlights: SavedHighlight[] = [];
 
@@ -16,7 +17,7 @@ type ReviewDocumentProps = {
 
 export function ReviewDocument(props: ReviewDocumentProps) {
   const [attempt, retry] = useState(0);
-  if (props.content.length > MAX_REVIEW_HTML) return <p role="alert">复习稿过长，无法预览。可生成一份更短的复习稿。</p>;
+  if (props.content.length > MAX_REVIEW_HTML) return <p role="alert">{t('复习稿过长，无法预览。可生成一份更短的复习稿。')}</p>;
   return <ReviewFrame key={attempt} {...props} onRetry={() => retry(count => count + 1)} />;
 }
 
@@ -68,18 +69,18 @@ function ReviewFrame({ content, highlights = emptyHighlights, clearSelection, on
     const root = document.documentElement;
     const sendTheme = () => {
       const styles = getComputedStyle(root);
-      const theme = Object.fromEntries(['--fg', '--border', '--surface-sunken', '--code-bg', '--code-fg'].map(token => [token, styles.getPropertyValue(token)]));
+      const theme = Object.fromEntries(['--fg', '--border', '--surface-sunken', '--code-bg', '--code-fg', '--ui-font-family'].map(token => [token, styles.getPropertyValue(token)]));
       connection.current?.send({ type: 'review:theme', theme: { ...theme, '--font-size': `${size}px` } });
     };
     const observer = new MutationObserver(sendTheme);
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
     sendTheme();
     return () => observer.disconnect();
   }, [status, size]);
 
-  if (status === 'failed') return <div><p role="alert">复习稿预览暂时无法显示。</p><button type="button" onClick={onRetry}>重新加载预览</button></div>;
+  if (status === 'failed') return <div><p role="alert">{t('复习稿预览暂时无法显示。')}</p><button type="button" onClick={onRetry}>{t('重新加载预览')}</button></div>;
   return <div className={s.document}>
-    {status === 'loading' && <p role="status">正在加载复习稿…</p>}
-    <iframe ref={frame} title="复习稿预览" />
+    {status === 'loading' && <p role="status">{t('正在加载复习稿…')}</p>}
+    <iframe ref={frame} title={t('复习稿预览')} />
   </div>;
 }

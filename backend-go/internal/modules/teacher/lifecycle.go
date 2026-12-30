@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/xmz14/lll/backend-go/internal/modules/learningprofile"
 	"github.com/xmz14/lll/backend-go/internal/modules/projects"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"github.com/xmz14/lll/backend-go/internal/platform/workspacegate"
 	"strings"
 	"sync"
@@ -451,7 +452,7 @@ func EnsureGreeting(store *ConversationStore, slug string) error {
 	if err != nil {
 		return err
 	}
-	text := "你好，我是「" + state.Title + "」的教师。你可以直接告诉我：最想先弄懂什么、目前卡在哪里，或者希望我从哪里开始引导？"
+	text := i18n.Text("Hello, I'm your teacher for “"+state.Title+"”. What would you like to understand first? Tell me where you're stuck or where you'd like to start.", "你好，我是「"+state.Title+"」的教师。你可以直接告诉我：最想先弄懂什么、目前卡在哪里，或者希望我从哪里开始引导？")
 	_, _, err = store.AppendMessage("teacher", "completed", "teacher-welcome-v1", []Block{{Type: "markdown", Source: text}})
 	return err
 }

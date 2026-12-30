@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/shared/primitive/Button';
@@ -48,19 +49,19 @@ export function ImmersiveEntry({ immersive }: { immersive: ImmersiveController }
 
   return (
     <>
-      <button type="button" className={s.entry} onClick={begin}>沉浸式学习</button>
+      <button type="button" className={s.entry} onClick={begin}>{t('沉浸式学习')}</button>
       <Modal
         open={step === 'secret'}
         onOpenChange={(open) => { if (!open) closeSecret(); }}
-        title="设置沉浸式学习密码"
-        description="设置 6 位字母或数字的密码，可以全是数字，也可以全是字母。进入前还要设置本次时长，并按随机规则算出密文才能退出。"
+        title={t('设置沉浸式学习密码')}
+        description={t('设置 6 位字母或数字的密码，可以全是数字，也可以全是字母。进入前还要设置本次时长，并按随机规则算出密文才能退出。')}
         footer={<>
-          <Button variant="outline" onClick={closeSecret}>取消</Button>
-          <Button variant="primary" type="submit" form="immersive-setup">下一步</Button>
+          <Button variant="outline" onClick={closeSecret}>{t('取消')}</Button>
+          <Button variant="primary" type="submit" form="immersive-setup">{t('下一步')}</Button>
         </>}
       >
         <form id="immersive-setup" className={s.form} onSubmit={submit}>
-          <label className={s.label} htmlFor="immersive-secret">密码（6 位字母或数字）</label>
+          <label className={s.label} htmlFor="immersive-secret">{t('密码（6 位字母或数字）')}</label>
           <input
             id="immersive-secret"
             className={s.codeInput}
@@ -70,9 +71,9 @@ export function ImmersiveEntry({ immersive }: { immersive: ImmersiveController }
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="例如 A7B2K9 或 472819"
+            placeholder={t('例如 A7B2K9 或 472819')}
           />
-          <label className={s.label} htmlFor="immersive-confirm">再输入一次</label>
+          <label className={s.label} htmlFor="immersive-confirm">{t('再输入一次')}</label>
           <input
             id="immersive-confirm"
             className={s.codeInput}
@@ -82,18 +83,18 @@ export function ImmersiveEntry({ immersive }: { immersive: ImmersiveController }
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="再次输入同一密码"
+            placeholder={t('再次输入同一密码')}
           />
-          <p className={s.hint}>密码只保存在本机，用于解锁页显示原文对照。它不是安全加密，只增加退出成本。</p>
+          <p className={s.hint}>{t('密码只保存在本机，用于解锁页显示原文对照。它不是安全加密，只增加退出成本。')}</p>
           {error && <p className={s.error} role="alert">{error}</p>}
         </form>
       </Modal>
       <DurationDialog
         open={step === 'duration'}
         onOpenChange={(open) => { if (!open) setStep('closed'); }}
-        title="设置本次学习时长"
-        description="开始后将全屏学习，到点自动退出。Windows 桌面版会置顶并覆盖任务栏，按 Ctrl+Shift+F 可还原窗口，计时继续。"
-        submitLabel="开始沉浸"
+        title={t('设置本次学习时长')}
+        description={t('开始后将全屏学习，到点自动退出。Windows 桌面版会置顶并覆盖任务栏，按 Ctrl+Shift+F 可还原窗口，计时继续。')}
+        submitLabel={t('开始沉浸')}
         onConfirm={(minutes) => immersive.enter(minutes)}
       />
     </>

@@ -176,8 +176,11 @@
   .timerTrack,
   .timerFill { transition: none; }
 }
+:global(html:lang(en)) .rowLabel { flex-basis: 5rem; }
+
 @media (max-width: 520px) {
   .bar { padding: 4px 10px; gap: 4px; flex-wrap: wrap; }
+  .compareRow { flex-wrap: wrap; }
   .cells { gap: 4px; }
   .charCell,
   .charInput { width: 34px; height: 38px; }

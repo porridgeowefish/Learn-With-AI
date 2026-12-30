@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { http } from '@/shared/client';
 import { encodeWave } from './chatAudio';
+import { t } from '@/shared/lib/i18n';
 
 // Only the current PCM segment and unacknowledged requests retain audio.
 // Successful segments are discarded; there is no total recording timer limit.
@@ -42,8 +43,8 @@ class VoiceTranscription {
             method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: this.queue[0], signal: this.controller.signal,
           });
           const result = await response.json();
-          if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : '语音转写失败');
-          if (typeof result.text !== 'string') throw new Error('语音转写结果无效，请重试');
+          if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : t('语音转写失败'));
+          if (typeof result.text !== 'string') throw new Error(t('语音转写结果无效，请重试'));
           if (this.controller.signal.aborted) return;
           this.queue.shift();
           if (result.text.trim()) this.text.push(result.text.trim());
@@ -113,10 +114,10 @@ export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encod
         const text = await current.finish();
         if (token !== generation.current || draft.current !== current) return undefined;
         current.cancel(); draft.current = null; setHasRecording(false);
-        if (!text.trim()) { setError('没有识别到语音，请重新录音。'); return undefined; }
+        if (!text.trim()) { setError(t('没有识别到语音，请重新录音。')); return undefined; }
         return text;
       } catch (cause) {
-        if (token === generation.current) setError(`转写未完成：${(cause as Error).message}。可重试转写或取消。`);
+        if (token === generation.current) setError(t('转写未完成：{p0}。可重试转写或取消。', { p0: (cause as Error).message }));
         return undefined;
       } finally {
         if (token === generation.current) { finishing.current = null; setPending(false); }
@@ -128,8 +129,8 @@ export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encod
 
   const startRecording = async () => {
     if (capture.current || draft.current || requesting.current || finishing.current) return;
-    if (!window.confirm('是否允许使用系统麦克风？录音将在本机转写。停止后可编辑文字，也可以直接转写并发送。')) return;
-    if (!navigator.mediaDevices?.getUserMedia) { setError('当前环境无法访问麦克风，请检查系统和浏览器权限'); return; }
+    if (!window.confirm(t('是否允许使用系统麦克风？录音将在本机转写。停止后可编辑文字，也可以直接转写并发送。'))) return;
+    if (!navigator.mediaDevices?.getUserMedia) { setError(t('当前环境无法访问麦克风，请检查系统和浏览器权限')); return; }
     const token = generation.current;
     const controller = new AbortController(); requesting.current = controller;
     setPending(true); setError('');
@@ -137,7 +138,7 @@ export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encod
     try {
       const capability = await http.get<{ languages: string[]; setupHint: string }>('/api/system/speech', { signal: controller.signal });
       if (token !== generation.current) return;
-      if (!capability.languages?.length) throw new Error(capability.setupHint || '系统未安装中文或英文的本地语音识别');
+      if (!capability.languages?.length) throw new Error(capability.setupHint || t('系统未安装中文或英文的本地语音识别'));
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true }, video: false });
       if (token !== generation.current) { stream.getTracks().forEach(track => track.stop()); return; }
       context = new AudioContext(); await context.resume();
@@ -147,7 +148,7 @@ export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encod
       const current = new VoiceTranscription(endpoint, context.sampleRate, cause => {
         if (token !== generation.current) return;
         releaseCapture(); setRecording(false); current.flush();
-        setError(`转写暂未完成，录音已停止：${cause.message}。已识别内容保留，可重试转写。`);
+        setError(t('转写暂未完成，录音已停止：{p0}。已识别内容保留，可重试转写。', { p0: cause.message }));
       });
       draft.current = current;
       processor.onaudioprocess = event => current.append(event.inputBuffer.getChannelData(0));
@@ -157,14 +158,14 @@ export function useVoiceInput(scope: string, endpoint = '/api/projects/' + encod
       capture.current = { stream, context, source, processor, mute, timer };
       stream.getTracks().forEach(track => track.addEventListener('ended', () => {
         if (token !== generation.current || !capture.current) return;
-        releaseCapture(); current.flush(); setRecording(false); setError('麦克风已断开，可停止转写以取回文字。');
+        releaseCapture(); current.flush(); setRecording(false); setError(t('麦克风已断开，可停止转写以取回文字。'));
       }, { once: true }));
       setHasRecording(true); setRecording(true);
     } catch (cause) {
       stream?.getTracks().forEach(track => track.stop()); if (context && context.state !== 'closed') void context.close();
       if (token === generation.current) {
         releaseCapture(); draft.current?.cancel(); draft.current = null; setHasRecording(false); setRecording(false);
-        setError((cause as Error).name === 'NotAllowedError' ? '麦克风权限未获允许，请在系统或浏览器设置中授权后重试' : (cause as Error).message);
+        setError((cause as Error).name === 'NotAllowedError' ? t('麦克风权限未获允许，请在系统或浏览器设置中授权后重试') : (cause as Error).message);
       }
     } finally {
       if (token === generation.current) { requesting.current = null; setPending(false); }

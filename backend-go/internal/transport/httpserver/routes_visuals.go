@@ -3,6 +3,7 @@ package httpserver
 import (
 	"encoding/json"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 )
 
@@ -14,7 +15,7 @@ func (s *Server) handleLearningVisualMetadata(w http.ResponseWriter, r *http.Req
 	}
 	figure, err := teacher.VisualMetadata(r.Context(), q.Get("provider"), q.Get("asset"))
 	if err != nil {
-		http.Error(w, "无法核实图示来源与许可", http.StatusBadGateway)
+		http.Error(w, i18n.Text("Could not verify the figure source and license.", "无法核实图示来源与许可"), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -30,7 +31,7 @@ func (s *Server) handleLearningVisual(w http.ResponseWriter, r *http.Request) {
 	}
 	data, mime, err := teacher.VisualImage(r.Context(), q.Get("provider"), q.Get("asset"))
 	if err != nil {
-		http.Error(w, "图示暂时无法加载，请打开来源查看。", http.StatusBadGateway)
+		http.Error(w, i18n.Text("The figure is unavailable; open the source to view it.", "图示暂时无法加载，请打开来源查看。"), http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("Content-Type", mime)

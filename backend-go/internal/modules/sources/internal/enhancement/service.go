@@ -11,6 +11,7 @@ import (
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/parser"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/render"
 	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/store"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"github.com/xmz14/lll/backend-go/internal/platform/workspacegate"
 	"os"
 	"regexp"
@@ -538,7 +539,7 @@ func execute(ctx context.Context, t task, j *store.StructureJob) (string, *parse
 			}
 			return fail(callErr)
 		}
-		replacements[page] = fmt.Sprintf("## 第 %d 页\n\n%s\n\n", page, result.Content)
+		replacements[page] = fmt.Sprintf(i18n.Text("## Page %d\n\n%s\n\n", "## 第 %d 页\n\n%s\n\n"), page, result.Content)
 		images[fmt.Sprintf("images/page-%d.png", page)] = image
 		completed = append(completed, page)
 		if j.AllPages && len(completed)%8 == 0 {

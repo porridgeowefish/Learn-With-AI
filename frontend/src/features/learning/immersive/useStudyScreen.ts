@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 declare global {
@@ -30,7 +31,7 @@ export function useStudyScreen(onBlocked: () => void) {
         setError('');
       }
     } catch {
-      if (id === sequence.current) setError(active ? '未能全屏，计时继续。' : '窗口还原失败，请重试。');
+      if (id === sequence.current) setError(active ? t('未能全屏，计时继续。') : t('窗口还原失败，请重试。'));
     }
   }, [native]);
 

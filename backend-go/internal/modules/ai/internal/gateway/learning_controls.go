@@ -2,6 +2,7 @@ package teachergateway
 
 import (
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"regexp"
 	"strings"
 
@@ -45,5 +46,5 @@ func validateEffort(p config.Provider, in Request) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("模型 %s 不支持思考强度 %s，请重新选择", p.Model, in.ReasoningEffort)
+	return fmt.Errorf(i18n.Text("Model %s does not support thinking intensity %s; choose another.", "模型 %s 不支持思考强度 %s，请重新选择"), p.Model, in.ReasoningEffort)
 }

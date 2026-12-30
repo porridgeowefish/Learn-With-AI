@@ -1,4 +1,4 @@
-.workspace { flex: 1; height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--card); }
+.workspace { container-type: inline-size; flex: 1; height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--card); }
 /* Three fixed columns: side content (title, per-tab actions such as 导出对话)
    can change width without moving the centred 教师/笔记与复习/附件 tabs. */
 .header { height: var(--workspace-header-h); flex: 0 0 var(--workspace-header-h); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--border); }
@@ -20,7 +20,13 @@
 .noticeBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--border); background: var(--surface-tint); color: var(--fg); font-size: 0.8rem; line-height: 1.5; }
 .noticeBar button { flex-shrink: 0; padding: 2px 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .content { flex: 1; min-height: 0; overflow: hidden; }
-@media (max-width: 900px) {
+/* Account for the resizable sidebar as well as longer translated actions. */
+@container (max-width: 80rem) {
+  .header:lang(en) { height: auto; flex-basis: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 34px; gap: 6px 12px; padding: 8px 16px 0; }
+  .header:lang(en) .headerActions { grid-column: 2; grid-row: 1; }
+  .header:lang(en) .tabs { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+}
+@container (max-width: 56rem) {
   .header { height: auto; min-height: var(--workspace-header-h); flex-basis: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px 34px; gap: 8px 16px; padding: 10px 16px 0; }
   .identity { grid-column: 1; grid-row: 1; }
   .headerActions { grid-column: 2; grid-row: 1; }
@@ -28,6 +34,12 @@
   .tabs { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 34px; justify-content: center; }
   .headerActions { gap: 4px; }
   .headerActions a span { display: none; }
+}
+
+@container (max-width: 30rem) {
+  .header, .header:lang(en) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  .header .headerActions, .header:lang(en) .headerActions { grid-column: 1; grid-row: 2; flex-wrap: wrap; height: auto; justify-content: flex-start; }
+  .header .tabs, .header:lang(en) .tabs { grid-row: 3; height: auto; min-height: 34px; gap: 10px; flex-wrap: wrap; }
 }
 
 .withTreasure{display:flex;gap:16px;min-width:0}.mainPane{flex:1;min-width:0;min-height:0;height:100%;overflow:hidden;display:flex;flex-direction:column}.immersiveBarSlot{flex:0 0 auto}.viewHost{flex:1 1 auto;min-height:0;overflow:hidden}.treasureSlot{width:290px;flex-shrink:0;overflow:auto}.treasureSlot:empty{display:none}.workspace[data-immersive='true'] .treasureSlot{display:none}@media(max-width:760px){.withTreasure{flex-direction:column;gap:6px}.mainPane{height:auto}.treasureSlot{width:100%;max-height:160px;flex-shrink:0}.noticeBar{padding:8px 16px}}

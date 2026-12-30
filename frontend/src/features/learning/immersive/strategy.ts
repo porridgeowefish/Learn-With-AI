@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 // 沉浸式学习的加密策略池：每种规则都保持「每位一步、可心算」。
 // 加密、指南、密文校验共用这一份定义，避免规则文案与计算脱节。
 
@@ -40,7 +41,7 @@ export function normalizeSecret(value: string): string {
 export function validateSecret(value: string): SecretCheck {
   const secret = value.replace(/\s+/g, '').toUpperCase();
   if (!new RegExp(`^[A-Z0-9]{${SECRET_LENGTH}}$`).test(secret)) {
-    return { ok: false, error: `请输入 ${SECRET_LENGTH} 位字母或数字。` };
+    return { ok: false, error: t('请输入 {length} 位字母或数字。', { length: SECRET_LENGTH }) };
   }
   return { ok: true, secret };
 }

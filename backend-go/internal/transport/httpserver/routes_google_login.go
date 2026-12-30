@@ -65,13 +65,13 @@ func (s *Server) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 				flow.code = code
 			}
 			if s.googleLoginFlows.CompareAndSwap(state, raw, flow) && !flow.denied {
-				_, _ = io.WriteString(w, "Google 授权已完成。请回到 Learn-With-AI。")
+				_, _ = io.WriteString(w, googleCallbackText(r, "Google authorization completed. Return to Learn-With-AI.", "Google 授权已完成。请回到 Learn-With-AI。"))
 				return
 			}
 		}
 	}
 	w.WriteHeader(http.StatusBadRequest)
-	_, _ = io.WriteString(w, "Google 授权未完成。请回到 Learn-With-AI。")
+	_, _ = io.WriteString(w, googleCallbackText(r, "Google authorization was not completed. Return to Learn-With-AI.", "Google 授权未完成。请回到 Learn-With-AI。"))
 }
 
 func (s *Server) finishGoogleLogin(w http.ResponseWriter, r *http.Request, client *llmcloud.Client, id string) {

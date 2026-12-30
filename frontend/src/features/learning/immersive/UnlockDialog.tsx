@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 
 import { Button } from '@/shared/primitive/Button';
@@ -44,26 +45,26 @@ export function UnlockDialog({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title="解锁沉浸学习"
-      description="如需跳转，请先按本轮规则算出 6 位密文并解锁。按 Ctrl+Shift+F 仅还原窗口，计时继续。"
+      title={t('解锁沉浸学习')}
+      description={t('如需跳转，请先按本轮规则算出 6 位密文并解锁。按 Ctrl+Shift+F 仅还原窗口，计时继续。')}
       footer={<>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-        <Button variant="primary" type="submit" form="immersive-unlock">解锁并退出</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>{t('取消')}</Button>
+        <Button variant="primary" type="submit" form="immersive-unlock">{t('解锁并退出')}</Button>
       </>}
     >
         <form id="immersive-unlock" className={s.unlockForm} onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <div className={s.compareRow}>
-            <span className={s.rowLabel}>原文</span>
-            <div className={s.cells} role="group" aria-label="原文">
+            <span className={s.rowLabel}>{t('原文')}</span>
+            <div className={s.cells} role="group" aria-label={t('原文')}>
               {Array.from(secret).map((ch, index) => <span key={index} className={s.charCell}>{ch}</span>)}
             </div>
           </div>
           <div className={s.compareRow}>
-            <span className={s.rowLabel}>密文</span>
+            <span className={s.rowLabel}>{t('密文')}</span>
             <CipherBoxes value={value} onChange={(next) => { setValue(next); setError(null); }} />
           </div>
           {error && <p className={s.error} role="alert">{error}</p>}
-          <section className={s.guide} aria-label="本轮解密指南">
+          <section className={s.guide} aria-label={t('本轮解密指南')}>
             <p className={s.guideIntro}>{guide.intro}</p>
             <div className={s.rule}>
               <h3>{guide.digit.title}</h3>
@@ -74,7 +75,7 @@ export function UnlockDialog({
               <p>{guide.letter.text}</p>
             </div>
             <div className={s.sample}>
-              <h3>算例（虚构密码 {guide.sample.secret}）</h3>
+              <h3>{t('算例（虚构密码 {secret}）', { secret: guide.sample.secret })}</h3>
               <p className={s.sampleTotal}>{guide.sample.secret} → {guide.sample.ciphertext}</p>
               <ol className={s.steps}>
                 {guide.sample.steps.map((step) => (
@@ -158,7 +159,7 @@ function CipherBoxes({ value, onChange }: { value: string; onChange: (value: str
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          aria-label={`密文第 ${index + 1} 位`}
+          aria-label={t('密文第 {index} 位', { index: index + 1 })}
         />
       ))}
     </div>

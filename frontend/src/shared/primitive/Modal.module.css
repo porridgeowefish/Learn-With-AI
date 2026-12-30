@@ -35,7 +35,7 @@
 
 .title {
   padding: 18px 24px 4px;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: var(--ui-font-family, system-ui, sans-serif);
   font-style: normal;
   font-weight: 700;
   font-size: 1.2rem;

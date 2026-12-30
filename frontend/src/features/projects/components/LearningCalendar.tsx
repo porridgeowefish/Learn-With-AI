@@ -4,9 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/shared/queryKeys';
 import { CalendarEditor, openStudyUnit, useStudyCalendar, type StudyEvent } from '@/features/learningAssistant';
 import s from './LearningCalendar.module.css';
+import { t, formatLocale } from '@/shared/lib/i18n';
 
 const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-const fullDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
+const fullDate = (date: Date) => new Intl.DateTimeFormat(formatLocale(), { month: 'long', day: 'numeric', weekday: 'long' }).format(date);
 
 function dayKey(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -52,29 +53,29 @@ export function LearningCalendar() {
     setSelected(dayKey(target));
   }
 
-  return <main className={s.page} aria-label="学习日历" data-tour="welcome">
+  return <main className={s.page} aria-label={t('学习日历')} data-tour="welcome">
     <div className={s.content}>
-      <header className={s.heading}><h1>学习日历</h1><button type="button" className={s.manage} onClick={() => setEditor({})}>管理学习安排</button></header>
+      <header className={s.heading}><h1>{t('学习日历')}</h1><button type="button" className={s.manage} onClick={() => setEditor({})}>{t('管理学习安排')}</button></header>
       {editor && <CalendarEditor {...editor} date={selected} close={() => setEditor(undefined)} />}
-      {calendar.isError && <p role="alert">暂时无法读取学习日历。<button type="button" onClick={() => void calendar.refetch()}>重试</button></p>}
+      {calendar.isError && <p role="alert">{t('暂时无法读取学习日历。')}<button type="button" onClick={() => void calendar.refetch()}>{t('重试')}</button></p>}
       <div className={s.layout}>
-        <section className={s.month} aria-label="月历">
+        <section className={s.month} aria-label={t('月历')}>
           <div className={s.toolbar}>
-            <div className={s.monthTitle}><small>{start.getFullYear()} 年</small><h2>{start.getMonth() + 1} 月</h2></div>
+            <div className={s.monthTitle}><small>{start.toLocaleDateString(formatLocale(), { year: 'numeric' })}</small><h2>{start.toLocaleDateString(formatLocale(), { month: 'long' })}</h2></div>
             <div className={s.controls}>
-              <button type="button" aria-label="上个月" onClick={() => turnMonth(-1)}>‹</button>
-              <button type="button" onClick={goToday}>今天</button>
-              <button type="button" aria-label="下个月" onClick={() => turnMonth(1)}>›</button>
+              <button type="button" aria-label={t('上个月')} onClick={() => turnMonth(-1)}>‹</button>
+              <button type="button" onClick={goToday}>{t('今天')}</button>
+              <button type="button" aria-label={t('下个月')} onClick={() => turnMonth(1)}>›</button>
             </div>
           </div>
           <div className={s.grid}>
-            {weekdays.map(day => <div className={s.weekday} key={day}>周{day}</div>)}
+            {weekdays.map(day => <div className={s.weekday} key={day}>{t('周')}{t(day)}</div>)}
             {Array.from({ length: count }, (_, index) => {
               const date = new Date(start.getFullYear(), start.getMonth(), index - offset + 1);
               const key = dayKey(date);
               const items = byDate.get(key) ?? [];
               return <button type="button" className={s.day} key={key} data-outside={date.getMonth() !== start.getMonth()}
-                aria-label={key + (items.length ? `，${items.length} 项任务` : '，无任务')}
+                aria-label={key + (items.length ? t('，{p0} 项任务', { p0: items.length }) : t('，无任务'))}
                 aria-current={key === today ? 'date' : undefined} aria-pressed={key === selected}
                 onClick={() => { setSelected(key); setMonth(date); }}>
                 <time dateTime={key} className={s.dayNumber}>{date.getDate()}</time>
@@ -82,38 +83,38 @@ export function LearningCalendar() {
                   data-kind={item.kind} data-completed={item.completed} title={item.title}>
                   <i aria-hidden="true" /><span>{item.completed && '✓ '}{item.title}</span>
                 </span>)}
-                {items.length > 3 && <small className={s.more}>另有 {items.length - 3} 项</small>}
+                {items.length > 3 && <small className={s.more}>{t('另有 ')}{items.length - 3}{t(' 项')}</small>}
               </button>;
             })}
           </div>
           <footer className={s.legend}>
-            <span><i data-kind="study" />学习</span>
-            <span><i data-kind="review" />复习</span>
-            <span><i data-completed="true" />已完成</span>
+            <span><i data-kind="study" />{t('学习')}</span>
+            <span><i data-kind="review" />{t('复习')}</span>
+            <span><i data-completed="true" />{t('已完成')}</span>
           </footer>
         </section>
-        <aside className={s.agenda} aria-label="当日安排">
+        <aside className={s.agenda} aria-label={t('当日安排')}>
           <header>
-            <h2>{fullDate.format(new Date(selected + 'T12:00:00'))}</h2>
-            <p>{selected === today ? '今天' : '当日单元'}</p>
+            <h2>{fullDate(new Date(selected + 'T12:00:00'))}</h2>
+            <p>{selected === today ? t('今天') : t('当日单元')}</p>
           </header>
-          {calendar.isPending ? <p className={s.empty}>正在读取日历…</p>
-            : !todayTasks.length ? <p className={s.empty}>当天没有安排。</p>
+          {calendar.isPending ? <p className={s.empty}>{t('正在读取日历…')}</p>
+            : !todayTasks.length ? <p className={s.empty}>{t('当天没有安排。')}</p>
               : <ul>{todayTasks.map(item => <li className={s.task} data-completed={item.completed} key={item.id} data-kind={item.kind}>
-                <div className={s.taskKind}><i />{item.kind === 'review' ? '复习' : '学习'}{item.completed && <span> · 已完成</span>}</div>
+                <div className={s.taskKind}><i />{item.kind === 'review' ? t('复习') : t('学习')}{item.completed && <span>{t(' · 已完成')}</span>}</div>
                 <h3>{item.title}</h3>
                 {item.course && <small>{item.course}</small>}
                 {item.detail && <p>{item.detail}</p>}
                 {item.kind === 'review' && !item.completed &&
-                  <Link to={'/?' + new URLSearchParams({ review: item.id })}>去复习 <span aria-hidden="true">→</span></Link>}
-                {item.kind === 'study' && item.slug && <button type="button" className={s.edit} onClick={() => setEditor({slug: item.slug, selected: item.taskId})}>调整安排</button>}
+                  <Link to={'/?' + new URLSearchParams({ review: item.id })}>{t('去复习 ')}<span aria-hidden="true">→</span></Link>}
+                {item.kind === 'study' && item.slug && <button type="button" className={s.edit} onClick={() => setEditor({slug: item.slug, selected: item.taskId})}>{t('调整安排')}</button>}
                 {item.kind === 'study' && item.slug && item.topicId &&
                   <button type="button" disabled={open.isPending} onClick={() => open.mutate(item)}>
-                    {open.isPending && open.variables?.id === item.id ? '正在打开…' : '进入课堂'} <span aria-hidden="true">→</span>
+                    {open.isPending && open.variables?.id === item.id ? t('正在打开…') : t('进入课堂')} <span aria-hidden="true">→</span>
                   </button>}
-                {item.kind === 'study' && item.slug && !item.topicId && <Link to={`/project/${item.slug}`}>打开目录 →</Link>}
+                {item.kind === 'study' && item.slug && !item.topicId && <Link to={`/project/${item.slug}`}>{t('打开目录 →')}</Link>}
               </li>)}</ul>}
-          {open.error && <p role="alert">{open.error.message}</p>}
+          {open.error && <p role="alert">{t(open.error.message)}</p>}
         </aside>
       </div>
     </div>

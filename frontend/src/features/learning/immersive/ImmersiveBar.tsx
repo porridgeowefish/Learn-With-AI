@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useStudyScreen } from './useStudyScreen';
@@ -30,18 +31,18 @@ export function ImmersiveBar({ immersive }: { immersive: ImmersiveController }) 
 
   const remaining = endsAt ? Math.max(0, endsAt - now) : 0;
   const ratio = endsAt && immersive.timerTotalMs ? Math.max(0, Math.min(1, remaining / immersive.timerTotalMs)) : 0;
-  const label = endsAt ? `剩余 ${formatRemaining(remaining)}` : '设置本次时长';
+  const label = endsAt ? t('剩余 {time}', { time: formatRemaining(remaining) }) : t('设置本次时长');
 
   return (
     <>
-      <div className={s.bar} role="region" aria-label="沉浸式学习工具条">
-        <span className={s.barTitle}>沉浸学习中</span>
+      <div className={s.bar} role="region" aria-label={t('沉浸式学习工具条')}>
+        <span className={s.barTitle}>{t('沉浸学习中')}</span>
         <button
           type="button"
           className={s.timerSlot}
           onClick={() => setDurationOpen(true)}
           aria-haspopup="dialog"
-          aria-label={endsAt ? `${label}，点击修改本次时长` : '设置本次时长'}
+          aria-label={endsAt ? t('{label}，点击修改本次时长', { label }) : t('设置本次时长')}
         >
           <span className={s.timerReveal}>{label}</span>
           {endsAt && (
@@ -53,17 +54,17 @@ export function ImmersiveBar({ immersive }: { immersive: ImmersiveController }) 
         <span className={s.barSpacer} />
         {screen.error && <span role="status">{screen.error}</span>}
         {screen.available && !screen.locked && (
-          <button type="button" className={s.barAction} onClick={screen.restore}>恢复全屏</button>
+          <button type="button" className={s.barAction} onClick={screen.restore}>{t('恢复全屏')}</button>
         )}
-        <button type="button" className={s.barAction} onClick={() => setUnlockOpen(true)}>解锁指南</button>
+        <button type="button" className={s.barAction} onClick={() => setUnlockOpen(true)}>{t('解锁指南')}</button>
       </div>
       <DurationDialog
         open={durationOpen}
         onOpenChange={setDurationOpen}
-        title="修改本次学习时长"
-        description="到达时间后会自动退出沉浸学习，不需要输入密文。"
-        submitLabel="更新时长"
-        activeNote={endsAt ? '修改后计时从此刻重新开始。' : undefined}
+        title={t('修改本次学习时长')}
+        description={t('到达时间后会自动退出沉浸学习，不需要输入密文。')}
+        submitLabel={t('更新时长')}
+        activeNote={endsAt ? t('修改后计时从此刻重新开始。') : undefined}
         onConfirm={(minutes) => immersive.setDuration(minutes)}
       />
       <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} immersive={immersive} />

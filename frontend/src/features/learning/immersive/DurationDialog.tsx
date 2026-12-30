@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 
 import { Button } from '@/shared/primitive/Button';
@@ -41,7 +42,7 @@ export function DurationDialog({
   const apply = () => {
     const value = custom.trim() === '' ? minutes : Number(custom.trim());
     if (!Number.isInteger(value) || value < IMMERSIVE_MIN_MINUTES || value > IMMERSIVE_MAX_MINUTES) {
-      setError(`请输入 ${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES} 之间的整数分钟。`);
+      setError(t('请输入 {min}–{max} 之间的整数分钟。', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES }));
       return;
     }
     const message = onConfirm(value);
@@ -64,13 +65,13 @@ export function DurationDialog({
       title={title}
       description={description}
       footer={<>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>{t('取消')}</Button>
         <Button variant="primary" type="submit" form={formId}>{submitLabel}</Button>
       </>}
     >
       <form id={formId} className={s.form} onSubmit={submit}>
-        <p className={s.label}>选择本次时长（分钟）</p>
-        <div className={s.presets} role="group" aria-label="预设时长">
+        <p className={s.label}>{t('选择本次时长（分钟）')}</p>
+        <div className={s.presets} role="group" aria-label={t('预设时长')}>
           {PRESETS.map((value) => {
             const selected = value === minutes && custom.trim() === '';
             return (
@@ -80,18 +81,18 @@ export function DurationDialog({
                 className={selected ? s.presetActive : s.preset}
                 aria-pressed={selected}
                 onClick={() => { setMinutes(value); setCustom(''); setError(null); }}
-              >{value} 分钟</button>
+              >{t('{value} 分钟', { value })}</button>
             );
           })}
         </div>
-        <label className={s.label} htmlFor={`${formId}-custom`}>自定义分钟</label>
+        <label className={s.label} htmlFor={`${formId}-custom`}>{t('自定义分钟')}</label>
         <input
           id={`${formId}-custom`}
           className={s.minutesInput}
           inputMode="numeric"
           value={custom}
           onChange={(event) => { setCustom(event.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setError(null); }}
-          placeholder={`${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES}，例如 30`}
+          placeholder={t('{min}–{max}，例如 30', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES })}
         />
         {activeNote && <p className={s.hint}>{activeNote}</p>}
         {error && <p className={s.error} role="alert">{error}</p>}

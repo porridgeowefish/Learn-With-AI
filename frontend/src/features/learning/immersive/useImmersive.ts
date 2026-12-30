@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { buildGuide, type Guide } from './guide';
@@ -81,7 +82,7 @@ export function useImmersive(slug: string): ImmersiveController {
       if (!latest || !latest.active) return;
       const next: ImmersiveRecord = { ...latest, ...inactiveRound };
       writeImmersive(slug, next);
-      setState((previous) => (previous.slug === slug ? { slug, record: next, notice: AUTO_EXIT_NOTICE } : previous));
+      setState((previous) => (previous.slug === slug ? { slug, record: next, notice: t(AUTO_EXIT_NOTICE) } : previous));
     };
 
     const check = () => {
@@ -111,7 +112,7 @@ export function useImmersive(slug: string): ImmersiveController {
     const check = validateSecret(secretInput);
     if (!check.ok) return check.error;
     if (normalizeSecret(confirmation).replace(/\s+/g, '') !== check.secret) {
-      return '两次输入的密码不一致。';
+      return t('两次输入的密码不一致。');
     }
     commit({
       v: 1,
@@ -126,9 +127,9 @@ export function useImmersive(slug: string): ImmersiveController {
   }, [commit, record?.scheme, record?.ciphertext]);
 
   const enter = useCallback((minutes: number): string | null => {
-    if (!record?.secret) return '请先设置密码。';
+    if (!record?.secret) return t('请先设置密码。');
     const total = durationToMs(minutes);
-    if (total === null) return `请输入 ${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES} 之间的整数分钟。`;
+    if (total === null) return t('请输入 {min}–{max} 之间的整数分钟。', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES });
     const scheme = drawScheme(record.scheme);
     commit({
       v: 1,
@@ -143,19 +144,19 @@ export function useImmersive(slug: string): ImmersiveController {
   }, [commit, record]);
 
   const unlock = useCallback((value: string): string | null => {
-    if (!record?.active || !record.scheme || !record.ciphertext) return '当前不在沉浸学习中。';
+    if (!record?.active || !record.scheme || !record.ciphertext) return t('当前不在沉浸学习中。');
     const input = normalizeCipherInput(value);
-    if (!new RegExp(`^[A-Z0-9]{6}$`).test(input)) return '请填满 6 位密文。';
-    if (input === record.secret) return '这是原密码，不是密文。请按规则算出密文后再填写。';
-    if (input !== record.ciphertext) return '密文不正确，请对照规则逐位重算。';
+    if (!new RegExp(`^[A-Z0-9]{6}$`).test(input)) return t('请填满 6 位密文。');
+    if (input === record.secret) return t('这是原密码，不是密文。请按规则算出密文后再填写。');
+    if (input !== record.ciphertext) return t('密文不正确，请对照规则逐位重算。');
     commit({ ...record, ...inactiveRound }, null);
     return null;
   }, [commit, record]);
 
   const setDuration = useCallback((minutes: number): string | null => {
-    if (!record?.active) return '当前不在沉浸学习中。';
+    if (!record?.active) return t('当前不在沉浸学习中。');
     const total = durationToMs(minutes);
-    if (total === null) return `请输入 ${IMMERSIVE_MIN_MINUTES}–${IMMERSIVE_MAX_MINUTES} 之间的整数分钟。`;
+    if (total === null) return t('请输入 {min}–{max} 之间的整数分钟。', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES });
     commit({ ...record, timerEndsAt: Date.now() + total, timerTotalMs: total }, null);
     return null;
   }, [commit, record]);

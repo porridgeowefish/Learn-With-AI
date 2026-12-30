@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -642,7 +643,7 @@ func (s *Service) execute(parent context.Context, slug string, j Job) {
 			for _, d := range f.Sources {
 				ids = append(ids, d.RevisionID)
 			}
-			result, e := st.CommitCandidate(assets.CandidateInput{Key: j.Kind, BaseVersionID: f.BaseAsset.Meta.CurrentVersionID, BaseContent: f.BaseAsset.Content, CandidateContent: text, TaskID: j.ID, RunID: j.ID, Author: "api-generation", JobID: j.ID, Attempt: j.Attempt, FromSeq: f.BaseAsset.Meta.ConversationCursor + 1, ThroughSeq: f.ThroughSeq, SourceRevisionIDs: ids, ChangeSummary: "API生成教学内容"})
+			result, e := st.CommitCandidate(assets.CandidateInput{Key: j.Kind, BaseVersionID: f.BaseAsset.Meta.CurrentVersionID, BaseContent: f.BaseAsset.Content, CandidateContent: text, TaskID: j.ID, RunID: j.ID, Author: "api-generation", JobID: j.ID, Attempt: j.Attempt, FromSeq: f.BaseAsset.Meta.ConversationCursor + 1, ThroughSeq: f.ThroughSeq, SourceRevisionIDs: ids, ChangeSummary: i18n.Text("API-generated teaching content", "API生成教学内容")})
 			if e != nil || result.Asset == nil {
 				return problem("edit-conflict", 409)
 			}
@@ -670,9 +671,9 @@ func (s *Service) execute(parent context.Context, slug string, j Job) {
 	}
 	j.Status = "succeeded"
 	j.Phase = "done"
-	j.Progress.CompletedUnits, j.Progress.TotalUnits, j.Progress.UnitLabel, j.Progress.Indeterminate = 1, 1, "成果", false
+	j.Progress.CompletedUnits, j.Progress.TotalUnits, j.Progress.UnitLabel, j.Progress.Indeterminate = 1, 1, i18n.Text("outputs", "成果"), false
 	if j.Kind == "practice" {
-		j.Progress.CompletedUnits, j.Progress.TotalUnits, j.Progress.UnitLabel = j.QuestionCount, j.QuestionCount, "题"
+		j.Progress.CompletedUnits, j.Progress.TotalUnits, j.Progress.UnitLabel = j.QuestionCount, j.QuestionCount, i18n.Text("questions", "题")
 	}
 	_ = s.saveLocked(slug, root, &j)
 }

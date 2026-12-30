@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"context"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -147,7 +148,7 @@ func collectStudyEvidence(ctx context.Context, queryText, focus string, today ti
 	query := studyTerms(queryText)
 	monday := today.AddDate(0, 0, -(int(today.Weekday())+6)%7)
 	lastWeek, thisWeek := monday.AddDate(0, 0, -7).Format(time.DateOnly), monday.Format(time.DateOnly)
-	weekly := strings.Contains(queryText, "上周") || strings.Contains(queryText, "上星期")
+	weekly := strings.Contains(queryText, "上周") || strings.Contains(queryText, "上星期") || strings.Contains(queryText, "last week") || strings.Contains(queryText, "past week")
 	type candidate struct {
 		studyEvidence
 		score int
@@ -187,7 +188,7 @@ func collectStudyEvidence(ctx context.Context, queryText, focus string, today ti
 				return
 			}
 			score := 2*studyOverlap(query, excerpt) + studyOverlap(query, project.Title)
-			if kind == "学习原话" {
+			if kind == "学习原话" || kind == i18n.Text("Study quotes", "学习原话") {
 				score += 2
 			}
 			if focus == project.Slug {
@@ -209,9 +210,9 @@ func collectStudyEvidence(ctx context.Context, queryText, focus string, today ti
 								content.WriteByte(' ')
 							}
 						}
-						kind := "教师讲解"
+						kind := i18n.Text("Teacher explanation", "教师讲解")
 						if item.Role == "learner" {
-							kind = "学习原话"
+							kind = i18n.Text("Study quotes", "学习原话")
 						}
 						add(kind, base+"/teacher?message="+url.QueryEscape(item.ID), content.String(), item.CreatedAt)
 					}
@@ -221,7 +222,7 @@ func collectStudyEvidence(ctx context.Context, queryText, focus string, today ti
 		if stat, err := os.Stat(filepath.Join(root, "assets", "review-html", "asset.json")); err == nil && stat.Mode().IsRegular() {
 			if store, err := assets.New(project.Slug); err == nil {
 				if asset, err := store.Get("review"); err == nil {
-					add("复习稿", base+"/assets?view=review", reviewPlainText(asset.Content), asset.Meta.UpdatedAt)
+					add(i18n.Text("Review draft", "复习稿"), base+"/assets?view=review", reviewPlainText(asset.Content), asset.Meta.UpdatedAt)
 				}
 			}
 		}

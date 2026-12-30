@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { assetViewKey } from '@/shared/lib/projectStorage';
 import s from './LearningProgress.module.css';
+import { t } from '@/shared/lib/i18n';
 
 export interface LearningProgressValue { goal: string; taught: number; total: number; achieved: boolean; replies: string[] }
 
@@ -51,21 +52,21 @@ export function teacherMarkdown(source: string) {
   const body = withoutLearningProgress(source.split(replyFooter, 1)[0]);
   if (!progress || /^\s*进度[：:]/.test(body)) return body;
   const goal = progress.goal.replace(/[\r\n]/g, ' ').replace(/([\\`*_{}[\]<>])/g, '\\$1');
-  return `进度：${progress.taught}/${progress.total} · ${goal}\n\n${body}`;
+  return `${t('进度：')}${progress.taught}/${progress.total} · ${goal}\n\n${body}`;
 }
 
 /** Progress is the model's own count, shown as text ("进度 2/4") so the learner
  * sees roughly how much is left. Missing or invalid metadata is never guessed. */
 export function LearningProgress({ value, slug }: { value?: LearningProgressValue; slug: string }) {
   const remaining = value ? value.total - value.taught : 0;
-  return <div className={s.progress} role="status" aria-label="学习进度">
+  return <div className={s.progress} role="status" aria-label={t('学习进度')}>
     <p className={s.line}>
-      <strong>进度 {value ? `${value.taught}/${value.total}` : '—'}</strong>
+      <strong>{t('进度 ')}{value ? `${value.taught}/${value.total}` : '—'}</strong>
       {value && <span className={s.goal}>{value.goal}</span>}
-      {value && !value.achieved && <span className={s.remaining}>{remaining > 0 ? `还剩约 ${remaining} 个要点` : '已讲完，等你验证理解'}</span>}
-      {!value && <span className={s.remaining}>这条回答没有给出进度</span>}
+      {value && !value.achieved && <span className={s.remaining}>{remaining > 0 ? t('还剩约 {p0} 个要点', { p0: remaining }) : t('已讲完，等你验证理解')}</span>}
+      {!value && <span className={s.remaining}>{t('这条回答没有给出进度')}</span>}
     </p>
-    {value?.achieved && <div className={s.complete}><span>恭喜，已达成本轮学习目标！</span><Link to={`/project/${encodeURIComponent(slug)}/assets`} onClick={() => localStorage.setItem(assetViewKey(slug), 'review')}>去复习</Link><Link to={`/project/${encodeURIComponent(slug)}/assets`} onClick={() => localStorage.setItem(assetViewKey(slug), 'practice')}>去练习</Link></div>}
+    {value?.achieved && <div className={s.complete}><span>{t('恭喜，已达成本轮学习目标！')}</span><Link to={`/project/${encodeURIComponent(slug)}/assets`} onClick={() => localStorage.setItem(assetViewKey(slug), 'review')}>{t('去复习')}</Link><Link to={`/project/${encodeURIComponent(slug)}/assets`} onClick={() => localStorage.setItem(assetViewKey(slug), 'practice')}>{t('去练习')}</Link></div>}
   </div>;
 }
 
@@ -74,11 +75,11 @@ const shortcuts = ['举个例子', '太难，退一步', '太简单，快一点'
 
 export function QuickReplies({ replies = [], onSend }: { replies?: string[]; onSend: (text: string) => void }) {
   const options = replies.length >= 2 ? replies : shortcuts;
-  return <div className={s.quick} aria-label="快捷回复">
-    <div className={s.quickRow} role="group" aria-label="建议回复">
+  return <div className={s.quick} aria-label={t('快捷回复')}>
+    <div className={s.quickRow} role="group" aria-label={t('建议回复')}>
       {options.map(text => <button key={text} type="button" className={s.suggestion} onClick={() => onSend(text)}>
         {text === chartReply && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 2v11h12M4 10l3-4 3 2 4-5" /></svg>}
-        {text}
+        {t(text)}
       </button>)}
     </div>
   </div>;

@@ -9,14 +9,17 @@
   padding: 0;
 }
 
+html:lang(en) { --ui-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+
 html {
+  --ui-font-family: 'FangSong', '仿宋', 'STFangsong', serif;
   font-size: var(--ui-font-size, 18px);
   /* Scale text through rem while preserving viewport and pane geometry. */
   zoom: 1;
 }
 
 body {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: var(--ui-font-family, system-ui, sans-serif);
   background: var(--bg);
   color: var(--fg);
   min-height: 100vh;
@@ -61,13 +64,13 @@ a:hover {
 
 button {
   cursor: pointer;
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: var(--ui-font-family, system-ui, sans-serif);
 }
 
 input,
 select,
 textarea {
-  font-family: 'FangSong', '仿宋', 'STFangsong', serif;
+  font-family: var(--ui-font-family, system-ui, sans-serif);
   font-size: inherit;
   color: var(--fg);
 }

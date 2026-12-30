@@ -2,6 +2,7 @@ import { createStore } from 'zustand';
 import type { QueryClient } from '@tanstack/react-query';
 import { createUploadSession } from '@/features/learning';
 import { saveAssistantSession, type AssistantCreditUsage, type CourseProposal, type CreatedCourse, type StudyAttachment, type StudyLink, type ReviewProgress, type SavedSession } from './api';
+import { t } from '@/shared/lib/i18n';
 
 export interface Message {
   id: string;
@@ -116,7 +117,7 @@ function createThread(key: string, initial: string, id: string, folderId: string
       lastSavedAt = snapshot.updatedAt;
       store.setState({ saveError: '' });
     } catch (error) {
-      store.setState({ saveError: error instanceof Error ? error.message : '无法保存历史会话。' });
+      store.setState({ saveError: error instanceof Error ? error.message : t('无法保存历史会话。') });
     } finally {
       saving = false;
       if (lastSavedAt === snapshot.updatedAt && updatedAt > lastSavedAt) void persist();

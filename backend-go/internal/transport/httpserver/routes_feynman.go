@@ -3,6 +3,7 @@ package httpserver
 import (
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 
 	"net/http"
 
@@ -52,7 +53,7 @@ func (s *Server) handlePutPracticeResult(w http.ResponseWriter, r *http.Request)
 	}
 	_, _, _ = s.recordLearningActivity(r.PathValue("id"), progressstore.ProgressEvent{
 		ID: "practice-result:" + saved.VersionID + ":" + saved.SubmittedAt.Format("20060102T150405.000"), SourceType: "practice-result", SourceID: saved.VersionID,
-		ActivityDelta: 1, Title: "完成练习测试", Detail: fmt.Sprintf("得分 %d/%d", saved.Score, saved.Total),
+		ActivityDelta: 1, Title: i18n.Text("Practice test completed", "完成练习测试"), Detail: fmt.Sprintf(i18n.Text("Score %d/%d", "得分 %d/%d"), saved.Score, saved.Total),
 	})
 	httpx.WriteJSON(w, http.StatusOK, saved)
 }

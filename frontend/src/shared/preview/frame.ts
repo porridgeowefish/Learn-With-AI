@@ -6,7 +6,7 @@ import { buildInteractiveDocument } from '../lib/interactiveMarkdown';
 import { sanitizeReview } from './reviewContent';
 
 const root = document.querySelector<HTMLElement>('#content')!;
-const themeTokens = ['--fg', '--border', '--surface-sunken', '--code-bg', '--code-fg', '--font-size'];
+const themeTokens = ['--fg', '--border', '--surface-sunken', '--code-bg', '--code-fg', '--ui-font-family', '--font-size'];
 
 function review(content: string, highlights: SavedHighlight[], theme: Record<string, string>, send: (data: object) => void) {
   if (content.length > MAX_REVIEW_HTML) throw new Error('Review exceeds preview budget');

@@ -1,4 +1,5 @@
 import { API_BASE } from '@/shared/lib/constants';
+import { t } from '@/shared/lib/i18n';
 
 export type Wallet = { balance: number; held: number; granted?: boolean };
 export type Account = { id?: string; email: string; name?: string; balance: number; githubLinked?: boolean };
@@ -8,7 +9,7 @@ export type DailyHistory = { today: string; entries: { day: string; units: numbe
 
 export class GitHubEmailConfirmation extends Error {
   constructor(readonly flowId = '') {
-    super('请验证现有账号的邮箱后继续。');
+    super(t('请验证现有账号的邮箱后继续。'));
   }
 }
 
@@ -46,13 +47,13 @@ async function read<T>(path: string, body?: object): Promise<T> {
   if (!res.ok) {
     if (data.error === 'github_email_confirmation_required') throw new GitHubEmailConfirmation();
     if (path === '/api/cloud/set-credentials' && data.error === 'account_conflict') {
-      throw new Error('用户名已被使用，或当前账号已设置用户名和密码。');
+      throw new Error(t('用户名已被使用，或当前账号已设置用户名和密码。'));
     }
     if (path === '/api/cloud/unbind-email' || path === '/api/cloud/unbind-github') {
-      if (data.error === 'invalid_credentials') throw new Error('当前密码有误，请重试。');
-      if (data.error === 'account_conflict') throw new Error('此登录方式已解绑，或当前账号未设置密码。');
+      if (data.error === 'invalid_credentials') throw new Error(t('当前密码有误，请重试。'));
+      if (data.error === 'account_conflict') throw new Error(t('此登录方式已解绑，或当前账号未设置密码。'));
     }
-    throw new Error(errors[data.error] ?? '暂时无法连接账号服务，请稍后重试。');
+    throw new Error(t(Object.hasOwn(errors, data.error) ? errors[data.error] : '暂时无法连接账号服务，请稍后重试。'));
   }
   return data as T;
 }
@@ -78,14 +79,14 @@ export const googleLogin = (onWaiting: () => void) => providerLogin('google', {}
 async function providerLogin(provider: keyof typeof authorizationEndpoints, input: object, onWaiting: () => void): Promise<Account> {
   const desktop = window as Window & { lllOpenExternal?: (url: string) => Promise<void> };
   const popup = desktop.lllOpenExternal ? null : window.open('about:blank', '_blank');
-  if (!desktop.lllOpenExternal && !popup) throw new Error('请允许弹出登录窗口后重试。');
+  if (!desktop.lllOpenExternal && !popup) throw new Error(t('请允许弹出登录窗口后重试。'));
   let flowId = '';
   try {
     const flow = await cloudAction<{ authorizationUrl: string; flowId: string }>(`${provider}-start`, input);
     flowId = flow.flowId;
     const url = new URL(flow.authorizationUrl);
     const endpoint = authorizationEndpoints[provider];
-    if (url.origin !== endpoint.origin || url.pathname !== endpoint.path) throw new Error('授权地址无效。');
+    if (url.origin !== endpoint.origin || url.pathname !== endpoint.path) throw new Error(t('授权地址无效。'));
     if (desktop.lllOpenExternal) await desktop.lllOpenExternal(url.href);
     else if (popup) { popup.opener = null; popup.location.replace(url.href); }
     onWaiting();
@@ -95,7 +96,7 @@ async function providerLogin(provider: keyof typeof authorizationEndpoints, inpu
       if (!result.pending) return result;
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
-    throw new Error('授权超时，请重新发起。');
+    throw new Error(t('授权超时，请重新发起。'));
   } catch (error) {
     popup?.close();
     if (error instanceof GitHubEmailConfirmation) throw new GitHubEmailConfirmation(flowId);

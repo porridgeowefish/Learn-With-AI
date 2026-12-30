@@ -3,6 +3,7 @@ import { useHealth } from '@/app/api/health';
 import { http } from '@/shared/client';
 import type { ChatAttachment } from '@/features/learning';
 import type { Message } from './thread';
+import { t } from '@/shared/lib/i18n';
 
 export interface StudyUnit {
   title: string;
@@ -130,15 +131,15 @@ export async function uploadStudyAttachment(file: File, signal: AbortSignal): Pr
     method: 'POST', body: form, headers: { Prefer: 'respond-async' }, signal,
   });
   let result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? '附件未能上传。');
-  if (result.status === 'processing' && !result.documentId) throw new Error('未收到资料解析编号。');
+  if (!response.ok) throw new Error(result.error ?? t('附件未能上传。'));
+  if (result.status === 'processing' && !result.documentId) throw new Error(t('未收到资料解析编号。'));
   while (result.status === 'processing') {
     await new Promise(resolve => setTimeout(resolve, 500));
     signal.throwIfAborted();
     const status = await fetch('/api/learning-assistant/attachments/' + encodeURIComponent(result.documentId), { signal });
     result = await status.json();
-    if (!status.ok) throw new Error(result.error ?? '资料解析进度暂时不可用。');
+    if (!status.ok) throw new Error(result.error ?? t('资料解析进度暂时不可用。'));
   }
-  if (result.status === 'failed') throw new Error(result.error ?? '资料未能解析。');
+  if (result.status === 'failed') throw new Error(result.error ?? t('资料未能解析。'));
   return { ...result, attachmentId: result.documentId ?? crypto.randomUUID(), status: 'ready' };
 }

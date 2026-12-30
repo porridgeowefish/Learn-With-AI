@@ -9,6 +9,7 @@ import { TeacherModelPicker } from './TeacherModelPicker';
 import { readConversationModel } from '../teacher/modelSelection';
 import type { TeacherSession, TeacherSubmission } from '../teacher/useTeacherSession';
 import s from './TeacherView.module.css';
+import { t } from '@/shared/lib/i18n';
 
 export interface TeacherComposerHandle { sendText: (text: string) => void }
 
@@ -130,34 +131,34 @@ export const TeacherComposer = forwardRef<TeacherComposerHandle, {
 
   return <>
     {failed && <div className={s.failedSubmission} role="status">
-      <span>未发送：{failed.content || failed.attachments.map(a => a.name).join('、')}</span>
-      <button type="button" disabled={pending} onClick={() => void send(failed.content, failed)}>重试发送</button>
-      <button type="button" onClick={() => setFailed(undefined)}>关闭</button>
+      <span>{t('未发送：')}{failed.content || failed.attachments.map(a => a.name).join('、')}</span>
+      <button type="button" disabled={pending} onClick={() => void send(failed.content, failed)}>{t('重试发送')}</button>
+      <button type="button" onClick={() => setFailed(undefined)}>{t('关闭')}</button>
     </div>}
     <ChatComposerFrame tour="teacher-composer" input={input} textareaRef={textarea}
       onInput={text => { version.current++; setPending(false); inputValue.current = text; setInput(text); }}
       onComposition={active => { composing.current = active; }}
       onSend={() => { if (media.hasRecording) void finishVoice(true); else void send(input); }}
       onDrop={media.onDrop} onPaste={media.onPaste}
-      placeholder={waitingForVote ? '提交回答选择后可继续提问' : session.live ? '教师正在回答…发送将进入等待队列' : `和 ${title} 的教师继续讨论…`}>
-      <ChatMediaInput media={media} leadingActions={searchEnabled && <span className={s.searchStatus}>自动联网</span>}>
+      placeholder={waitingForVote ? t('提交回答选择后可继续提问') : session.live ? t('教师正在回答…发送将进入等待队列') : t('和 {p0} 的教师继续讨论…', { p0: t(title) })}>
+      <ChatMediaInput media={media} leadingActions={searchEnabled && <span className={s.searchStatus}>{t('自动联网')}</span>}>
         {!media.hasRecording && !media.voicePending && (<TeacherModelPicker status={cloudStatus} selected={providerId} onSelect={selectProvider}
             localModels={models.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))} />)}
         {!media.hasRecording && !media.voicePending && <span className={s.reasoningControl}>
-          <select className={s.modelSelect} aria-label="思考强度" title={capabilities.length ? '使用模型原生思考参数，从下次发送开始生效' : '当前模型不支持调节思考强度'} disabled={!capabilities.length || !profile.data} value={effort} onChange={event => {
+          <select className={s.modelSelect} aria-label={t('思考强度')} title={capabilities.length ? t('使用模型原生思考参数，从下次发送开始生效') : t('当前模型不支持调节思考强度')} disabled={!capabilities.length || !profile.data} value={effort} onChange={event => {
             setChosenEffort(event.target.value); localStorage.setItem(conversationEffortKey(slug), event.target.value);
-          }}>{!capabilities.length && <option value="">思考：不可调节</option>}{capabilities.map(value => <option key={value} value={value}>思考：{effortNames[value]}</option>)}</select>
+          }}>{!capabilities.length && <option value="">{t('思考：不可调节')}</option>}{capabilities.map(value => <option key={value} value={value}>{t('思考：')}{t(effortNames[value] ?? value)}</option>)}</select>
         </span>}
         <ChatMicrophone media={media} onStop={() => void finishVoice(false)} />
-        {session.live?.responseId && <button type="button" className={s.stop} aria-label="停止" title="停止当前回答" onClick={() => void session.stop()}><StopIcon size={21} /></button>}
-        <ChatSendButton label={media.hasRecording ? '转写并发送' : session.live || (session.conversation.data?.queuePaused && session.conversation.data.queue?.length) ? '排队' : '发送'} title={waitingForVote ? '先提交回答选择' : media.hasRecording ? '结束录音，转写后直接发送' : session.live ? '加入等待队列' : '发送'} disabled={waitingForVote || !profile.data || pending || voiceFinalizing || (!input.trim() && !media.attachments.length && !media.hasRecording) || media.pending} />
+        {session.live?.responseId && <button type="button" className={s.stop} aria-label={t('停止')} title={t('停止当前回答')} onClick={() => void session.stop()}><StopIcon size={21} /></button>}
+        <ChatSendButton label={media.hasRecording ? t('转写并发送') : session.live || (session.conversation.data?.queuePaused && session.conversation.data.queue?.length) ? t('排队') : t('发送')} title={waitingForVote ? t('先提交回答选择') : media.hasRecording ? t('结束录音，转写后直接发送') : session.live ? t('加入等待队列') : t('发送')} disabled={waitingForVote || !profile.data || pending || voiceFinalizing || (!input.trim() && !media.attachments.length && !media.hasRecording) || media.pending} />
       </ChatMediaInput>
       {(media.hasRecording || media.voicePending) && <div className={s.voiceStatus}>
-        <span>{media.recording ? '录音中 · 停止转写可编辑，也可直接发送' : media.voicePending ? '正在完成转写…' : '录音已停止，可重试转写'}</span>
-        <button type="button" onClick={() => { voiceGeneration.current++; voiceBusy.current = false; setVoiceFinalizing(false); media.cancelRecording(); }}>取消录音</button>
+        <span>{media.recording ? t('录音中 · 停止转写可编辑，也可直接发送') : media.voicePending ? t('正在完成转写…') : t('录音已停止，可重试转写')}</span>
+        <button type="button" onClick={() => { voiceGeneration.current++; voiceBusy.current = false; setVoiceFinalizing(false); media.cancelRecording(); }}>{t('取消录音')}</button>
       </div>}
-      {profile.isError && <div className={s.composerMeta} role="alert">回复设置读取失败，请刷新后重试。</div>}
-      {sourceCount > 0 && <div className={s.composerMeta}><span className={s.materialStatus}>有 {sourceCount} 份附件可查阅</span></div>}
+      {profile.isError && <div className={s.composerMeta} role="alert">{t('回复设置读取失败，请刷新后重试。')}</div>}
+      {sourceCount > 0 && <div className={s.composerMeta}><span className={s.materialStatus}>{t('有 ')}{sourceCount}{t(' 份附件可查阅')}</span></div>}
     </ChatComposerFrame>
   </>;
 });

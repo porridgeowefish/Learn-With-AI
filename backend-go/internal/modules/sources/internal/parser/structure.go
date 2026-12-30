@@ -159,27 +159,45 @@ func StructureFromMarkdown(content, provenance string) *Structure {
 	return s
 }
 
-var canonicalUnit = regexp.MustCompile(`^#{1,6}\s+第\s+(\d+)\s+(页|张幻灯片)\s*$`)
+var unitTitle = regexp.MustCompile(`^(?:第\s*(\d+)\s*(页|张幻灯片)|(Page|Slide)\s+(\d+))$`)
+
+// ParseUnitTitle recognizes stored headings independently of the current UI locale.
+func ParseUnitTitle(title string) (kind string, number int, name string) {
+	for _, prefix := range []string{"工作表：", "Sheet:"} {
+		if rest, ok := strings.CutPrefix(title, prefix); ok {
+			return "sheet", 0, strings.TrimSpace(rest)
+		}
+	}
+	m := unitTitle.FindStringSubmatch(title)
+	if m == nil {
+		return "", 0, ""
+	}
+	n, err := strconv.Atoi(m[1] + m[4])
+	if err != nil {
+		return "", 0, ""
+	}
+	if m[2] == "张幻灯片" || m[3] == "Slide" {
+		return "slide", n, ""
+	}
+	return "page", n, ""
+}
 
 func splitCanonicalUnits(content string, u Unit) []Unit {
 	var units []Unit
 	current := Unit{ID: u.ID, Kind: u.Kind}
 	for _, b := range u.Blocks {
-		text := strings.TrimSpace(content[b.Range.Start:b.Range.End])
-		match := canonicalUnit.FindStringSubmatch(text)
-		if b.Type == "heading" && (match != nil || strings.HasPrefix(text, "## 工作表：")) {
-			if len(current.Blocks) > 0 {
-				units = append(units, current)
-			}
-			if match != nil {
-				n, _ := strconv.Atoi(match[1])
-				kind := "page"
-				if match[2] == "张幻灯片" {
-					kind = "slide"
+		if b.Type == "heading" {
+			text := strings.TrimSpace(content[b.Range.Start:b.Range.End])
+			title := strings.TrimSpace(strings.TrimLeft(text, "#"))
+			if kind, n, name := ParseUnitTitle(title); kind != "" {
+				if len(current.Blocks) > 0 {
+					units = append(units, current)
 				}
-				current = Unit{ID: fmt.Sprintf("%s_%d", kind, n), Kind: kind, Number: n}
-			} else {
-				current = Unit{ID: fmt.Sprintf("sheet_%d", len(units)+1), Kind: "sheet", Name: strings.TrimPrefix(text, "## 工作表：")}
+				id := fmt.Sprintf("%s_%d", kind, n)
+				if kind == "sheet" {
+					id = fmt.Sprintf("sheet_%d", len(units)+1)
+				}
+				current = Unit{ID: id, Kind: kind, Number: n, Name: name}
 			}
 		}
 		current.Blocks = append(current.Blocks, b)

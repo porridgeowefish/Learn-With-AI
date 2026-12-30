@@ -3,6 +3,7 @@ package visuals
 import (
 	"context"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"golang.org/x/net/html"
 	"net/url"
 	"regexp"
@@ -26,11 +27,13 @@ func allowed(raw, hosts string) bool {
 	return false
 }
 
-const rights = "来源机构提供，作者及使用条件见原始记录"
+func rights() string {
+	return i18n.Text("Provided by the source institution; see the original record for author and usage terms.", "来源机构提供，作者及使用条件见原始记录")
+}
 
 func candidate(page, asset, title string) Figure {
 	u, _ := url.Parse(page)
-	return Figure{Provider: "institution", SourceURL: page, Asset: asset, Title: plain(title, 420), Author: u.Host, License: rights}
+	return Figure{Provider: "institution", SourceURL: page, Asset: asset, Title: plain(title, 420), Author: u.Host, License: rights()}
 }
 func Institutional(ctx context.Context, kind, q string) ([]Figure, error) {
 	switch kind {
@@ -67,7 +70,7 @@ func Institutional(ctx context.Context, kind, q string) ([]Figure, error) {
 		if link == "" {
 			return nil, errors.New("missing GOES product")
 		}
-		return []Figure{candidate(page, link, "NOAA GOES-19 · GeoColor 全圆盘卫星图 "+strings.Split(link, "GEOCOLOR/")[1])}, nil
+		return []Figure{candidate(page, link, i18n.Text("NOAA GOES-19 GeoColor full-disk satellite image ", "NOAA GOES-19 · GeoColor 全圆盘卫星图 ")+strings.Split(link, "GEOCOLOR/")[1])}, nil
 	case "cma":
 		page := "https://www.nmc.cn/publish/nwpc/grapes_gfs/nh/500hPa-hgt.htm"
 		body, _, e := fetch(ctx, page, 3<<20)
@@ -78,7 +81,7 @@ func Institutional(ctx context.Context, kind, q string) ([]Figure, error) {
 		if link == nil {
 			return nil, errors.New("missing CMA product")
 		}
-		return []Figure{candidate(page, string(link), "中央气象台 CMA 全球天气模式 · 北半球 500 hPa 高度预报，时次见图")}, nil
+		return []Figure{candidate(page, string(link), i18n.Text("CMA global weather pattern, Northern Hemisphere 500 hPa height forecast; time per figure", "中央气象台 CMA 全球天气模式 · 北半球 500 hPa 高度预报，时次见图"))}, nil
 	case "nasa":
 		var res struct {
 			Collection struct {
@@ -186,7 +189,7 @@ func pageImages(ctx context.Context, page string) ([]Figure, error) {
 		if err != nil || num < 1 || num > 2000 {
 			return nil, errors.New("specify PDF #page=N")
 		}
-		return []Figure{candidate(page, page, u.Path+" · 第 "+strconv.Itoa(num)+" 页")}, nil
+		return []Figure{candidate(page, page, u.Path+" · Page "+strconv.Itoa(num))}, nil
 	}
 	if photoExt.MatchString(u.Path) {
 		return []Figure{candidate(page, page, u.Path)}, nil

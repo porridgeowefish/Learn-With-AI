@@ -13,33 +13,37 @@ import { Button } from '@/shared/primitive/Button';
 import { MarkdownView } from '@/shared/primitive/MarkdownView';
 import { UpdatePanel } from './UpdatePanel';
 import tutorial from './tutorial.md?raw';
+import tutorialEn from './tutorial.en.md?raw';
 import s from './SettingsPage.module.css';
 import { FONT_SIZES, useFontSize, type FontSize } from '@/shared/lib/fontSize';
+import { t } from '@/shared/lib/i18n';
+import { useLocaleStore, type Locale } from '@/shared/store/slices/locale';
 
 const categories = [ ['tutorial', '使用教程'], ['appearance', '外观'], ['models', '模型连接'], ['learning', '回复、搜索与记忆'], ['speech', '语音转写'], ['storage', '存储与数据'], ['usage', 'Token 用量'], ['about', '更新与关于'] ] as const;
 
 const visibleCategories = ([['account', '个人信息'], ...categories.filter(([id]) => id !== 'usage')] as const);
 export function SettingsPage() {
   const startGuide = useOnboardingStore(state => state.start);
+  const locale = useLocaleStore(state => state.locale);
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState('');
   const requested = params.get('section');
   const section = visibleCategories.some(([id]) => id === requested) ? requested : requested === 'usage' ? 'account' : 'tutorial';
   return <div className={s.host}>
-    <aside className={s.navigation}><h1>设置</h1><input aria-label="搜索设置" placeholder="搜索设置" value={filter} onChange={e => setFilter(e.target.value)} /><nav aria-label="设置分类">{visibleCategories.filter(([,name]) => name.includes(filter)).map(([id,name]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => setParams({section:id})}>{name}</button>)}</nav></aside>
+    <aside className={s.navigation}><h1>{t('设置')}</h1><input aria-label={t('搜索设置')} placeholder={t('搜索设置')} value={filter} onChange={e => setFilter(e.target.value)} /><nav aria-label={t('设置分类')}>{visibleCategories.filter(([,name]) => t(name).includes(filter)).map(([id,name]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => setParams({section:id})}>{t(name)}</button>)}</nav></aside>
     <div className={s.scroll} data-testid="settings-scroll" key={section}>
-      <header className={s.header}><h2 className={s.title}>{visibleCategories.find(([id]) => id === section)?.[1]}</h2></header>
+      <header className={s.header}><h2 className={s.title}>{t(visibleCategories.find(([id]) => id === section)?.[1] ?? '')}</h2></header>
       {section === 'account' && <AccountSettings />}
-      {section === 'tutorial' && <section className={s.tutorial} aria-label="Learn-With-AI 使用教程">
-        <div className={s.tutorialActions}><Button variant="primary" onClick={startGuide}>开始屏幕向导</Button><Link to="/settings?section=models">打开模型连接</Link></div>
-        <MarkdownView source={tutorial} />
+      {section === 'tutorial' && <section className={s.tutorial} aria-label={t('Learn-With-AI 使用教程')}>
+        <div className={s.tutorialActions}><Button variant="primary" onClick={startGuide}>{t('开始屏幕向导')}</Button><Link to="/settings?section=models">{t('打开模型连接')}</Link></div>
+        <MarkdownView source={locale === 'en' ? tutorialEn : tutorial} />
       </section>}
       {section === 'appearance' && <AppearanceSection />}
       {section === 'models' && <ModelsPage />}
       {section === 'learning' && <LearningSettings />}
       {section === 'speech' && <VoiceSettings />}
       {section === 'storage' && <WorkspaceSettings />}
-      {section === 'usage' && <section className={s.appearance}><h2>Token 用量</h2><p>查看各模型与项目的历史使用情况。</p><Link to="/usage">打开用量统计</Link></section>}
+      {section === 'usage' && <section className={s.appearance}><h2>{t('Token 用量')}</h2><p>{t('查看各模型与项目的历史使用情况。')}</p><Link to="/usage">{t('打开用量统计')}</Link></section>}
       {section === 'about' && <><UpdatePanel /><OpenSourceSection /></>}
     </div>
   </div>;
@@ -55,22 +59,31 @@ const THEME_OPTIONS: Array<{ id: ThemePreference; name: string; description: str
 function AppearanceSection() {
   const fontSize = useFontSize(state => state.size);
   const setFontSize = useFontSize(state => state.setSize);
+  const locale = useLocaleStore(state => state.locale);
+  const setLocale = useLocaleStore(state => state.setLocale);
   const appearance = useAppearance();
   const update = useUpdateAppearance();
   const selected = update.data?.theme ?? appearance.data?.theme ?? 'lychee-paper';
   return (
     <section className={s.appearance} aria-labelledby="appearance-title">
       <div>
-        <h2 id="appearance-title">外观</h2>
-        <p>选择一套柔和、可访问的配色。更改会立即应用并保存在本机。</p>
+        <h2 id="appearance-title">{t('外观')}</h2>
+        <p>{t('选择一套柔和、可访问的配色。更改会立即应用并保存在本机。')}</p>
       </div>
       <label className={s.fontSize}>
-        <span><strong>界面字号</strong><small>同时调整主页、设置和学习页面，保留文字层级。更改立即生效。</small></span>
-        <select aria-label="界面字号" value={fontSize} onChange={event => setFontSize(Number(event.target.value) as FontSize)}>
-          {FONT_SIZES.map((size, index) => <option key={size} value={size}>{['标准', '舒适（默认）', '大号', '特大'][index]}</option>)}
+        <span><strong>{t('界面字号')}</strong><small>{t('同时调整主页、设置和学习页面，保留文字层级。更改立即生效。')}</small></span>
+        <select aria-label={t('界面字号')} value={fontSize} onChange={event => setFontSize(Number(event.target.value) as FontSize)}>
+          {FONT_SIZES.map((size, index) => <option key={size} value={size}>{t(['标准', '舒适（默认）', '大号', '特大'][index])}</option>)}
         </select>
       </label>
-      <div className={s.themeChoices} role="radiogroup" aria-label="界面主题">
+      <label className={s.fontSize}>
+        <span><strong>{t('界面语言')}</strong><small>{t('界面语言，更改立即生效。')}</small></span>
+        <select aria-label={t('界面语言')} value={locale} onChange={event => setLocale(event.target.value as Locale)}>
+          <option value="en">{t('English')}</option>
+          <option value="zh">{t('Chinese')}</option>
+        </select>
+      </label>
+      <div className={s.themeChoices} role="radiogroup" aria-label={t('界面主题')}>
         {THEME_OPTIONS.map((theme) => (
           <button
             key={theme.id}
@@ -83,12 +96,12 @@ function AppearanceSection() {
             <span className={s.themePreview} aria-hidden="true">
               {theme.swatches.map((color) => <i key={color} style={{ background: color }} />)}
             </span>
-            <span><strong>{theme.name}</strong><small>{theme.description}</small></span>
+            <span><strong>{t(theme.name)}</strong><small>{t(theme.description)}</small></span>
             {selected === theme.id && <Icon name="check" size={14} />}
           </button>
         ))}
       </div>
-      {update.isError && <div className={s.error}>主题保存失败：{(update.error as Error).message}</div>}
+      {update.isError && <div className={s.error}>{t('主题保存失败：')}{t((update.error as Error).message)}</div>}
     </section>
   );
 }
@@ -98,13 +111,13 @@ function OpenSourceSection() {
   return (
     <section className={s.openSource} aria-labelledby="open-source-title">
       <div>
-        <h2 id="open-source-title">开源与反馈</h2>
-        <p>Learn-With-AI 欢迎问题反馈和代码贡献。</p>
+        <h2 id="open-source-title">{t('开源与反馈')}</h2>
+        <p>{t('Learn-With-AI 欢迎问题反馈和代码贡献。')}</p>
       </div>
       <div className={s.settingsActions}>
-        <a href={`${repo}/issues`} target="_blank" rel="noreferrer">报告问题</a>
-        <a href={`${repo}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer">贡献代码</a>
-        <a href={repo} target="_blank" rel="noreferrer">查看源码</a>
+        <a href={`${repo}/issues`} target="_blank" rel="noreferrer">{t('报告问题')}</a>
+        <a href={`${repo}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer">{t('贡献代码')}</a>
+        <a href={repo} target="_blank" rel="noreferrer">{t('查看源码')}</a>
       </div>
     </section>
   );

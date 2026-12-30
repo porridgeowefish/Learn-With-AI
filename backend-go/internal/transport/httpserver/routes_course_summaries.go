@@ -6,6 +6,7 @@ import (
 	"github.com/xmz14/lll/backend-go/internal/modules/generation"
 	"github.com/xmz14/lll/backend-go/internal/modules/projects"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 )
 
@@ -47,7 +48,7 @@ func (s *Server) courseSummaries(w http.ResponseWriter, r *http.Request) {
 		item := map[string]any{"projectSlug": p.Slug, "title": p.Title, "topicId": source.TopicID, "linked": source.BindingStatus != "unresolved" && source.MapID == state.ID && source.MapVersionID == projection.MapVersionID, "needsConfirmation": source.BindingStatus == "unresolved"}
 		summaries, e := teacher.TeachingSummaries(p.Slug)
 		if e != nil {
-			item["error"] = "无法读取学习概括"
+			item["error"] = i18n.Text("Could not read the course summary.", "无法读取学习概括")
 		} else {
 			item["summaries"] = summaries
 		}

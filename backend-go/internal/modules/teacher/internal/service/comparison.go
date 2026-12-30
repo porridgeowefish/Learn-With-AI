@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"log"
 	"maps"
 	"slices"
@@ -105,7 +106,7 @@ func firstAnswerInput(slug, providerID string, conversation *conversationstore.S
 	if history.opening {
 		question = teacherOpeningPrompt
 	} else if question == "" {
-		question = "请根据本次学习主题和我提供的内容开始讲解。"
+		question = i18n.Text("Please start the explanation based on this study topic and the content I provided.", "请根据本次学习主题和我提供的内容开始讲解。")
 	}
 	contextText := "学习项目：" + limitComparisonText(project.Title, 1024)
 	if ai.IsManagedProvider(providerID) {

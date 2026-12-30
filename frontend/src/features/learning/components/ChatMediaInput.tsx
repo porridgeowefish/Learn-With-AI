@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { audioFileToWave } from './chatAudio';
 import s from './ChatMediaInput.module.css';
 import { useVoiceInput } from './useVoiceInput';
+import { t } from '@/shared/lib/i18n';
 
 export interface ChatAttachment {
   attachmentId: string;
@@ -56,7 +57,7 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport, sessi
 
   const addFiles = async (files: File[], selectedLanguage = language) => {
     if (uploadController.current || voice.hasRecording || voice.pending) return;
-    if (!transport && count.current + files.length > 4) { setError('每条消息最多4个附件'); return; }
+    if (!transport && count.current + files.length > 4) { setError(t('每条消息最多4个附件')); return; }
     const token = generation.current;
     const controller = new AbortController(); uploadController.current = controller;
     let nextFile = 0;
@@ -65,19 +66,19 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport, sessi
     try {
       for (const original of files) {
         const isDocument = /\.(pdf|md|markdown|txt|pptx|ppt|docx|xlsx|csv|tsv)$/i.test(original.name);
-        if (isDocument && original.size > MAX_SOURCE_FILE_BYTES) throw new Error("文档不得超过100MiB");
+        if (isDocument && original.size > MAX_SOURCE_FILE_BYTES) throw new Error(t('文档不得超过100MiB'));
         if (isDocument && !transport) {
           const body = new FormData(); body.set('operationId', crypto.randomUUID()); body.set('displayName', original.name); body.set('file', original);
           const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/sources`, { method: 'POST', body, signal: controller.signal });
           const data = await response.json();
-          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : '附件上传失败，请重试');
+          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : t('附件上传失败，请重试'));
           if (token !== generation.current) return;
           count.current++; nextFile++;
           setAttachments(current => [...current, { attachmentId: data.source.sourceId, kind: 'source', name: original.name, status: 'ready', text: '' }]);
           void queryClient.invalidateQueries({ queryKey: learningWorkspaceKeys.sources(slug) });
           continue;
         }
-        if (!isDocument && original.size > 20 * 1024 * 1024) throw new Error('附件不得超过20MiB');
+        if (!isDocument && original.size > 20 * 1024 * 1024) throw new Error(t('附件不得超过20MiB'));
         const isAudio = original.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|webm|flac)$/i.test(original.name);
         const file = isAudio ? await audioFileToWave(original) : original;
         if (token !== generation.current || controller.signal.aborted) return;
@@ -90,11 +91,11 @@ export function useChatMedia(slug: string, transport?: ChatMediaTransport, sessi
         const body = new FormData(); body.append('file', file); body.append('language', isAudio ? selectedLanguage : 'zh-CN');
         const response = await fetch(`/api/projects/${encodeURIComponent(slug)}/conversation/attachments`, { method: 'POST', body, signal: controller.signal });
         const data = await response.json();
-        if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : '附件解析失败，请重试');
+        if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : t('附件解析失败，请重试'));
         if (token !== generation.current) return;
         count.current++; nextFile++; setAttachments(current => [...current, data as ChatAttachment]);
       }
-    } catch (cause) { if (token === generation.current && !controller.signal.aborted) { failedUpload.current = { files: files.slice(nextFile), language: selectedLanguage }; setError((cause as Error).message || '附件解析失败'); } }
+    } catch (cause) { if (token === generation.current && !controller.signal.aborted) { failedUpload.current = { files: files.slice(nextFile), language: selectedLanguage }; setError((cause as Error).message || t('附件解析失败')); } }
     finally { if (uploadController.current === controller) { uploadController.current = null; setPending(false); } }
   };
 
@@ -129,29 +130,29 @@ type ChatMediaControls = Pick<ReturnType<typeof useChatMedia>, 'pending' | 'erro
   hasRecording?: boolean;
 };
 
-export function ChatMediaInput({ media, children, leadingActions, accept, label = '上传图片、音频或附件', sourceTitle = '已上传，教师可按需查阅；解析进度见附件页' }: {
+export function ChatMediaInput({ media, children, leadingActions, accept, label = t('上传图片、音频或附件'), sourceTitle = t('已上传，教师可按需查阅；解析进度见附件页') }: {
   media: ChatMediaControls; children?: ReactNode; leadingActions?: ReactNode; accept?: string; label?: string; sourceTitle?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return <div className={s.root}>
     {media.attachments.length > 0 && <div className={s.attachments}>{media.attachments.map(a => <div className={s.chip} key={a.attachmentId}>
-      <span title={a.partial ? (a.unread?.length ? '未识别的页：' + a.unread.join('、') : '资料含未识别内容') : a.kind === 'source' ? sourceTitle : a.name}>{a.name}{a.partial && '（部分识别）'}</span><button type="button" aria-label={`移除 ${a.name}`} onClick={() => media.remove(a.attachmentId)}>×</button>
+      <span title={a.partial ? (a.unread?.length ? t('未识别的页：') + a.unread.join('、') : t('资料含未识别内容')) : a.kind === 'source' ? sourceTitle : a.name}>{a.name}{a.partial && t('（部分识别）')}</span><button type="button" aria-label={t('移除 {p0}', { p0: a.name })} onClick={() => media.remove(a.attachmentId)}>×</button>
     </div>)}</div>}
     <div className={s.controls}>
-      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.ppt,.docx,.xlsx,.csv,.tsv"} aria-label="上传附件" onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
+      <input ref={input} hidden type="file" multiple accept={accept ?? "image/png,image/jpeg,image/gif,audio/*,.pdf,.md,.markdown,.txt,.pptx,.ppt,.docx,.xlsx,.csv,.tsv"} aria-label={t('上传附件')} onChange={event => { void media.addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
       <button type="button" className={s.upload} aria-label={label} title={label} disabled={media.pending || media.hasRecording} onClick={() => input.current?.click()}><UploadIcon size={21} /></button>
       {leadingActions}
-      {media.pending && <span role="status" className={s.status}>{media.voicePending ? '正在转写…' : '正在处理附件…'}</span>}
+      {media.pending && <span role="status" className={s.status}>{media.voicePending ? t('正在转写…') : t('正在处理附件…')}</span>}
       <div className={s.actions}>
         {children}
       </div>
     </div>
-    {media.error && <div><p role="alert" className={s.error}>{media.error}</p>{media.canRetry && <button type="button" disabled={media.pending} onClick={media.retryUpload}>重试解析</button>}</div>}
+    {media.error && <div><p role="alert" className={s.error}>{media.error}</p>{media.canRetry && <button type="button" disabled={media.pending} onClick={media.retryUpload}>{t('重试解析')}</button>}</div>}
   </div>;
 }
 
 export function ChatMicrophone({ media, onStop }: { media: ReturnType<typeof useChatMedia>; onStop?: () => void }) {
-  const label = media.hasRecording ? media.recording ? '停止转写' : '重试转写' : '开始录音';
+  const label = media.hasRecording ? media.recording ? t('停止转写') : t('重试转写') : t('开始录音');
   const minutes = Math.floor(media.seconds / 60);
   const duration = `${minutes}:${String(media.seconds % 60).padStart(2, '0')}`;
   return <button type="button" className={s.microphone} data-recording={media.recording || undefined} aria-label={label} title={label} disabled={media.pending} onClick={() => void (media.hasRecording ? onStop ? onStop() : media.stopRecording() : media.startRecording())}>
@@ -161,8 +162,8 @@ export function ChatMicrophone({ media, onStop }: { media: ReturnType<typeof use
 
 export function ChatMediaBlock({ slug, id, kind, name, text }: { slug: string; id: string; kind: 'image' | 'audio'; name?: string; text?: string }) {
   return <div className={s.block}>
-    {kind === 'image' ? <a href={chatAttachmentURL(slug, id)} target="_blank" rel="noreferrer"><img loading="lazy" src={chatAttachmentURL(slug, id)} alt={name || '聊天图片'} /></a> : <audio controls preload="none" src={chatAttachmentURL(slug, id)} aria-label={name || '聊天音频'} />}
+    {kind === 'image' ? <a href={chatAttachmentURL(slug, id)} target="_blank" rel="noreferrer"><img loading="lazy" src={chatAttachmentURL(slug, id)} alt={name || t('聊天图片')} /></a> : <audio controls preload="none" src={chatAttachmentURL(slug, id)} aria-label={name || t('聊天音频')} />}
     <span className={s.name}>{name}</span>
-    {text && !text.startsWith('[图片未提取') && !text.startsWith('[音频未识别') && <details><summary>{kind === 'image' ? '提取文字' : '语音文字'}</summary><p>{text}</p></details>}
+    {text && !text.startsWith('[图片未提取') && !text.startsWith('[音频未识别') && <details><summary>{kind === 'image' ? t('提取文字') : t('语音文字')}</summary><p>{text}</p></details>}
   </div>;
 }

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,10 +17,12 @@ import (
 )
 
 const (
-	MaxContentBytes  = 4 << 20
-	MaxInputBytes    = 100 << 20
-	truncationMarker = "\n\n[内容已截断：资料文本超过提取上限。]\n"
+	MaxContentBytes = 4 << 20
+	MaxInputBytes   = 100 << 20
 )
+
+const truncationEnglish = "\n\n[Content truncated: the source text exceeds the extraction limit.]\n"
+const truncationChinese = "\n\n[内容已截断：资料文本超过提取上限。]\n"
 
 type Result struct {
 	Content   string     `json:"content"`
@@ -179,7 +182,7 @@ func (b *boundedText) Write(p []byte) (int, error) {
 	if b.truncated {
 		return 0, errOutputFull
 	}
-	remaining := MaxContentBytes - len(truncationMarker) - b.b.Len()
+	remaining := MaxContentBytes - max(len(truncationEnglish), len(truncationChinese)) - b.b.Len()
 	if len(p) <= remaining {
 		return b.b.Write(p)
 	}
@@ -193,7 +196,7 @@ func (b *boundedText) Write(p []byte) (int, error) {
 }
 func (b *boundedText) String() string {
 	if b.truncated {
-		return b.b.String() + truncationMarker
+		return b.b.String() + i18n.Text(truncationEnglish, truncationChinese)
 	}
 	return b.b.String()
 }

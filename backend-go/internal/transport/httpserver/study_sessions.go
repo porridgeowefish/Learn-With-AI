@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"net/http"
 	"os"
@@ -38,7 +39,7 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 	scope := "workspace"
 	if folder := r.URL.Query().Get("folderId"); folder != "" {
 		if !studySessionFolder.MatchString(folder) {
-			httpx.Error(w, http.StatusBadRequest, "学习目录无效。")
+			httpx.Error(w, http.StatusBadRequest, i18n.Text("Invalid study catalog.", "学习目录无效。"))
 			return
 		}
 		scope = "folder-" + folder
@@ -48,7 +49,7 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 	if id == "" {
 		entries, err := os.ReadDir(dir)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			httpx.Error(w, http.StatusInternalServerError, "无法读取历史会话。")
+			httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read session history.", "无法读取历史会话。"))
 			return
 		}
 		summaries := make([]studySessionSummary, 0, len(entries))
@@ -68,7 +69,7 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !studySessionID.MatchString(id) {
-		httpx.Error(w, http.StatusBadRequest, "会话编号无效。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Invalid session number.", "会话编号无效。"))
 		return
 	}
 	path := filepath.Join(dir, id+".json")
@@ -77,7 +78,7 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, os.ErrNotExist) {
 			httpx.WriteJSON(w, http.StatusOK, nil)
 		} else if err != nil {
-			httpx.Error(w, http.StatusInternalServerError, "无法打开历史会话。")
+			httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not open the session.", "无法打开历史会话。"))
 		} else {
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			_, _ = w.Write(data)
@@ -89,7 +90,7 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 	if err != nil || json.Unmarshal(data, &session) != nil || session.ID != id ||
 		session.Title == "" || len([]rune(session.Title)) > 72 || session.UpdatedAt <= 0 ||
 		len(session.Messages) == 0 || session.Messages[0] != '[' {
-		httpx.Error(w, http.StatusBadRequest, "会话资料无效或过大。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Session data is invalid or too large.", "会话资料无效或过大。"))
 		return
 	}
 	s.studySessionsMu.Lock()
@@ -102,15 +103,15 @@ func (s *Server) handleStudySessions(w http.ResponseWriter, r *http.Request) {
 		}
 		var summary studySessionSummary
 		if json.Unmarshal(old, &summary) == nil && summary.UpdatedAt >= session.UpdatedAt {
-			httpx.Error(w, http.StatusConflict, "会话已有更新，请重新打开。")
+			httpx.Error(w, http.StatusConflict, i18n.Text("The session was updated elsewhere; reopen it.", "会话已有更新，请重新打开。"))
 			return
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		httpx.Error(w, http.StatusInternalServerError, "无法读取原会话。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read the original session.", "无法读取原会话。"))
 		return
 	}
 	if err := paths.AtomicWriteFile(path, data, 0o600); err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "无法保存历史会话。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not save the session history.", "无法保存历史会话。"))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

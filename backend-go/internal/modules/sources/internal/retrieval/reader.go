@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"sort"
 	"strings"
@@ -115,7 +116,7 @@ func (r *Reader) decode(value, kind string) (handle, error) {
 	return h, nil
 }
 func fail(code string) Result {
-	return Result{Status: "error", Error: &ToolError{Code: code, Message: map[string]string{"invalid_arguments": "资料工具参数无效。", "source_not_in_snapshot": "资料不在本轮可用目录。", "source_not_readable": "资料尚不可读取。", "source_deleted": "资料已删除。", "revision_changed": "资料修订已变化，请重新定位。", "invalid_locator": "资料位置无效。", "cursor_expired": "阅读游标已失效，请重新定位。", "cancelled": "查阅已取消。", "budget_exhausted": "本次资料容量不足。", "internal_error": "资料查阅暂时失败。"}[code]}}
+	return Result{Status: "error", Error: &ToolError{Code: code, Message: map[string]string{"invalid_arguments": i18n.Text("Invalid arguments for the source tool.", "资料工具参数无效。"), "source_not_in_snapshot": i18n.Text("The source is not in this round's available catalog.", "资料不在本轮可用目录。"), "source_not_readable": i18n.Text("The source is not readable yet.", "资料尚不可读取。"), "source_deleted": i18n.Text("The source was deleted.", "资料已删除。"), "revision_changed": i18n.Text("The source revision changed; relocate it.", "资料修订已变化，请重新定位。"), "invalid_locator": i18n.Text("Invalid source locator.", "资料位置无效。"), "cursor_expired": i18n.Text("The reading cursor expired; relocate it.", "阅读游标已失效，请重新定位。"), "cancelled": i18n.Text("The lookup was cancelled.", "查阅已取消。"), "budget_exhausted": i18n.Text("This round's source capacity is insufficient.", "本次资料容量不足。"), "internal_error": i18n.Text("Source lookup temporarily failed.", "资料查阅暂时失败。")}[code]}}
 }
 func codeFor(err error) string {
 	switch {

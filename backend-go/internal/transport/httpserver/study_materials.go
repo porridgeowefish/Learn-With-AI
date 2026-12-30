@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,11 +21,11 @@ func loadStudyMaterials(attachments []studyAttachment) (string, error) {
 		if attachment.DocumentID != "" {
 			path, err := studyDocumentPath(attachment.DocumentID)
 			if err != nil {
-				return "", errors.New("资料引用有误，请重新上传。")
+				return "", errors.New(i18n.Text("The source reference is invalid; upload it again.", "资料引用有误，请重新上传。"))
 			}
 			document, err := readStudyDocument(path)
 			if err != nil {
-				return "", fmt.Errorf("资料 %q 的解析结果不可用，请重新上传。", attachment.Name)
+				return "", fmt.Errorf(i18n.Text("The parsed result of source %q is unavailable; upload it again.", "资料 %q 的解析结果不可用，请重新上传。"), attachment.Name)
 			}
 			attachment, content = document.Attachment, document.Content
 		}
@@ -99,7 +100,7 @@ func completeStudyTurn(ctx context.Context, gateway ai.Gateway, base ai.GatewayR
 				return output.String(), err
 			}
 			if len(request.Tools) == 0 || len(assistant.ToolCalls) > 8 {
-				return "", errors.New("学习助手工具调用超出限制")
+				return "", errors.New(i18n.Text("The learning assistant exceeded its tool-call limit.", "学习助手工具调用超出限制"))
 			}
 			assistant.Content = output.String()
 			request.Messages = append(request.Messages, assistant)

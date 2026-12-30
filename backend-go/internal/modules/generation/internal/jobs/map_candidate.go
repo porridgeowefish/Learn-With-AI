@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	filesystem "github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"os"
 	"path/filepath"
@@ -32,10 +33,10 @@ func decodeMapOutput(text string) (MapProjection, *MapValidationIssue) {
 	var out MapProjection
 	clean := cleanOutput(text)
 	if err := json.Unmarshal([]byte(clean), &out); err != nil {
-		issue := mapIssue("json-format", "模型返回的地图不是有效的 JSON 格式。")
+		issue := mapIssue("json-format", i18n.Text("The map returned by the model is not valid JSON.", "模型返回的地图不是有效的 JSON 格式。"))
 		var fieldType *json.UnmarshalTypeError
 		if errors.As(err, &fieldType) {
-			issue = mapIssue("json-field-type", "地图 JSON 的字段类型不正确（例如数组字段返回了文本）。")
+			issue = mapIssue("json-field-type", i18n.Text("A field type in the map JSON is wrong (e.g. text where an array was expected.", "地图 JSON 的字段类型不正确（例如数组字段返回了文本）。"))
 		}
 		var syntax *json.SyntaxError
 		if errors.As(err, &syntax) {
@@ -43,7 +44,7 @@ func decodeMapOutput(text string) (MapProjection, *MapValidationIssue) {
 			issue.Line = strings.Count(prefix, "\n") + 1
 			last := strings.LastIndex(prefix, "\n")
 			issue.Column = len([]rune(prefix[last+1:])) + 1
-			issue.Message = fmt.Sprintf("模型返回的地图 JSON 格式有误（第 %d 行，第 %d 列）。", issue.Line, issue.Column)
+			issue.Message = fmt.Sprintf(i18n.Text("The map JSON returned by the model is malformed (line %d, column %d).", "模型返回的地图 JSON 格式有误（第 %d 行，第 %d 列）。"), issue.Line, issue.Column)
 		}
 		return out, issue
 	}
@@ -115,7 +116,7 @@ func (s *Service) failMap(slug string, j Job, text string, issue *MapValidationI
 		j.CandidateAvailable = true
 	} else {
 		copy := *issue
-		copy.Message += " 失败草稿保存未完成，请检查本地存储。"
+		copy.Message += i18n.Text(" The failed draft save did not complete; check local storage.", " 失败草稿保存未完成，请检查本地存储。")
 		j.Validation = &copy
 	}
 	s.failLocked(slug, root, j, "invalid-map-output")

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"log"
 	"net/http"
 	"os"
@@ -65,22 +66,22 @@ func studyLocation(name string) *time.Location {
 func (c *studyCourse) prepare(today time.Time) error {
 	c.Title = strings.TrimSpace(strings.Split(strings.ReplaceAll(c.Title, "：", ":"), ":")[0])
 	if !validStudyTitle(c.Title) || len(c.Units) == 0 || len(c.Units) > 40 {
-		return errors.New("学习方案需要一个主题和 1 至 40 个单元。")
+		return errors.New(i18n.Text("The study plan needs a topic and 1 to 40 units.", "学习方案需要一个主题和 1 至 40 个单元。"))
 	}
 	cursor, err := time.Parse(time.DateOnly, c.StartDate)
 	if err != nil || len(c.Weekdays) == 0 || len(c.Weekdays) > 7 {
-		return errors.New("请选择有效的开始日期和学习日。")
+		return errors.New(i18n.Text("Choose a valid start date and study days.", "请选择有效的开始日期和学习日。"))
 	}
 	if c.StartDate > today.AddDate(2, 0, 0).Format(time.DateOnly) {
-		return errors.New("学习开始日期超出两年。")
+		return errors.New(i18n.Text("The study start date is more than two years away.", "学习开始日期超出两年。"))
 	}
 	for _, weekday := range c.Weekdays {
 		if weekday < 0 || weekday > 6 {
-			return errors.New("请选择有效的学习日。")
+			return errors.New(i18n.Text("Choose valid study days.", "请选择有效的学习日。"))
 		}
 	}
 	if c.UnitsPerDay < 0 || c.UnitsPerDay > 40 {
-		return errors.New("每天最多安排 40 个单元。")
+		return errors.New(i18n.Text("At most 40 units per day.", "每天最多安排 40 个单元。"))
 	}
 	count := 0
 	titles := map[string]bool{}
@@ -89,16 +90,16 @@ func (c *studyCourse) prepare(today time.Time) error {
 		u.Title, u.Goal, u.ReviewTask = strings.TrimSpace(u.Title), strings.TrimSpace(u.Goal), strings.TrimSpace(u.ReviewTask)
 		if !validStudyTitle(u.Title) || titles[u.Title] || len(u.Goal) == 0 || len(u.Goal) > 600 ||
 			len(u.ReviewTask) == 0 || len(u.ReviewTask) > 600 {
-			return errors.New("学习方案需要不同的单元标题、具体目标和复习内容。")
+			return errors.New(i18n.Text("Units need distinct titles, concrete goals and review content.", "学习方案需要不同的单元标题、具体目标和复习内容。"))
 		}
 		if len(u.Steps) > 0 && (len(u.Steps) < 2 || len(u.Steps) > 5) {
-			return errors.New("每个学习单元需要 2 至 5 个教学步骤。")
+			return errors.New(i18n.Text("Each study unit needs 2 to 5 teaching steps.", "每个学习单元需要 2 至 5 个教学步骤。"))
 		}
 		steps := make(map[string]bool, len(u.Steps))
 		for index, step := range u.Steps {
 			step = strings.TrimSpace(step)
 			if step == "" || len(step) > 450 || steps[step] {
-				return errors.New("教学步骤需要具体且互不重复。")
+				return errors.New(i18n.Text("Teaching steps must be specific and non-repeating.", "教学步骤需要具体且互不重复。"))
 			}
 			u.Steps[index] = step
 			steps[step] = true
@@ -108,7 +109,7 @@ func (c *studyCourse) prepare(today time.Time) error {
 		if u.Date != "" {
 			date, e := time.Parse(time.DateOnly, u.Date)
 			if e != nil || u.Date < c.StartDate {
-				return errors.New("请检查任务日期，任务不能早于计划开始日。")
+				return errors.New(i18n.Text("Check the task dates; tasks cannot precede the plan start date.", "请检查任务日期，任务不能早于计划开始日。"))
 			}
 			if !date.Equal(cursor) {
 				count = 0
@@ -143,7 +144,7 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 		Course      studyCourse `json:"course"`
 	}
 	if err := httpx.ReadJSON(r, &in); err != nil || !studyOperationID.MatchString(in.OperationID) {
-		httpx.Error(w, http.StatusBadRequest, "请提供待确认的学习方案。")
+		httpx.Error(w, http.StatusBadRequest, i18n.Text("Provide the study plan to confirm.", "请提供待确认的学习方案。"))
 		return
 	}
 	now := time.Now().In(studyLocation(in.TimeZone))
@@ -166,18 +167,18 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 	defer s.projectTreeMu.Unlock()
 	exists, err := projects.ProjectExists(slug)
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法核对学习主题。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not verify the study topic right now.", "暂时无法核对学习主题。"))
 		return
 	}
 	if exists {
 		root, err := projects.ProjectRootForSlug(slug)
 		if err != nil {
-			httpx.Error(w, http.StatusInternalServerError, "暂时无法打开学习主题。")
+			httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not open the study topic right now.", "暂时无法打开学习主题。"))
 			return
 		}
 		manifest, _, _, err := projects.ReadMapVersion(root, "confirmed")
 		if err != nil || manifest.JobID != fmt.Sprintf("%x", digest[:]) {
-			httpx.Error(w, http.StatusConflict, "这份确认记录已用于另一份学习方案。")
+			httpx.Error(w, http.StatusConflict, i18n.Text("This confirmation was already used for another study plan.", "这份确认记录已用于另一份学习方案。"))
 			return
 		}
 		if !reserveStudyFolder(w, in.FolderID, slug) {
@@ -197,7 +198,7 @@ func (s *Server) handleConfirmStudyCourse(w http.ResponseWriter, r *http.Request
 				log.Printf("clear stale study folder reservation: %v", syncErr)
 			}
 		}
-		httpx.Error(w, http.StatusInternalServerError, "学习主题和日历未能保存，请重试。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("The study topic and calendar could not be saved; please retry.", "学习主题和日历未能保存，请重试。"))
 		return
 	}
 	s.cache.Invalidate(slug)
@@ -264,7 +265,7 @@ func (s *Server) handleStudyCalendar(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(studyLocation(r.URL.Query().Get("timeZone")))
 	items, err := s.studyCalendar(now)
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法读取学习日历。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not read the study calendar right now.", "暂时无法读取学习日历。"))
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"today": now.Format(time.DateOnly), "items": items})
@@ -423,12 +424,12 @@ func (s *Server) handleOpenStudyUnit(w http.ResponseWriter, r *http.Request) {
 	}
 	scope, err := resolveMapLearningScope(source)
 	if err != nil {
-		httpx.Error(w, http.StatusNotFound, "找不到这个学习单元。")
+		httpx.Error(w, http.StatusNotFound, i18n.Text("The study unit was not found.", "找不到这个学习单元。"))
 		return
 	}
 	all, err := projects.IndexAll()
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法打开课堂。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not open the classroom right now.", "暂时无法打开课堂。"))
 		return
 	}
 	for _, p := range all {
@@ -448,7 +449,7 @@ func (s *Server) handleOpenStudyUnit(w http.ResponseWriter, r *http.Request) {
 		ProjectType: projects.ProjectTypeSystemLearning, LearningScope: &scope,
 	})
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "暂时无法打开课堂。")
+		httpx.Error(w, http.StatusInternalServerError, i18n.Text("Could not open the classroom right now.", "暂时无法打开课堂。"))
 		return
 	}
 	s.cache.Invalidate(slug)
@@ -484,7 +485,7 @@ func (s *Server) finishStudyLesson(w http.ResponseWriter, course, lesson string,
 			}
 		}
 	}
-	httpx.Error(w, http.StatusInternalServerError, "课堂已创建，暂时无法同步专题文件夹，请重试。")
+	httpx.Error(w, http.StatusInternalServerError, i18n.Text("The classroom was created but the topic folder could not be synced; please retry.", "课堂已创建，暂时无法同步专题文件夹，请重试。"))
 }
 
 func studyUnitScope(unit studyUnit) []string {

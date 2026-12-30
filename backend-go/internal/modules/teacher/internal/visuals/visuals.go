@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"html"
 	"io"
 	"net/http"
@@ -120,7 +121,7 @@ func commonsFiguresLimit(ctx context.Context, params url.Values, limit int) ([]F
 		}
 		if author == "" {
 			if strings.EqualFold(license, "Public domain") || strings.HasPrefix(strings.ToLower(license), "cc0") {
-				author = "作者未标注"
+				author = i18n.Text("Author not labeled", "作者未标注")
 			} else {
 				continue
 			}

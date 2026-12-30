@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/visuals"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"regexp"
 	"strings"
 	"time"
@@ -85,7 +86,7 @@ func (r *responseTools) checkPictures(answer string) string {
 		parseErr := json.Unmarshal([]byte(pictureFence.FindStringSubmatch(block)[1]), &selected)
 		pic, ok := r.pictures[selected.Asset]
 		if parseErr != nil || !ok || len(selected.Observation) > 2000 || selected.Provider != "snapshot" || strings.TrimSpace(selected.Observation) == "" || pic.Save() != nil {
-			return "（未能核对这幅图，已省略。）"
+			return i18n.Text("(Could not verify this image; omitted.)", "（未能核对这幅图，已省略。）")
 		}
 		raw, _ := json.Marshal(pic.Figure)
 		return "\x60\x60\x60learning-visual\n" + string(raw) + "\n\x60\x60\x60"

@@ -2,6 +2,7 @@ package assetstore
 
 import (
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"sort"
@@ -32,7 +33,7 @@ type FeynmanMessage struct {
 }
 
 var ErrFeynmanSessionNotFound = errors.New("feynman session not found")
-var ErrFeynmanReviewUnavailable = errors.New("此轮关联的复习稿已退役。请生成新复习稿后开始新一轮。")
+var ErrFeynmanReviewUnavailable = i18n.NewError("The review draft linked to this round is retired; generate a new review draft to start a new round.", "此轮关联的复习稿已退役。请生成新复习稿后开始新一轮。")
 
 const (
 	maxFeynmanMessages      = 400

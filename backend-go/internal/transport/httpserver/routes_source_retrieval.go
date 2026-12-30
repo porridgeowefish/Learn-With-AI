@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 
 	"github.com/xmz14/lll/backend-go/internal/httpx"
@@ -19,7 +20,7 @@ func (s *Server) handleSourceRetrievalStatus(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if source.Status == "deleted" || source.Status == "tombstoned" {
-		httpx.WriteJSON(w, http.StatusGone, map[string]any{"error": "资料已删除。", "code": "source_deleted"})
+		httpx.WriteJSON(w, http.StatusGone, map[string]any{"error": i18n.Text("The source was deleted.", "资料已删除。"), "code": "source_deleted"})
 		return
 	}
 	status := source.Retrieval

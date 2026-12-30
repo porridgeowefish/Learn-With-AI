@@ -11,6 +11,7 @@ import (
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/learningprofile"
 	"github.com/xmz14/lll/backend-go/internal/platform/config"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"net/http"
 	"strings"
@@ -86,7 +87,7 @@ func (s chatgpt) Search(ctx context.Context, query string) ([]Result, error) {
 	}
 	p := cfg.FindExact(s.providerID)
 	if p == nil || p.Kind != "siwc" {
-		return nil, errors.New("请选择已登录的 ChatGPT 连接")
+		return nil, errors.New(i18n.Text("Choose a logged-in ChatGPT connection.", "请选择已登录的 ChatGPT 连接"))
 	}
 	ctx, cancel := context.WithTimeout(ctx, config.ModelGenerationTimeout)
 	defer cancel()
@@ -103,7 +104,7 @@ func (s chatgpt) Search(ctx context.Context, query string) ([]Result, error) {
 	if e != nil {
 		return nil, e
 	}
-	return []Result{{Title: "联网检索结果", Snippet: out.String()}}, nil
+	return []Result{{Title: i18n.Text("Web search results", "联网检索结果"), Snippet: out.String()}}, nil
 }
 
 type zhipu struct {
@@ -164,7 +165,7 @@ func (z zhipu) Search(ctx context.Context, query string) ([]Result, error) {
 func FormatResults(results []Result) string {
 	var out strings.Builder
 	if len(results) == 0 {
-		return "没有检索到相关结果。"
+		return i18n.Text("No relevant results were found.", "没有检索到相关结果。")
 	}
 	for i, result := range results {
 		fmt.Fprintf(&out, "[%d] %s", i+1, result.Title)

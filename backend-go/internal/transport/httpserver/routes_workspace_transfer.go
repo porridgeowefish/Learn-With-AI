@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"net/http"
 	"os"
@@ -63,7 +64,7 @@ func allowTransfer(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	if transferHeader(r, "Workspace") != "1" {
-		httpx.Error(w, 403, "缺少本地工作区请求标记")
+		httpx.Error(w, 403, i18n.Text("Missing the local-workspace request marker.", "缺少本地工作区请求标记"))
 		return false
 	}
 	return true
@@ -82,7 +83,7 @@ func (s *Server) transferExport(w http.ResponseWriter, r *http.Request) {
 	}
 	f, err := os.CreateTemp("", "lwa-export-*.zip")
 	if err != nil {
-		httpx.Error(w, 500, "无法创建导出文件")
+		httpx.Error(w, 500, i18n.Text("Could not create the export file.", "无法创建导出文件"))
 		return
 	}
 	defer os.Remove(f.Name())
@@ -98,7 +99,7 @@ func (s *Server) transferExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err = f.Seek(0, io.SeekStart); err != nil {
-		httpx.Error(w, 500, "无法读取导出文件")
+		httpx.Error(w, 500, i18n.Text("Could not read the export file.", "无法读取导出文件"))
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -115,11 +116,11 @@ func (s *Server) transferImport(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if id := transferHeader(r, "Operation"); id != "" {
 		if len(id) > 96 {
-			httpx.Error(w, 400, "导入编号过长")
+			httpx.Error(w, 400, i18n.Text("The import number is too long.", "导入编号过长"))
 			return
 		}
 		if _, busy := s.transferCancellations.LoadOrStore(id, cancel); busy {
-			httpx.Error(w, 409, "导入编号已在使用中")
+			httpx.Error(w, 409, i18n.Text("The import number is already in use.", "导入编号已在使用中"))
 			return
 		}
 		defer s.transferCancellations.Delete(id)
@@ -130,7 +131,7 @@ func (s *Server) transferImport(w http.ResponseWriter, r *http.Request) {
 	defer stop()
 	f, err := os.CreateTemp("", "lll-import-*.zip")
 	if err != nil {
-		httpx.Error(w, 500, "无法暂存压缩包")
+		httpx.Error(w, 500, i18n.Text("Could not stage the archive.", "无法暂存压缩包"))
 		return
 	}
 	defer os.Remove(f.Name())
@@ -145,14 +146,14 @@ func (s *Server) transferImport(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var limit *http.MaxBytesError
 		if errors.As(err, &limit) {
-			httpx.Error(w, 413, "压缩包超过大小限制")
+			httpx.Error(w, 413, i18n.Text("The archive exceeds the size limit.", "压缩包超过大小限制"))
 		} else {
-			httpx.Error(w, 400, "无法接收压缩包")
+			httpx.Error(w, 400, i18n.Text("Could not receive the archive.", "无法接收压缩包"))
 		}
 		return
 	}
 	if closeErr != nil {
-		httpx.Error(w, 500, "压缩包暂存失败")
+		httpx.Error(w, 500, i18n.Text("Archive staging failed.", "压缩包暂存失败"))
 		return
 	}
 	release, err := workspacegate.Exclusive(ctx)
@@ -197,7 +198,7 @@ func (s *Server) transferMove(w http.ResponseWriter, r *http.Request) {
 		Parent string `json:"parent"`
 	}
 	if httpx.ReadJSON(r, &req) != nil || !filepath.IsAbs(req.Parent) {
-		httpx.Error(w, 400, "请选择绝对路径的父文件夹")
+		httpx.Error(w, 400, i18n.Text("Choose a parent folder by absolute path.", "请选择绝对路径的父文件夹"))
 		return
 	}
 	release, err := workspacegate.Exclusive(r.Context())
@@ -233,7 +234,7 @@ func (s *Server) cancelTransferImport(w http.ResponseWriter, r *http.Request) {
 	id := transferHeader(r, "Operation")
 	v, ok := s.transferCancellations.Load(id)
 	if !ok {
-		httpx.Error(w, 404, "没有进行中的对应导入")
+		httpx.Error(w, 404, i18n.Text("No import is in progress.", "没有进行中的对应导入"))
 		return
 	}
 	v.(context.CancelFunc)()

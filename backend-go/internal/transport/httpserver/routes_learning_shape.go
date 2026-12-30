@@ -8,6 +8,7 @@ import (
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
 	platformconfig "github.com/xmz14/lll/backend-go/internal/platform/config"
 	filesystem "github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -248,11 +249,11 @@ func (s *Server) handlePutDisciplineLearningPlan(w http.ResponseWriter, r *http.
 	if revision := r.Header.Get("If-Match"); revision != "" {
 		current, err := workspace.ReadLearningPlan(filepath.Join(root, "learning-plan.json"))
 		if err != nil {
-			httpx.Error(w, 500, "读取学习计划失败")
+			httpx.Error(w, 500, i18n.Text("Could not read the study plan.", "读取学习计划失败"))
 			return
 		}
 		if revision != `"`+current.UpdatedAt+`"` {
-			httpx.Error(w, 409, "计划已有更新，请重新打开后调整。")
+			httpx.Error(w, 409, i18n.Text("The plan was updated elsewhere; reopen and adjust.", "计划已有更新，请重新打开后调整。"))
 			return
 		}
 	}
@@ -312,7 +313,7 @@ func (s *Server) handlePutDisciplineLearningPlan(w http.ResponseWriter, r *http.
 			SourceID:      item.ID,
 			Outcome:       "completed",
 			ActivityDelta: 1,
-			Title:         "完成学习任务",
+			Title:         i18n.Text("Learning task completed", "完成学习任务"),
 			Detail:        item.TopicTitle,
 		}); err != nil {
 			httpx.Error(w, http.StatusInternalServerError, "record_learning_task_activity")

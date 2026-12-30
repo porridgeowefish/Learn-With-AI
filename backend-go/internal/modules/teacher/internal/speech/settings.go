@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,17 +73,17 @@ func SaveVoiceConfiguration(ctx context.Context, settings VoiceSettings) (VoiceS
 		settings.Python = strings.TrimSpace(settings.Python)
 		settings.Model = strings.TrimSpace(settings.Model)
 		if !localVoiceFilesAvailable(settings.Python, settings.Model) {
-			return VoiceSettings{}, errors.New("请输入可用的 Python 可执行文件和完整模型目录的绝对路径。")
+			return VoiceSettings{}, errors.New(i18n.Text("Enter the absolute path of a working Python executable and a complete model directory.", "请输入可用的 Python 可执行文件和完整模型目录的绝对路径。"))
 		}
 		ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, settings.Python, "-I", "-B", "-c", localVoiceScript, settings.Model, "--check")
 		prepareVoiceCommand(cmd)
 		if err := cmd.Run(); err != nil {
-			return VoiceSettings{}, errors.New("未能加载 Faster Whisper。请检查所选 Python 是否已安装 Faster Whisper，以及模型是否完整。")
+			return VoiceSettings{}, errors.New(i18n.Text("Failed to load Faster Whisper; check that the selected Python has it installed and the model is complete.", "未能加载 Faster Whisper。请检查所选 Python 是否已安装 Faster Whisper，以及模型是否完整。"))
 		}
 	default:
-		return VoiceSettings{}, errors.New("请选择本机语音引擎。")
+		return VoiceSettings{}, errors.New(i18n.Text("Choose a local speech engine.", "请选择本机语音引擎。"))
 	}
 	if err := ctx.Err(); err != nil {
 		return VoiceSettings{}, err

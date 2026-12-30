@@ -18,6 +18,7 @@ import {
   type AssistantCreditUsage, type ReviewProgress, type SavedSession,
 } from './api';
 import s from './LearningAssistant.module.css';
+import { t, formatLocale } from '@/shared/lib/i18n';
 
 const STORAGE_PREFIX = 'lwa.study-assistant.v2:';
 const confirmation = /^(?:(?:好(?:的)?|没问题)[，,、 ]*)?(?:(?:我)?确认(?:这个|这份|该)?(?:学习)?(?:计划|方案)?|同意(?:这个|这份)?(?:计划|方案)?|(?:就)?按(?:照)?(?:这个|这份)?(?:计划|方案)?(?:来|安排|执行)|可以[，,、 ]*(?:创建|开始)(?:学习主题|课程)?|就这么定了)\s*[。！!]?$/;
@@ -38,12 +39,12 @@ function toConversationMessage(item: Message): ConversationMessage {
 
 function notesForFolder(title: string) {
   return [
-    '请帮我为目录「' + title + '」梳理学习目标，并在目标明确后制定学习计划。',
-    '我想学会：',
-    '我已经掌握：',
-    '学习周期或截止日：',
-    '每周可学的日子、每次可用时长：',
-    '参考资料：',
+    t('请帮我为目录「') + title + t('」梳理学习目标，并在目标明确后制定学习计划。'),
+    t('我想学会：'),
+    t('我已经掌握：'),
+    t('学习周期或截止日：'),
+    t('每周可学的日子、每次可用时长：'),
+    t('参考资料：'),
   ].join('\n');
 }
 
@@ -55,10 +56,10 @@ export function LearningAssistant() {
   const [search] = useSearchParams();
   const folderId = search.get('folder') || undefined;
   const folders = useFolders();
-  if (health.isPending || (folderId && folders.isPending)) return <div className={chatStyles.loading} role="status">正在准备对话…</div>;
+  if (health.isPending || (folderId && folders.isPending)) return <div className={chatStyles.loading} role="status">{t('正在准备对话…')}</div>;
   const folder = folders.data?.folders.find(item => item.id === folderId);
-  if (folderId && !folder) return <div className={chatStyles.loading} role="alert">找不到要规划的目录。<Link to="/">返回学习助手</Link></div>;
-  if (!workspace) return <div role="alert">工作区暂时不可用。<button onClick={() => void health.refetch()}>重试</button></div>;
+  if (folderId && !folder) return <div className={chatStyles.loading} role="alert">{t('找不到要规划的目录。')}<Link to="/">{t('返回学习助手')}</Link></div>;
+  if (!workspace) return <div role="alert">{t('工作区暂时不可用。')}<button onClick={() => void health.refetch()}>{t('重试')}</button></div>;
   const scope = STORAGE_PREFIX + workspace + (folderId ? ':folder:' + folderId : '');
   const requested = search.get('session') ?? '';
   const sessionId = validSessionId(requested) ? requested : '';
@@ -76,8 +77,8 @@ function StudySessionLoader(props: ChatSessionProps) {
     queryFn: () => readAssistantSession(props.sessionId, props.folderId),
     retry: false,
   });
-  if (isPending) return <div className={chatStyles.loading} role="status">正在打开对话…</div>;
-  if (isError && data === undefined) return <div role="alert">历史会话暂时无法读取。<button onClick={() => void refetch()}>重试</button></div>;
+  if (isPending) return <div className={chatStyles.loading} role="status">{t('正在打开对话…')}</div>;
+  if (isError && data === undefined) return <div role="alert">{t('历史会话暂时无法读取。')}<button onClick={() => void refetch()}>{t('重试')}</button></div>;
   return <StudyChat {...props} saved={data ?? null} />;
 }
 
@@ -182,7 +183,7 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
   }, [activeReview, reviews, waiting, store]);
 
   function showFailure(problem: unknown) {
-    const detail = problem instanceof Error ? problem.message : '暂时无法继续，请重试。';
+    const detail = problem instanceof Error ? t(problem.message) : t('暂时无法继续，请重试。');
     if (store.getState().waiting === 'reply') {
       const failure = problem instanceof ApiError && problem.body && typeof problem.body === 'object'
         ? problem.body as { failureCode?: string; creditUsage?: AssistantCreditUsage } : undefined;
@@ -206,8 +207,8 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
     setMessages(previous => previous.some(entry => entry.id === item.id + ':created') ? previous : [
       ...previous, { id: item.id + ':created', role: 'assistant', created,
         content: folderId
-          ? '已在「' + folderName + '」目录中创建「' + created.title + '」，并将 ' + created.planned + ' 个学习单元排进学习日历。'
-          : '「' + created.title + '」已经加入学习库。我把 ' + created.planned + ' 个单元排进了学习日历，你可以从目录进入课堂。' },
+          ? t('已在「') + folderName + t('」目录中创建「') + created.title + t('」，并将 ') + created.planned + t(' 个学习单元排进学习日历。')
+          : '「' + created.title + t('」已经加入学习库。我把 ') + created.planned + t(' 个单元排进了学习日历，你可以从目录进入课堂。') },
     ]);
     void client.invalidateQueries({ queryKey: qk.projects.all() });
     void client.invalidateQueries({ queryKey: qk.folders.all() });
@@ -218,9 +219,9 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
     const content = text.trim();
     if ((!content && !attachments.length) || (!voiceReady && (media.pending || media.hasRecording || voiceBusy.current)) || cloud.isPending || settings.isPending) return;
     follow.current = true;
-    const user = { ...message('user', content || '请参考我发来的资料，和我讨论怎样安排学习。'),
+    const user = { ...message('user', content || t('请参考我发来的资料，和我讨论怎样安排学习。')),
       attachmentNames: attachments.map(file => file.partial
-        ? file.name + (file.unread?.length ? '（未识别的页：' + file.unread.join('、') + '）' : '（部分识别）')
+        ? file.name + (file.unread?.length ? t('（未识别的页：') + file.unread.join('、') + '）' : t('（部分识别）'))
         : file.name),
       studyAttachments: attachments.map(({ name, text, documentId }) => ({ name, text, documentId })),
     };
@@ -281,15 +282,15 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
   return <div className={chatStyles.teacher} data-tour="welcome"><div className={chatStyles.conversationPane}>
     <header className={s.sessionBar}>
       <button className={s.secondary} type="button" aria-expanded={historyOpen} aria-controls="assistant-history"
-        onClick={() => setHistoryOpen(open => !open)}>历史会话</button>
-      <button className={s.secondary} type="button" onClick={() => openSession(crypto.randomUUID())}>新对话</button>
-      {historyOpen && <div id="assistant-history" className={s.history} aria-label="历史会话">
-        {remoteHistory.isError && <p role="alert">工作区历史暂时无法读取。<button type="button" onClick={() => void remoteHistory.refetch()}>重试</button></p>}
-        {history.length === 0 ? <p>{remoteHistory.isPending ? '正在读取历史会话…' : remoteHistory.isError ? '当前浏览器没有历史记录。' : '还没有历史会话。'}</p> : <ul>
+        onClick={() => setHistoryOpen(open => !open)}>{t('历史会话')}</button>
+      <button className={s.secondary} type="button" onClick={() => openSession(crypto.randomUUID())}>{t('新对话')}</button>
+      {historyOpen && <div id="assistant-history" className={s.history} aria-label={t('历史会话')}>
+        {remoteHistory.isError && <p role="alert">{t('工作区历史暂时无法读取。')}<button type="button" onClick={() => void remoteHistory.refetch()}>{t('重试')}</button></p>}
+        {history.length === 0 ? <p>{remoteHistory.isPending ? t('正在读取历史会话…') : remoteHistory.isError ? t('当前浏览器没有历史记录。') : t('还没有历史会话。')}</p> : <ul>
           {history.map(item => <li key={item.id}><button type="button"
             aria-current={item.id === sessionId ? 'true' : undefined} onClick={() => openSession(item.id)}>
             <span>{item.title}</span>
-            {!!item.updatedAt && <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString()}</time>}
+            {!!item.updatedAt && <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString(formatLocale())}</time>}
           </button></li>)}
         </ul>}
       </div>}
@@ -301,97 +302,97 @@ function StudyChat({ scope, storageKey, sessionId, folderId, folderName, saved }
       <div className={chatStyles.transcriptContent}>
         {messages.length === 0 ? <section className={s.welcome}>
           <div className={s.emblem}><Icon name="book" size={29} /></div>
-          <h1>{folderName ? "规划「" + folderName + "」" : "学习助手"}</h1>
-          <p>{folderId ? '告诉我你想学什么、有多少时间。参考资料栏可以填「无」；有资料时，可拖入对话框，我会结合资料帮你确定学习目标。'
-            : '告诉我你想学什么。我们可以一起拆解课程、制定计划，再把每个学习单元排进日历。'}</p>
+          <h1>{folderName ? t('规划「{name}」', { name: folderName }) : t('学习助手')}</h1>
+          <p>{folderId ? t('告诉我你想学什么、有多少时间。参考资料栏可以填「无」；有资料时，可拖入对话框，我会结合资料帮你确定学习目标。')
+            : t('告诉我你想学什么。我们可以一起拆解课程、制定计划，再把每个学习单元排进日历。')}</p>
           {!folderId && <div className={s.starters}>{starters.map(text => <button type="button" key={text}
             disabled={cloud.isPending || settings.isPending} onClick={() => send(text)}>
-            <Icon name="zap" size={15} />{text}<span aria-hidden="true">→</span>
+            <Icon name="zap" size={15} />{t(text)}<span aria-hidden="true">→</span>
           </button>)}</div>}
-        </section> : <div role="log" aria-label="学习助手对话" aria-live="off">
-          {messages.map(item => <TeacherMessage key={item.id} slug="" message={toConversationMessage(item)} speaker="学习助手"
+        </section> : <div role="log" aria-label={t('学习助手对话')} aria-live="off">
+          {messages.map(item => <TeacherMessage key={item.id} slug="" message={toConversationMessage(item)} speaker={t('学习助手')}
             sourceNames={noSourceNames} reasoningOpen={false} setReasoningOpen={openReasoning} feedback={false} notice={item.errorDetails}>
               {!!item.attachmentNames?.length && <small className={s.attachmentNames}>{item.attachmentNames.join('、')}</small>}
               {item.links?.map(link => <div key={link.url} className={s.evidence}>
                 <Link to={link.url}>{link.title}</Link>{link.quote && <blockquote>{link.quote}</blockquote>}
               </div>)}
-              {item.proposal && <section className={s.proposal} aria-label="课程方案">
+              {item.proposal && <section className={s.proposal} aria-label={t('课程方案')}>
                 <h2>{item.proposal.title}</h2>
                 <ol>{item.proposal.units.map(unit => <li key={unit.title}>
-                  <time dateTime={unit.date}>{unit.date.slice(5).replace('-', '月')}日</time>
-                  <div><strong>{unit.title}</strong><p>{unit.goal}</p>{!!unit.steps?.length && <ul>{unit.steps.map(step => <li key={step}>{step}</li>)}</ul>}<p>复习任务：{unit.reviewTask}</p></div>
+                  <time dateTime={unit.date}>{new Date(unit.date).toLocaleDateString(formatLocale(), { month: 'short', day: 'numeric' })}</time>
+                  <div><strong>{unit.title}</strong><p>{unit.goal}</p>{!!unit.steps?.length && <ul>{unit.steps.map(step => <li key={step}>{step}</li>)}</ul>}<p>{t('复习任务：')}{unit.reviewTask}</p></div>
                 </li>)}</ol>
-                {proposal?.id === item.id && <button type="button" className={s.secondary} disabled={!!waiting || !!failed} onClick={() => setEditingPlan(true)}>调整安排</button>}
+                {proposal?.id === item.id && <button type="button" className={s.secondary} disabled={!!waiting || !!failed} onClick={() => setEditingPlan(true)}>{t('调整安排')}</button>}
                 {editingPlan && proposal?.id === item.id && <DraftEditor course={item.proposal} close={() => setEditingPlan(false)}
                   change={course => setMessages(previous => previous.map(entry => entry.id === item.id ? { ...entry, proposal: course } : entry))} />}
                 {proposal?.id === item.id && <button className={s.primary} type="button" disabled={!!waiting || !!failed}
                   onClick={() => enqueue({ id: item.id, label: item.proposal!.title, kind: 'course', run: () => saveCourse(item), onError: showFailure })}>
-                  {folderId ? '确认并创建到目录' : '确认并创建学习主题'}
+                  {folderId ? t('确认并创建到目录') : t('确认并创建学习主题')}
                 </button>}
               </section>}
               {item.created && <div className={s.links}>
-                <Link to={"/project/" + item.created.slug}>打开课程目录 <span aria-hidden="true">↗</span></Link>
-                <Link to="/learning-calendar">查看学习日历 <span aria-hidden="true">↗</span></Link>
+                <Link to={"/project/" + item.created.slug}>{t('打开课程目录 ')}<span aria-hidden="true">↗</span></Link>
+                <Link to="/learning-calendar">{t('查看学习日历 ')}<span aria-hidden="true">↗</span></Link>
               </div>}
           </TeacherMessage>)}
-          {waiting === 'reply' && <TeacherMessage slug="" message={waitingMessage} speaker="学习助手" streaming feedback={false}
+          {waiting === 'reply' && <TeacherMessage slug="" message={waitingMessage} speaker={t('学习助手')} streaming feedback={false}
             sourceNames={noSourceNames} reasoningOpen={false} setReasoningOpen={openReasoning} />}
         </div>}
-        {waiting === 'course' && <div role="status" className={chatStyles.loading}>正在保存课程和日历…</div>}
+        {waiting === 'course' && <div role="status" className={chatStyles.loading}>{t('正在保存课程和日历…')}</div>}
       </div>
     </div>
     <div className={chatStyles.composerDock}>
       {activeReview ? <div className={s.review} role="status">
-        <span>{reviews?.find(item => item.id === activeReview.reviewId)?.title} · {activeReview.reviewStage === 'output' ? '用自己的话解释或应用' : '快速回忆'}</span>
+        <span>{reviews?.find(item => item.id === activeReview.reviewId)?.title} · {activeReview.reviewStage === 'output' ? t('用自己的话解释或应用') : t('快速回忆')}</span>
         <button className={s.secondary} disabled={!!waiting || !!failed} onClick={() => {
           store.setState({ activeReview: undefined });
           dismiss();
-        }}>退出复习</button>
-      </div> : suggested && !waiting && !failed && <aside className={s.review} aria-label="学习助手复习邀请">
-        <span><strong>一起复习「{suggested.title}」吧</strong>
-          <small>{suggested.course && suggested.course + ' · '}先做一道小题，再用自己的话讲一讲。</small>
+        }}>{t('退出复习')}</button>
+      </div> : suggested && !waiting && !failed && <aside className={s.review} aria-label={t('学习助手复习邀请')}>
+        <span><strong>{t('一起复习「')}{suggested.title}{t('」吧')}</strong>
+          <small>{suggested.course && suggested.course + ' · '}{t('先做一道小题，再用自己的话讲一讲。')}</small>
         </span>
         <button className={s.primary} disabled={!!input.trim() || !!attachments.length || media.pending || media.hasRecording || cloud.isPending || settings.isPending}
-          title={input.trim() || attachments.length ? '请先处理当前草稿和附件' : undefined}
+          title={input.trim() || attachments.length ? t('请先处理当前草稿和附件') : undefined}
           onClick={() => {
             clearSelection();
-            send('现在来复习「' + suggested.title + '」。', { reviewId: suggested.id, reviewStage: 'start' });
-          }}>现在复习</button>
-        <button className={s.secondary} onClick={() => { clearSelection(); dismiss(); }}>今天不再提醒</button>
+            send(t('现在来复习「') + suggested.title + '」。', { reviewId: suggested.id, reviewStage: 'start' });
+          }}>{t('现在复习')}</button>
+        <button className={s.secondary} onClick={() => { clearSelection(); dismiss(); }}>{t('今天不再提醒')}</button>
       </aside>}
       {error && <div className={chatStyles.error} role="alert">{error}</div>}
-      {saveError && <div className={chatStyles.error} role="alert">历史会话保存失败。{saveError} <button type="button" onClick={() => void persist()}>重试保存</button></div>}
+      {saveError && <div className={chatStyles.error} role="alert">{t('历史会话保存失败。')}{saveError} <button type="button" onClick={() => void persist()}>{t('重试保存')}</button></div>}
       {failed && <div className={chatStyles.failureActions}>
-        <button type="button" onClick={() => resolveFailure(true)}>重试</button>
-        <button type="button" onClick={() => resolveFailure(false)}>跳过失败消息</button>
+        <button type="button" onClick={() => resolveFailure(true)}>{t('重试')}</button>
+        <button type="button" onClick={() => resolveFailure(false)}>{t('跳过失败消息')}</button>
       </div>}
-      {queue.length > 0 && <section className={s.queue} aria-label="待发送消息">
-        <strong role="status">{failed ? '队列已暂停' : '等待发送'} · {queue.length} 条</strong>
+      {queue.length > 0 && <section className={s.queue} aria-label={t('待发送消息')}>
+        <strong role="status">{failed ? t('队列已暂停') : t('等待发送')} · {queue.length}{t(' 条')}</strong>
         <ol>{queue.map(item => <li key={item.id}>
           <span>{item.label}</span>
-          <button className={s.secondary} type="button" aria-label={'取消发送：' + item.label} onClick={() => remove(item.id)}>取消</button>
+          <button className={s.secondary} type="button" aria-label={t('取消发送：') + item.label} onClick={() => remove(item.id)}>{t('取消')}</button>
         </li>)}</ol>
       </section>}
       <ChatComposerFrame tour="assistant-composer" input={input} onInput={setInput} textareaRef={textbox}
         onSend={() => { if (media.hasRecording) void finishVoice(true); else send(); }}
         onDrop={media.onDrop} onPaste={media.onPaste}
-        label="给学习助手发消息" placeholder="今天想学点什么？">
-        <ChatMediaInput media={media} sourceTitle="资料正文已保存，学习助手会参考附件内容">
-          <TeacherModelPicker label="选择学习助手模型" status={cloud.data} selected={providerId}
+        label={t('给学习助手发消息')} placeholder={t('今天想学点什么？')}>
+        <ChatMediaInput media={media} sourceTitle={t('资料正文已保存，学习助手会参考附件内容')}>
+          <TeacherModelPicker label={t('选择学习助手模型')} status={cloud.data} selected={providerId}
             localModels={providers.map(provider => ({ id: provider.id, label: provider.name ? `${provider.name} · ${provider.model}` : provider.model }))}
             onSelect={model => store.setState({ model })} />
-          {!!efforts.length && <select className={chatStyles.modelSelect} aria-label="思考强度"
-            title="调整模型在回答前用于推理的计算量" value={effort} onChange={event => selectEffort(event.target.value)}>
-            <option value="">思考：模型默认</option>
-            {efforts.map(value => <option key={value} value={value}>思考：{effortNames[value] ?? value}</option>)}
+          {!!efforts.length && <select className={chatStyles.modelSelect} aria-label={t('思考强度')}
+            title={t('调整模型在回答前用于推理的计算量')} value={effort} onChange={event => selectEffort(event.target.value)}>
+            <option value="">{t('思考：模型默认')}</option>
+            {efforts.map(value => <option key={value} value={value}>{t('思考：')}{t(effortNames[value] ?? value)}</option>)}
           </select>}
           <ChatMicrophone media={media} onStop={() => void finishVoice(false)} />
-          <ChatSendButton label={media.hasRecording ? '转写并发送' : waiting || failed ? '排队' : '发送'}
+          <ChatSendButton label={media.hasRecording ? t('转写并发送') : waiting || failed ? t('排队') : t('发送')}
             disabled={media.pending || media.voicePending || cloud.isPending || settings.isPending || (!input.trim() && !attachments.length && !media.hasRecording)} />
         </ChatMediaInput>
         {(media.hasRecording || media.voicePending) && <div className={chatStyles.voiceStatus}>
-          <span>{media.recording ? '录音中 · 停止转写可编辑，也可直接发送' : media.voicePending ? '正在完成转写…' : '录音已停止，可重试转写'}</span>
-          <button type="button" onClick={() => { voiceVersion.current++; voiceBusy.current = false; media.cancelRecording(); }}>取消录音</button>
+          <span>{media.recording ? t('录音中 · 停止转写可编辑，也可直接发送') : media.voicePending ? t('正在完成转写…') : t('录音已停止，可重试转写')}</span>
+          <button type="button" onClick={() => { voiceVersion.current++; voiceBusy.current = false; media.cancelRecording(); }}>{t('取消录音')}</button>
         </div>}
       </ChatComposerFrame>
     </div>

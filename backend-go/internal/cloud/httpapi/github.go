@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/xmz14/lll/backend-go/internal/cloud/auth"
 	"github.com/xmz14/lll/backend-go/internal/cloud/store"
@@ -41,10 +42,10 @@ func (s *Server) EnableGitHub(g *auth.GitHub) {
 		q := r.URL.Query()
 		if err := g.Callback(r.Context(), q.Get("state"), q.Get("code")); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			_, _ = io.WriteString(w, "GitHub 授权未完成。请回到 Learn-With-AI 查看详情。")
+			_, _ = io.WriteString(w, authPageText(r, "GitHub authorization was not completed. Return to Learn-With-AI for details.", "GitHub 授权未完成。请回到 Learn-With-AI 查看详情。"))
 			return
 		}
-		_, _ = io.WriteString(w, "GitHub 授权已完成。请回到 Learn-With-AI。")
+		_, _ = io.WriteString(w, authPageText(r, "GitHub authorization completed. Return to Learn-With-AI.", "GitHub 授权已完成。请回到 Learn-With-AI。"))
 	})
 	s.mux.HandleFunc("POST /v1/auth/github/email/send", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ FlowID, Verifier string }
@@ -90,4 +91,23 @@ func (s *Server) EnableGitHub(g *auth.GitHub) {
 			writeSession(w, session, err)
 		}
 	})
+}
+
+// authPageText picks the callback page language from the browser's Accept-Language.
+func authPageText(r *http.Request, english, chinese string) string {
+	if prefersEnglish(r) {
+		return english
+	}
+	return chinese
+}
+
+func prefersEnglish(r *http.Request) bool {
+	for _, tag := range strings.Split(r.Header.Get("Accept-Language"), ",") {
+		lang := strings.ToLower(strings.TrimSpace(strings.Split(tag, ";")[0]))
+		if lang == "" {
+			continue
+		}
+		return strings.HasPrefix(lang, "en")
+	}
+	return false
 }

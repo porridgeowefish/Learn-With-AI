@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"strconv"
 	"strings"
@@ -246,7 +247,7 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		if n.name.Space == mathNS && (n.name.Local == "oMath" || n.name.Local == "oMathPara") {
 			v, ok := mathLatex(n)
 			if !ok {
-				return "\n[数学结构不确定：" + n.name.Local + "，需对照原件]\n"
+				return i18n.Text("\n[Uncertain math structure: "+n.name.Local+", verify against the original]\n", "\n[数学结构不确定："+n.name.Local+"，需对照原件]\n")
 			}
 			return "\n$$" + v + "$$\n"
 		}

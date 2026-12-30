@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"net/http"
 	"net/url"
@@ -187,7 +188,7 @@ func streamResponses(ctx context.Context, p askaiconfig.Provider, in Request, em
 		case "response.output_text.annotation.added":
 			if in.WebSearch && strings.HasPrefix(frame.Annotation.URL, "https://") && !sources[frame.Annotation.URL] {
 				sources[frame.Annotation.URL] = true
-				emit(Event{Type: "text-delta", Delta: "\n来源：" + frame.Annotation.URL + "\n"})
+				emit(Event{Type: "text-delta", Delta: i18n.Text("\nSource: ", "\n来源：") + frame.Annotation.URL + "\n"})
 			}
 		case "response.output_text.delta":
 			emit(Event{Type: "text-delta", Delta: frame.Delta})
@@ -233,7 +234,7 @@ func streamResponses(ctx context.Context, p askaiconfig.Provider, in Request, em
 		return errors.New("OpenAI stream ended before response.completed")
 	}
 	if in.WebSearch && !searchCompleted {
-		return errors.New("当前连接未完成联网搜索，请核对模型和账户权限")
+		return errors.New(i18n.Text("The connection did not complete the web search; check the model and account permissions.", "当前连接未完成联网搜索，请核对模型和账户权限"))
 	}
 	return nil
 }

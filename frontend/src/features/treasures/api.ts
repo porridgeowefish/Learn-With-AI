@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { currentLocale } from '@/shared/lib/i18n';
 import { http } from '@/shared/client';
 export interface TreasureItem { id:string; name:string; english:string; kind:'gem'|'shell'; tier:number; form:string; color:string; url:string }
 export interface TreasureReward { id:string; itemId:string; kind:'teacher'|'feynman'|'exchange'; projectSlug:string; projectId:string; projectTitle:string; sourceId:string; messageId:string; createdAt:string; isNew:boolean; seen:boolean; welcome?:boolean; eligible?:boolean; redeemed?:boolean }
@@ -19,6 +20,8 @@ export const rewardActivityNames = ['完成一份练习', '完成一轮对话'] 
 export const tierColors=['#586873','#247d4e','#176fa5','#8746ae','#9e670c'];
 export const tierTextColor=(tier:number)=>`color-mix(in srgb, ${tierColors[tier-1]} 90%, var(--fg))`;
 export const thumbnail=(id:string)=>`/treasures/assets/thumbs/${id}.webp`;
+export const treasureName=(item:{ name:string; english:string })=>currentLocale()==='en'?(item.english||item.name):item.name;
+export const treasureSubtitle=(item:{ name:string; english:string })=>currentLocale()==='en'?item.name:item.english.toUpperCase();
 export const portrait = (id: string) => `/treasures/assets/portraits/${id}.webp`;
 export function useCollection(){return useQuery({queryKey:collectionKey,queryFn:()=>http.get<Collection>('/api/treasures'),staleTime:5000,refetchOnWindowFocus: query => query.state.data?.exchange ? 'always' : false});}
 export const readSource=(id:string)=>http.get<TreasureSource>(`/api/treasures/rewards/${encodeURIComponent(id)}/source`);

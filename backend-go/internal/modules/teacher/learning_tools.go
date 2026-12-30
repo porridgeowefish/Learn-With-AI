@@ -6,6 +6,7 @@ import (
 	"github.com/xmz14/lll/backend-go/internal/modules/activity"
 	"github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/assets"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
 	"sync"
 )
@@ -153,7 +154,7 @@ func (s *LearningTools) PrepareFeynman(slug, id string, in ToolInput) (ToolStrea
 			messages = append(messages, ai.AIMessage{Role: "user", Content: in.Content})
 			last := updated.Messages[len(updated.Messages)-1]
 			learnerID = last.ID
-			s.activity(slug, activity.ProgressEvent{ID: "feynman:" + last.ID, SourceType: "feynman", SourceID: session.SessionID, ActivityDelta: 1, Title: "讲给教师听"})
+			s.activity(slug, activity.ProgressEvent{ID: "feynman:" + last.ID, SourceType: "feynman", SourceID: session.SessionID, ActivityDelta: 1, Title: i18n.Text("Taught-back session", "讲给教师听")})
 		}
 		var text strings.Builder
 		composition, promptErr := BuildFeynmanComposition(ctx, review)

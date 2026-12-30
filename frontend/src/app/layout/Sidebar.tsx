@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useProjectStore, useUiStore } from '@/shared/store';
 import { ChevronDownIcon, PlusIcon } from '@radix-ui/react-icons';
+import { projectTitle, t } from '@/shared/lib/i18n';
 
 import { useDeleteProject, useProjects } from '@/features/projects/api/projects';
 import { useDeleteFolder, useFolders, useSaveFolders } from '@/features/projects/api/folders';
@@ -164,49 +165,49 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={s.sidebar} aria-label="应用导航"><Link to="/" className={s.brand}><img src="/app-icon.png" alt=""/>Learn-With-AI</Link>
+    <aside className={s.sidebar} data-region="app-nav" aria-label={t('应用导航')}><Link to="/" className={s.brand}><img src="/app-icon.png" alt=""/>Learn-With-AI</Link>
       <div className={s.scroll}>
-        <div className={s.section}>快捷入口</div>
+        <div className={s.section}>{t('快捷入口')}</div>
         {QUICK_LINKS.map((q) => (
           <Link key={q.to} to={q.to} className={s.link} aria-current={location.pathname === q.to ? 'page' : undefined}>
             <Icon name={q.icon} size={19} className={s.linkIcon} />
-            {q.label}
+            {t(q.label)}
           </Link>
         ))}
         {location.pathname !== '/' && recentFolder.current && layout.folders.some(folder => folder.id === recentFolder.current) &&
-          <Link className={s.link} to={'/?' + new URLSearchParams({ folder: recentFolder.current })}>继续专题对话</Link>}
+          <Link className={s.link} to={'/?' + new URLSearchParams({ folder: recentFolder.current })}>{t('继续专题对话')}</Link>}
         {location.pathname !== '/' && due ? <Link className={s.link} to={'/?' + new URLSearchParams({ review: due.id })}>
-          <Icon name="book" size={19} className={s.linkIcon} />学习助手邀你复习
+          <Icon name="book" size={19} className={s.linkIcon} />{t('学习助手邀你复习')}
         </Link> : null}
         <div className={s.sectionRow}>
-          <div className={s.section}>学习库</div>
+          <div className={s.section}>{t('学习库')}</div>
           <button
             type="button"
             className={s.iconBtn}
-            title="新建目录"
-            aria-label="新建目录"
+            title={t('新建目录')}
+            aria-label={t('新建目录')}
             onClick={() => setCreating(true)}
           >
             <PlusIcon />
           </button>
         </div>
 
-        {save.isPending && <div className={s.saving}>保存中…</div>}
+        {save.isPending && <div className={s.saving}>{t('保存中…')}</div>}
         {save.isError && (
           <div className={s.saveError} role="alert">
-            分组保存失败：{(save.error as Error).message}（请确认后端已重启）
+            {t('分组保存失败：')}{(save.error as Error).message}{t('（请确认后端已重启）')}
           </div>
         )}
         {deleteFolder.data?.error && (
           <div className={s.saveError} role="alert">
-            {deleteFolder.data.deletedProjectSlugs.length > 0 && `已删除 ${deleteFolder.data.deletedProjectSlugs.length} 个项目。`}
+            {deleteFolder.data.deletedProjectSlugs.length > 0 && t('已删除 {n} 个项目。', { n: deleteFolder.data.deletedProjectSlugs.length })}
             {deleteFolder.data.error}
           </div>
         )}
 
-        {isLoading && <div className={s.muted}>加载中…</div>}
+        {isLoading && <div className={s.muted}>{t('加载中…')}</div>}
         {!isLoading && projects.length === 0 && (
-          <div className={s.muted}>还没有学习内容，可在首页和学习助手讨论。</div>
+          <div className={s.muted}>{t('还没有学习内容，可在首页和学习助手讨论。')}</div>
         )}
 
         {layout.folders.map((f) => {
@@ -219,7 +220,7 @@ export function Sidebar() {
                   type="button"
                   className={s.chevronBtn}
                   onClick={() => toggleFolderCollapsed(f.id)}
-                  aria-label={isOpen ? '收起' : '展开'}
+                  aria-label={isOpen ? t('收起') : t('展开')}
                 >
                   <ChevronDownIcon className={isOpen ? undefined : s.chevronClosed} />
                 </button>
@@ -245,7 +246,7 @@ export function Sidebar() {
                   <button
                     type="button"
                     className={s.folderName}
-                    title="单击收起/展开 · 双击重命名"
+                    title={t('单击收起/展开 · 双击重命名')}
                     onClick={() => toggleFolderCollapsed(f.id)}
                     onDoubleClick={() => {
                       setRenamingId(f.id);
@@ -259,7 +260,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   className={s.iconBtn}
-                  title="删除分组"
+                  title={t('删除分组')}
                   disabled={save.isPending}
                   onClick={() => removeFolder(f)}
                 >
@@ -289,7 +290,7 @@ export function Sidebar() {
                   {!f.mapProjectSlug && <Link className={s.link}
                     to={'/?' + new URLSearchParams({ folder: f.id })}>
                     <Icon name="zap" size={15} className={s.linkIcon} />
-                    去学习助手创建
+                    {t('去学习助手创建')}
                   </Link>}
                   {f.slugOrder.map((slug) => renderProject(slug))}
                 </div>
@@ -299,7 +300,7 @@ export function Sidebar() {
         })}
 
         {uncategorized.length > 0 && layout.folders.length > 0 && (
-          <div className={s.subSection}>未分类</div>
+          <div className={s.subSection}>{t('未分类')}</div>
         )}
         {uncategorized.map((slug) => renderProject(slug))}
 
@@ -307,8 +308,8 @@ export function Sidebar() {
           <input
             className={`${s.folderInput} ${s.createInput}`}
             autoFocus
-            aria-label="目录名称"
-            placeholder="目录名称，回车创建"
+            aria-label={t('目录名称')}
+            placeholder={t('目录名称，回车创建')}
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onCompositionStart={() => { composingFolderName.current = true; }}
@@ -332,19 +333,19 @@ export function Sidebar() {
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}
         title={deleteTarget?.kind === 'folder'
-          ? '删除分组？'
+          ? t('删除分组？')
           : deleteTarget?.projectType === 'discipline-map'
-            ? '删除学习主题？'
-            : '删除学习专题？'}
+            ? t('删除学习主题？')
+            : t('删除学习专题？')}
         description={deleteTarget?.kind === 'folder'
-          ? '分组及组内路线、专题、附件、学习记录和会话将永久删除。'
-          : '这个操作会永久删除项目内的附件、本地文件、学习记录和会话。'}
+          ? t('分组及组内路线、专题、附件、学习记录和会话将永久删除。')
+          : t('这个操作会永久删除项目内的附件、本地文件、学习记录和会话。')}
         size="sm"
         footer={(
           <>
-            <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>取消</Button>
+            <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>{t('取消')}</Button>
             <Button variant="danger" loading={deleting} onClick={confirmDelete}>
-              确认删除
+              {t('确认删除')}
             </Button>
           </>
         )}
@@ -352,12 +353,12 @@ export function Sidebar() {
         <div className={s.deleteSummary}>
           <Icon name="x" size={18} />
           <div>
-            <strong>{deleteTarget?.title}</strong>
-            <span>删除后不能恢复</span>
+            <strong>{t(deleteTarget?.title ?? '')}</strong>
+            <span>{t('删除后不能恢复')}</span>
           </div>
         </div>
         {deleteTarget?.kind === 'folder' && deleteTarget.projectSlugs.length > 0 && (
-          <ul className={s.deleteProjects} aria-label="将删除的项目">
+          <ul className={s.deleteProjects} aria-label={t('将删除的项目')}>
             {deleteTarget.projectSlugs.map(slug => <li key={slug}>{projectBySlug.get(slug)?.title ?? slug}</li>)}
           </ul>
         )}
@@ -429,16 +430,16 @@ function ProjectRow({
     <div className={s.projectRow}>
       <Link to={`/project/${slug}`} className={s.link}>
         <Icon name="folder" size={15} className={s.linkIcon} />
-        <span className={s.title}>{title}</span>
-        <span className={s.projectType}>{projectType === 'discipline-map' ? '主题' : '课堂'}</span>
+        <span className={s.title}>{projectTitle(slug, title)}</span>
+        <span className={s.projectType}>{projectType === 'discipline-map' ? t('主题') : t('课堂')}</span>
       </Link>
       <div className={s.menuWrap}>
         <button
           ref={btnRef}
           type="button"
           className={`${s.menuBtn} ${menuOpen ? s.menuBtnOpen : ''}`}
-          title="学习内容操作"
-          aria-label={`学习内容操作：${title}`}
+          title={t('学习内容操作')}
+          aria-label={`${t('学习内容操作：')}${title}`}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -453,7 +454,7 @@ function ProjectRow({
             <div ref={menuRef} className={s.menu} role="menu" style={menuPos ?? undefined}>
               {projectType === 'system-learning' && (
                 <>
-                  <div className={s.menuLabel}>移到分组</div>
+                  <div className={s.menuLabel}>{t('移到分组')}</div>
                   <button
                     type="button"
                     role="menuitem"
@@ -463,7 +464,7 @@ function ProjectRow({
                       onCloseMenu();
                     }}
                   >
-                    未分类
+                    {t('未分类')}
                   </button>
                   {folders.map((f) => (
                     <button
@@ -488,7 +489,7 @@ function ProjectRow({
                   className={s.menuDanger}
                   onClick={onDelete}
               >
-                {projectType === 'discipline-map' ? '删除学习主题' : '删除学习专题'}
+                {projectType === 'discipline-map' ? t('删除学习主题') : t('删除学习专题')}
               </button>
             </div>
           </>

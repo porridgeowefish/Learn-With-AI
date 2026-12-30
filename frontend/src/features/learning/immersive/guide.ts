@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 // 解密指南完全由本轮抽到的方案生成；示例密文由同一个 encryptChar 推导。
 
 import { encryptChar, encryptSecret, normalizeSecret, type ImmersiveScheme } from './strategy';
@@ -34,28 +35,27 @@ function digitRule(scheme: ImmersiveScheme): GuideRule {
   if (rule.kind === 'mul') {
     const raw = 7 * rule.a + rule.b;
     return {
-      title: '数字位 · 乘加取个位',
-      text: `遇到数字 d：先算 d × ${rule.a}，再加 ${rule.b}，只保留个位。例如 d = 7：7 × ${rule.a} = ${7 * rule.a}，${7 * rule.a} + ${rule.b} = ${raw}，个位是 ${raw % 10}。`,
+      title: t('数字位 · 乘加取个位'),
+      text: t('遇到数字 d：先算 d × {a}，再加 {b}，只保留个位。例如 d = 7：7 × {a} = {product}，{product} + {b} = {raw}，个位是 {last}。', { a: rule.a, b: rule.b, product: 7 * rule.a, raw, last: raw % 10 }),
     };
   }
   const raw = 49 + rule.b;
   return {
-    title: '数字位 · 平方加取个位',
-    text: `遇到数字 d：先算 d × d，再加 ${rule.b}，只保留个位。例如 d = 7：7 × 7 = 49，49 + ${rule.b} = ${raw}，个位是 ${raw % 10}。`,
+    title: t('数字位 · 平方加取个位'),
+    text: t('遇到数字 d：先算 d × d，再加 {b}，只保留个位。例如 d = 7：7 × 7 = 49，49 + {b} = {raw}，个位是 {last}。', { b: rule.b, raw, last: raw % 10 }),
   };
 }
 
 function letterRule(scheme: ImmersiveScheme): GuideRule {
   const { direction, shift } = scheme.letter;
   const right = direction === 'right';
-  const title = `字母位 · 凯撒${right ? '右移' : '左移'} ${shift} 位`;
-  const counting = right ? '向后' : '向前';
-  const boundary = right ? 'A → B 算 1 位，Z 之后再回到 A' : 'A → Z 算 1 位，A 之前回到 Z';
   const fromA = encryptChar('A', scheme);
   const fromZ = encryptChar('Z', scheme);
   return {
-    title,
-    text: `遇到字母：按字母表顺序${counting}数 ${shift} 位（${boundary}）。例如 A → ${fromA}，Z → ${fromZ}。`,
+    title: right ? t('字母位 · 凯撒右移 {shift} 位', { shift }) : t('字母位 · 凯撒左移 {shift} 位', { shift }),
+    text: right
+      ? t('遇到字母：按字母表顺序向后数 {shift} 位（A → B 算 1 位，Z 之后再回到 A）。例如 A → {fromA}，Z → {fromZ}。', { shift, fromA, fromZ })
+      : t('遇到字母：按字母表顺序向前数 {shift} 位（A → Z 算 1 位，A 之前回到 Z）。例如 A → {fromA}，Z → {fromZ}。', { shift, fromA, fromZ }),
   };
 }
 
@@ -64,13 +64,16 @@ function stepFor(ch: string, scheme: ImmersiveScheme): { output: string; note: s
   if (/[0-9]/.test(ch)) {
     const digit = Number(ch);
     const rule = scheme.digit;
-    if (rule.kind === 'mul') {
-      return { output, note: `${digit} × ${rule.a} + ${rule.b} = ${digit * rule.a + rule.b}，取个位 ${output}` };
-    }
-    return { output, note: `${digit} × ${digit} + ${rule.b} = ${digit * digit + rule.b}，取个位 ${output}` };
+    const factor = rule.kind === 'mul' ? rule.a : digit;
+    return { output, note: t('{digit} × {factor} + {b} = {raw}，取个位 {output}', {
+      digit, factor, b: rule.b, raw: digit * factor + rule.b, output,
+    }) };
   }
-  const side = scheme.letter.direction === 'right' ? '右' : '左';
-  return { output, note: `${ch} 向${side}数 ${scheme.letter.shift} 位 → ${output}` };
+  const { direction, shift } = scheme.letter;
+  const note = direction === 'right'
+    ? t('{ch} 向右数 {shift} 位 → {output}', { ch, shift, output })
+    : t('{ch} 向左数 {shift} 位 → {output}', { ch, shift, output });
+  return { output, note };
 }
 
 export function buildGuide(scheme: ImmersiveScheme, actualSecret: string): Guide {
@@ -84,7 +87,7 @@ export function buildGuide(scheme: ImmersiveScheme, actualSecret: string): Guide
     return { index: index + 1, input: ch, output, note };
   });
   return {
-    intro: '密文和原文都是 6 位，从左到右逐位对应，每一位单独计算、互不影响。字母位的结果仍是大写字母，数字位的结果仍是 0～9 的数字。',
+    intro: t('密文和原文都是 6 位，从左到右逐位对应，每一位单独计算、互不影响。字母位的结果仍是大写字母，数字位的结果仍是 0～9 的数字。'),
     digit: digitRule(scheme),
     letter: letterRule(scheme),
     sample: {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -32,7 +33,7 @@ func MigrateCourseBindings(root string) error {
 			continue
 		}
 		if err := migrateCourseBinding(root, slug); err != nil {
-			return fmt.Errorf("课程关联迁移失败 [%s]: %w", slug, err)
+			return fmt.Errorf(i18n.Text("Course association migration failed [%s]: %w", "课程关联迁移失败 [%s]: %w"), slug, err)
 		}
 	}
 	return nil

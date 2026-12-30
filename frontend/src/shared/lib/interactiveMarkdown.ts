@@ -1,4 +1,5 @@
 import { connectPreview } from '../preview/connectPreview';
+import { t } from '@/shared/lib/i18n';
 
 interface InteractiveBlock { id: string; code: string }
 export interface InteractiveRuntime { source: string; css: string }
@@ -25,7 +26,7 @@ export function mountInteractiveBlocks(host: HTMLElement, blocks: InteractiveBlo
     const target = host.querySelector<HTMLElement>(`[data-interactive-id="${block.id}"]`);
     if (!target) continue;
     const fullscreen = document.createElement('button'); fullscreen.type = 'button'; fullscreen.className = 'media-fullscreen-toggle';
-    fullscreen.setAttribute('aria-label', '全屏图示'); fullscreen.setAttribute('title', '全屏图示');
+    fullscreen.setAttribute('aria-label', t('全屏图示')); fullscreen.setAttribute('title', t('全屏图示'));
     const setFullscreen = (enabled: boolean) => {
       target.classList.toggle('media-fullscreen', enabled);
       fullscreen.setAttribute('aria-pressed', String(enabled));
@@ -34,7 +35,7 @@ export function mountInteractiveBlocks(host: HTMLElement, blocks: InteractiveBlo
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setFullscreen(false); };
     const start = () => {
       const iframe = document.createElement('iframe');
-      iframe.title = '交互教学图示';
+      iframe.title = t('交互教学图示');
       iframe.setAttribute('allow', "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'");
       iframe.style.height = '320px';
       window.addEventListener('keydown', escape);
@@ -48,10 +49,10 @@ export function mountInteractiveBlocks(host: HTMLElement, blocks: InteractiveBlo
           stop();
           const error = document.createElement('p');
           error.setAttribute('role', 'alert');
-          error.textContent = '交互图示未响应。';
+          error.textContent = t('交互图示未响应。');
           const retry = document.createElement('button');
           retry.type = 'button';
-          retry.textContent = '重新加载图示';
+          retry.textContent = t('重新加载图示');
           retry.onclick = start;
           target.replaceChildren(error, retry);
         },

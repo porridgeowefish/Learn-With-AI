@@ -3,10 +3,11 @@ package retrieval
 import (
 	"context"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/modules/sources/internal/parser"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"math"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -49,8 +50,6 @@ type index struct {
 }
 
 var headingPattern = regexp.MustCompile(`^(#{1,6})[ \t]+(.+?)\s*$`)
-var pagePattern = regexp.MustCompile(`^第\s*(\d+)\s*页$`)
-var slidePattern = regexp.MustCompile(`^第\s*(\d+)\s*张幻灯片$`)
 
 // EstimateTokens deliberately errs toward larger CJK/math costs and is not a model tokenizer.
 func EstimateTokens(text string) int {
@@ -164,16 +163,8 @@ func scanOutline(ctx context.Context, body string) ([]indexNode, []int, bool, er
 					parent = nodes[stack[len(stack)-1]].ID
 				}
 				node := indexNode{ID: fmt.Sprintf("node_%d", len(nodes)+1), Parent: parent, Title: title, Level: level, Start: offset, End: len(body)}
-				if m := pagePattern.FindStringSubmatch(title); m != nil {
-					n, _ := strconv.Atoi(m[1])
-					node.Unit = &UnitRange{Kind: "page", Start: n, End: n}
-				}
-				if m := slidePattern.FindStringSubmatch(title); m != nil {
-					n, _ := strconv.Atoi(m[1])
-					node.Unit = &UnitRange{Kind: "slide", Start: n, End: n}
-				}
-				if strings.HasPrefix(title, "工作表：") {
-					node.Unit = &UnitRange{Kind: "sheet", Name: strings.TrimPrefix(title, "工作表：")}
+				if kind, n, name := parser.ParseUnitTitle(title); kind != "" {
+					node.Unit = &UnitRange{Kind: kind, Start: n, End: n, Name: name}
 				}
 				nodes = append(nodes, node)
 				stack = append(stack, len(nodes)-1)
@@ -333,14 +324,14 @@ func rangeFor(ix *index, body string, start, end int) Range {
 func display(r Range) string {
 	for _, u := range r.UnitRanges {
 		if u.Kind == "page" {
-			return fmt.Sprintf("第 %d–%d 页", r.UnitRanges[0].Start, r.UnitRanges[len(r.UnitRanges)-1].End)
+			return fmt.Sprintf(i18n.Text("Page %d–%d", "第 %d–%d 页"), r.UnitRanges[0].Start, r.UnitRanges[len(r.UnitRanges)-1].End)
 		}
 		if u.Kind == "slide" {
-			return fmt.Sprintf("第 %d 张幻灯片", u.Start)
+			return fmt.Sprintf(i18n.Text("Slide %d", "第 %d 张幻灯片"), u.Start)
 		}
 		if u.Kind == "sheet" {
-			return "工作表：" + u.Name
+			return i18n.Text("Sheet: ", "工作表：") + u.Name
 		}
 	}
-	return fmt.Sprintf("第 %d–%d 行", r.StartLine, r.EndLine)
+	return fmt.Sprintf(i18n.Text("Rows %d–%d", "第 %d–%d 行"), r.StartLine, r.EndLine)
 }

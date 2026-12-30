@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"net"
 	"net/http"
@@ -67,7 +68,7 @@ func (u *updater) action(w http.ResponseWriter, r *http.Request, action string) 
 	}
 	origin := r.Header.Get("Origin")
 	if net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() || origin != "http://"+r.Host {
-		writeJSON(w, 403, map[string]string{"error": "更新操作仅允许本机应用页面"})
+		writeJSON(w, 403, map[string]string{"error": i18n.Text("Update operations are only allowed from the local app page.", "更新操作仅允许本机应用页面")})
 		return
 	}
 	var e error
@@ -96,7 +97,7 @@ func (u *updater) prepare(automatic ...bool) error {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
-		return errors.New("应用正在退出")
+		return errors.New(i18n.Text("The app is shutting down.", "应用正在退出"))
 	}
 	auto := len(automatic) > 0 && automatic[0]
 	if u.info.Phase == "waiting" {
@@ -113,16 +114,16 @@ func (u *updater) prepare(automatic ...bool) error {
 		return nil
 	}
 	if u.info.Phase == "installing" {
-		return errors.New("正在安装更新")
+		return errors.New(i18n.Text("An update is being installed.", "正在安装更新"))
 	}
 	if !u.info.CanInstall {
-		return errors.New("当前运行方式请下载 Gitee 安装包后更新")
+		return errors.New(i18n.Text("For this run mode, download the Gitee installer and update manually.", "当前运行方式请下载 Gitee 安装包后更新"))
 	}
 	if !u.info.Available || u.info.DownloadURL == "" {
-		return errors.New("Gitee 发行版尚未提供当前系统的安装包")
+		return errors.New(i18n.Text("The Gitee release has no installer for this system yet.", "Gitee 发行版尚未提供当前系统的安装包"))
 	}
 	if len(u.info.parts) == 0 && !allowedUpdateURL(u.info.DownloadURL) {
-		return errors.New("安装包下载地址不受信任")
+		return errors.New(i18n.Text("The installer download address is not trusted.", "安装包下载地址不受信任"))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	u.downloadCancel = cancel
@@ -159,10 +160,10 @@ func (u *updater) download(ctx context.Context, target UpdateInfo) {
 				_ = os.Remove(file)
 			}
 			u.info.Phase = "error"
-			u.info.Error = "下载更新失败，请重试：" + outcome.Error()
+			u.info.Error = i18n.Text("Update download failed, please retry: "+outcome.Error(), "下载更新失败，请重试："+outcome.Error())
 			if errors.Is(outcome, context.Canceled) {
 				u.info.Phase = "idle"
-				u.info.Error = "下载已取消"
+				u.info.Error = i18n.Text("Download cancelled.", "下载已取消")
 			}
 			return
 		}
@@ -194,7 +195,7 @@ func (u *updater) download(ctx context.Context, target UpdateInfo) {
 	partial = filepath.Join(dir, "update.msi.partial")
 	file = filepath.Join(dir, "update.msi")
 	if target.TotalBytes > maxUpdateBytes {
-		outcome = errors.New("安装包超过下载上限")
+		outcome = errors.New(i18n.Text("The installer exceeds the download limit.", "安装包超过下载上限"))
 		return
 	}
 	f, e := os.OpenFile(partial, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
@@ -220,7 +221,7 @@ func (u *updater) download(ctx context.Context, target UpdateInfo) {
 		return
 	}
 	if target.TotalBytes > 0 && target.TotalBytes != written {
-		outcome = errors.New("安装包下载不完整")
+		outcome = errors.New(i18n.Text("The installer download is incomplete.", "安装包下载不完整"))
 		return
 	}
 	if outcome = u.validate(partial, target.Latest); outcome != nil {
@@ -239,7 +240,7 @@ func (u *updater) download(ctx context.Context, target UpdateInfo) {
 
 func (u *updater) downloadPart(ctx context.Context, part releaseAsset, dst io.Writer, written *int64) error {
 	if !allowedUpdateURL(part.URL) {
-		return errors.New("下载分片地址不受信任")
+		return errors.New(i18n.Text("The download chunk address is not trusted.", "下载分片地址不受信任"))
 	}
 	req, e := http.NewRequestWithContext(ctx, http.MethodGet, part.URL, nil)
 	if e != nil {
@@ -251,11 +252,11 @@ func (u *updater) downloadPart(ctx context.Context, part releaseAsset, dst io.Wr
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("Gitee 返回 %d", resp.StatusCode)
+		return fmt.Errorf(i18n.Text("Gitee returned %d", "Gitee 返回 %d"), resp.StatusCode)
 	}
 	total := resp.ContentLength
 	if total > maxUpdateBytes || (part.Size > 0 && total > 0 && total != part.Size) {
-		return errors.New("安装包大小与发行版不符")
+		return errors.New(i18n.Text("The installer size does not match the release.", "安装包大小与发行版不符"))
 	}
 	if part.Size <= 0 && total > 0 {
 		u.mu.Lock()
@@ -270,7 +271,7 @@ func (u *updater) downloadPart(ctx context.Context, part releaseAsset, dst io.Wr
 			count += int64(n)
 			*written += int64(n)
 			if *written > maxUpdateBytes {
-				return errors.New("安装包超过下载上限")
+				return errors.New(i18n.Text("The installer exceeds the download limit.", "安装包超过下载上限"))
 			}
 			if _, e = dst.Write(buf[:n]); e != nil {
 				return e
@@ -287,7 +288,7 @@ func (u *updater) downloadPart(ctx context.Context, part releaseAsset, dst io.Wr
 		}
 	}
 	if (total > 0 && count != total) || (part.Size > 0 && count != part.Size) {
-		return errors.New("安装包分片下载不完整")
+		return errors.New(i18n.Text("An installer chunk download is incomplete.", "安装包分片下载不完整"))
 	}
 	return nil
 }
@@ -320,7 +321,7 @@ func (u *updater) applyMode(ctx context.Context, automatic bool) error {
 	u.mu.Lock()
 	if u.closed || (u.info.Phase != "ready" && !(automatic && u.info.Phase == "waiting")) || !u.info.CanInstall || !newerVersion(u.preparedVersion, u.current) {
 		u.mu.Unlock()
-		return errors.New("请先下载可用的新版本")
+		return errors.New(i18n.Text("Download an available new version first.", "请先下载可用的新版本"))
 	}
 	file, expected := u.prepared, u.preparedHash
 	if !automatic {
@@ -345,7 +346,7 @@ func (u *updater) applyMode(ctx context.Context, automatic bool) error {
 	}
 	fileInfo, e := os.Lstat(file)
 	if e != nil || !fileInfo.Mode().IsRegular() {
-		return invalid(errors.New("安装包已失效，请重新下载"))
+		return invalid(errors.New(i18n.Text("The installer is no longer valid; download it again.", "安装包已失效，请重新下载")))
 	}
 	data, e := os.ReadFile(file)
 	if e != nil {
@@ -353,7 +354,7 @@ func (u *updater) applyMode(ctx context.Context, automatic bool) error {
 	}
 	sum := sha256.Sum256(data)
 	if hex.EncodeToString(sum[:]) != expected {
-		return invalid(errors.New("安装包已改变，请重新下载"))
+		return invalid(errors.New(i18n.Text("The installer has changed; download it again.", "安装包已改变，请重新下载")))
 	}
 	if e = u.validate(file, u.preparedVersion); e != nil {
 		return invalid(e)
@@ -367,13 +368,13 @@ func (u *updater) applyMode(ctx context.Context, automatic bool) error {
 	release, e := workspacegate.Exclusive(wait)
 	if e != nil {
 		if ctx.Err() != nil {
-			return fail(errors.New("自动更新已取消或等待超时，可重试更新"))
+			return fail(errors.New(i18n.Text("The automatic update was cancelled or timed out; you can retry.", "自动更新已取消或等待超时，可重试更新")))
 		}
-		return fail(errors.New("仍有学习或资料任务运行，请结束后重试更新"))
+		return fail(errors.New(i18n.Text("Learning or source tasks are still running; finish them before updating.", "仍有学习或资料任务运行，请结束后重试更新")))
 	}
 	if e = ctx.Err(); e != nil {
 		release(false)
-		return fail(errors.New("自动更新已取消"))
+		return fail(errors.New(i18n.Text("The automatic update was cancelled.", "自动更新已取消")))
 	}
 	u.mu.Lock()
 	u.info.Phase = "installing"

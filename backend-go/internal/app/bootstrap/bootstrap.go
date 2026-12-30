@@ -12,6 +12,7 @@ import (
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
 	"github.com/xmz14/lll/backend-go/internal/modules/treasures"
 	paths "github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"github.com/xmz14/lll/backend-go/internal/transport/httpserver"
 	"time"
 )
@@ -88,7 +89,7 @@ func Build() *App {
 				}
 			}
 		}
-		recordActivity(slug, activity.ProgressEvent{ID: "teacher-response:" + responseID, SourceType: "teacher-response", SourceID: responseID, ActivityDelta: 1, Title: "完成教师对话"})
+		recordActivity(slug, activity.ProgressEvent{ID: "teacher-response:" + responseID, SourceType: "teacher-response", SourceID: responseID, ActivityDelta: 1, Title: i18n.Text("Teacher conversation completed", "完成教师对话")})
 	}
 	return &App{Server: server}
 }

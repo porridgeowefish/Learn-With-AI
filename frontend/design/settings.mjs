@@ -102,6 +102,12 @@ async function importSnapshot({state, request, json}) {
 export async function settings(ctx) {
   const {url,path,method,request,state,json} = ctx;
   const key = path.replace('/api/settings/','');
+  if (path === '/api/locale' && method === 'POST') {
+    const {locale} = await request.json();
+    if (locale !== 'en' && locale !== 'zh') return json({error:{code:'invalid_locale'}}, 400);
+    state.locale = locale;
+    return new Response(null, {status:204});
+  }
   if (path === '/api/settings/learning') {
     state.settings ||= {};
     const saved = state.settings.learning ||= {length:'medium',effort:'medium',showReasoning:true,memoryEnabled:false,search:{enabled:false,provider:'yuanbao',providerId:'',hasKey:false}};

@@ -1,3 +1,4 @@
+import { t } from '@/shared/lib/i18n';
 // Only provider identifiers cross this boundary. Remote URLs never become img
 // sources; the backend resolves the identifier against fixed public hosts.
 export interface LearningFigure {
@@ -26,8 +27,8 @@ export function renderLearningFigure(source: string): string {
     const figure = JSON.parse(source) as LearningFigure;
     if (!figure || !validAsset(figure.provider, figure.asset)) throw new Error('invalid asset');
     // The model identifies a candidate; attribution is obtained independently.
-    return `<figure class="learning-figure" data-learning-figure="true" data-figure-provider="${escapeHTML(figure.provider)}" data-figure-asset="${escapeHTML(figure.asset)}"><figcaption>正在核对图示来源…</figcaption></figure>`;
-  } catch { return '<p class="learning-figure-error">图示信息不完整，暂时无法展示。</p>'; }
+    return `<figure class="learning-figure" data-learning-figure="true" data-figure-provider="${escapeHTML(figure.provider)}" data-figure-asset="${escapeHTML(figure.asset)}"><figcaption>${t('正在核对图示来源…')}</figcaption></figure>`;
+  } catch { return '<p class="learning-figure-error">' + t('图示信息不完整，暂时无法展示。') + '</p>'; }
 }
 
 export function renderVerifiedFigure(source: string): string {
@@ -44,8 +45,8 @@ export function renderVerifiedFigure(source: string): string {
     const licenseURL = publicLink(figure.licenseUrl, ['creativecommons.org', 'opensource.org']);
     const src = `/api/learning/visuals/image?${new URLSearchParams({ provider: figure.provider, asset: figure.asset })}`;
     const license = licenseURL ? `<a href="${escapeHTML(licenseURL)}" target="_blank" rel="noopener noreferrer">${escapeHTML(figure.license)}</a>` : escapeHTML(figure.license);
-    return `<figure class="learning-figure" data-learning-figure="true"><img src="${escapeHTML(src)}" alt="${escapeHTML(figure.title)}" loading="lazy" referrerpolicy="no-referrer"><figcaption><strong>${escapeHTML(figure.title)}</strong><br>${escapeHTML(figure.author)} · ${license} · <a href="${escapeHTML(sourceURL)}" target="_blank" rel="noopener noreferrer">查看来源</a><span class="learning-figure-unavailable" hidden>图示暂时无法加载，可打开来源查看。</span></figcaption></figure>`;
-  } catch { return '<p class="learning-figure-error">图示信息不完整，暂时无法展示。</p>'; }
+    return `<figure class="learning-figure" data-learning-figure="true"><img src="${escapeHTML(src)}" alt="${escapeHTML(figure.title)}" loading="lazy" referrerpolicy="no-referrer"><figcaption><strong>${escapeHTML(figure.title)}</strong><br>${escapeHTML(figure.author)} · ${license} · <a href="${escapeHTML(sourceURL)}" target="_blank" rel="noopener noreferrer">${t('查看来源')}</a><span class="learning-figure-unavailable" hidden>${t('图示暂时无法加载，可打开来源查看。')}</span></figcaption></figure>`;
+  } catch { return '<p class="learning-figure-error">' + t('图示信息不完整，暂时无法展示。') + '</p>'; }
 }
 
 export function mountLearningFigures(host: HTMLElement): () => void {
@@ -74,7 +75,7 @@ export function mountLearningFigures(host: HTMLElement): () => void {
       cleanups.push(() => img.removeEventListener('error', fail));
     }).catch(() => {
       if (disposed) return;
-      holder.textContent = '暂时无法核实图示来源，未展示图片。';
+      holder.textContent = t('暂时无法核实图示来源，未展示图片。');
     });
   });
   return () => { disposed = true; controller.abort(); cleanups.forEach((cleanup) => cleanup()); };

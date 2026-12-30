@@ -1,4 +1,4 @@
-.page { height: 100%; overflow: auto; padding: 35px clamp(24px, 4vw, 62px) 36px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: 'Instrument Sans', 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+.page { height: 100%; overflow: auto; padding: 35px clamp(24px, 4vw, 62px) 36px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: var(--ui-font-family, system-ui, sans-serif); }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .header h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 640; margin: 0 0 6px; letter-spacing: -.025em; line-height: 1.1; }
 .header p, .libraryToolbar p { color: var(--muted); margin: 8px 0 0; font-size: .88rem; }

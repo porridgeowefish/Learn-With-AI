@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	filesystem "github.com/xmz14/lll/backend-go/internal/platform/filesystem"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"io"
 	"mime"
 	"os"
@@ -503,7 +504,7 @@ func (s *Store) PermanentlyDelete(sourceID string, activeReference bool) (Source
 		return Source{}, err
 	}
 	now := time.Now().UTC()
-	source.Status, source.DisplayName, source.CurrentRevisionID = "deleted", "已删除资料", ""
+	source.Status, source.DisplayName, source.CurrentRevisionID = "deleted", i18n.Text("Deleted source", "已删除资料"), ""
 	source.PermanentlyDeleted, source.UpdatedAt = &now, now
 	return source, writeJSON(path, source)
 }

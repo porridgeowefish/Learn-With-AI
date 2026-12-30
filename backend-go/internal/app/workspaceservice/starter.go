@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"os"
 	"path/filepath"
 	"sync"
@@ -14,9 +15,10 @@ import (
 )
 
 const (
-	starterSlug  = "learning-methodology"
-	starterTitle = "学习的方法论"
+	starterSlug = "learning-methodology"
 )
+
+func starterTitle() string { return i18n.Text("Learning methodology", "学习的方法论") }
 
 //go:embed starter-dialogue.json
 var starterDialogue []byte
@@ -104,7 +106,7 @@ func publishStarterProject(root, workspaceID string) error {
 	if err := os.Mkdir(stage, 0700); err != nil {
 		return err
 	}
-	if err := projects.StageLearningProject(stage, starterSlug, starterTitle); err != nil {
+	if err := projects.StageLearningProject(stage, starterSlug, starterTitle()); err != nil {
 		return err
 	}
 	var dialogue struct{ Question, Answer string }
