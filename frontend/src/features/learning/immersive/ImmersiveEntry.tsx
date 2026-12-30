@@ -92,7 +92,7 @@ export function ImmersiveEntry({ immersive }: { immersive: ImmersiveController }
         open={step === 'duration'}
         onOpenChange={(open) => { if (!open) setStep('closed'); }}
         title="设置本次学习时长"
-        description="进入沉浸学习前必须先设置本次时长；到达时间后会自动退出，不需要输入密文。"
+        description="开始后将全屏学习，到点自动退出。Windows 桌面版会置顶并覆盖任务栏，按 Ctrl+Shift+F 可还原窗口，计时继续。"
         submitLabel="开始沉浸"
         onConfirm={(minutes) => immersive.enter(minutes)}
       />

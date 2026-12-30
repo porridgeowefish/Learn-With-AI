@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 42px; flex-wrap: wrap;
   padding: 0 20px;
   border-bottom: 1px solid var(--border);
   background: var(--card);
@@ -177,7 +177,7 @@
   .timerFill { transition: none; }
 }
 @media (max-width: 520px) {
-  .bar { padding: 0 12px; }
+  .bar { padding: 4px 10px; gap: 4px; flex-wrap: wrap; }
   .cells { gap: 4px; }
   .charCell,
   .charInput { width: 34px; height: 38px; }

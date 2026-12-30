@@ -9,9 +9,9 @@ const { once } = require('node:events');
 const { setTimeout: wait } = require('node:timers/promises');
 const { msiIdentity } = require('./windows-msi');
 
-const previousVersion = '0.10.31';
+const previousVersion = '0.10.32';
 const nextVersion = require('../../package.json').version;
-const oldDigest = '38deded2eebcff14abc57f3f53e47d179515943779ee1eb847d3e84b1aca38e6';
+const oldDigest = 'f6f57a8b86b6835b102918c75ea7bd0862598c00d7f2ac2903de169669a843ff';
 const slug = 'installer-upgrade-fixture';
 const title = 'Existing learning project';
 const quote = value => `'${String(value).replaceAll("'", "''")}'`;

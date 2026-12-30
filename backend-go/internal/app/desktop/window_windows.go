@@ -3,6 +3,7 @@
 package desktop
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -183,6 +184,22 @@ func RunWindow(engine *Engine, smokeResult string) error {
 	}
 	// Untrusted links never receive a filesystem or arbitrary process bridge.
 	origin, _ := json.Marshal(engine.URL)
+	study := studyWindow{hwnd: uintptr(view.Window())}
+	key := rand.Text()
+	if err := view.Bind("lllSetStudyWindow", func(token string, active bool) error {
+		if token != key {
+			return errors.New("invalid study window request")
+		}
+		return study.set(active)
+	}); err != nil {
+		return err
+	}
+	view.Init(fmt.Sprintf(`(()=>{
+		if(window!==window.top || location.origin!==%s)return;
+		const set=window.lllSetStudyWindow;
+		window.lllStudyFullscreen=active=>set(%q,active);
+		window.addEventListener('pagehide',()=>window.lllStudyFullscreen(false).catch(()=>{}));
+	})();`, origin, key))
 	view.Init(fmt.Sprintf(`(()=>{const origin=%s;if(window!==window.top||location.origin!==origin)return;document.addEventListener('click',event=>{const a=event.target.closest?.('a[href]');if(!a)return;let u;try{u=new URL(a.href,location.href)}catch{return}if(u.origin!==origin){event.preventDefault();event.stopImmediatePropagation();if(u.protocol==='https:'||u.protocol==='http:')window.lllOpenExternal(u.href).catch(()=>{});}else if(a.target==='_blank'&&!a.download){event.preventDefault();location.href=u.href}},true);window.open=(url)=>{const u=new URL(url,location.href);if(u.origin===origin){location.href=u.href}else if(u.protocol==='https:'||u.protocol==='http:'){window.lllOpenExternal(u.href).catch(()=>{})}return null}})();`, origin))
 	if smokeResult == "" && installedUpdateSupported() {
 		var once sync.Once
@@ -257,7 +274,20 @@ func RunWindow(engine *Engine, smokeResult string) error {
 			return err
 		}
 		// Timers only: requestAnimationFrame is suspended while a window is occluded (CI desktops).
-		view.Init(`window.addEventListener('DOMContentLoaded',()=>{const deadline=Date.now()+40000;const state=()=>{const nav=document.querySelector('aside[aria-label="应用导航"]');const root=document.getElementById('root');const main=root&&root.querySelector('main');return {nav:!!nav,navHeight:nav?nav.getBoundingClientRect().height:0,brand:!!root&&root.textContent.includes('Learn-With-AI'),heading:!!(main&&main.querySelector('h1')),mainHeight:main?main.getBoundingClientRect().height:0,visibility:document.visibilityState,textLength:root?root.textContent.length:0,title:document.title,url:location.href};};const check=()=>{const s=state();if(s.nav&&s.navHeight>0&&s.brand&&s.heading&&s.mainHeight>0){setTimeout(()=>{const id=987654;const done=event=>{const c=event.detail;if(c.id!==id)return;window.removeEventListener('lll-region-capture-result',done);window.lllSmokeReady(JSON.stringify({ok:!c.error&&c.dataUrl?.startsWith('data:image/png;base64,')&&c.dataUrl.length>100&&c.width>0&&c.height>0,...s,captureSize:{width:c.width,height:c.height},captureError:c.error}));};window.addEventListener('lll-region-capture-result',done);window.lllCaptureRegion({id,x:8,y:8,width:Math.min(120,innerWidth-8),height:Math.min(80,innerHeight-8),viewportWidth:innerWidth,viewportHeight:innerHeight}).catch(e=>{window.removeEventListener('lll-region-capture-result',done);window.lllSmokeReady(JSON.stringify({ok:false,...s,captureError:String(e)}));});},300);}else if(Date.now()<deadline){setTimeout(check,100);}else{window.lllSmokeReady(JSON.stringify({ok:false,...s}));}};check();});`)
+		view.Init(`window.addEventListener('DOMContentLoaded',()=>{const deadline=Date.now()+40000;const state=()=>{const nav=document.querySelector('aside[aria-label="应用导航"]');const root=document.getElementById('root');const main=root&&root.querySelector('main');return {nav:!!nav,navHeight:nav?nav.getBoundingClientRect().height:0,brand:!!root&&root.textContent.includes('Learn-With-AI'),heading:!!(main&&main.querySelector('h1')),mainHeight:main?main.getBoundingClientRect().height:0,visibility:document.visibilityState,textLength:root?root.textContent.length:0,title:document.title,url:location.href};};const check=()=>{const s=state();if(s.nav&&s.navHeight>0&&s.brand&&s.heading&&s.mainHeight>0){setTimeout(async ()=>{
+            try {
+                const resize=()=>new Promise(resolve=>setTimeout(resolve,350));
+                await window.lllStudyFullscreen(true);
+                await resize();
+                const covered=Math.abs(innerWidth-screen.width)<=2 && Math.abs(innerHeight-screen.height)<=2;
+                await window.lllStudyFullscreen(false);
+                await resize();
+                if(!covered) throw new Error('study window did not cover monitor');
+            } catch(error) {
+                window.lllSmokeReady(JSON.stringify({ok:false,studyWindowError:String(error)}));
+                return;
+            }
+            const id=987654;const done=event=>{const c=event.detail;if(c.id!==id)return;window.removeEventListener('lll-region-capture-result',done);window.lllSmokeReady(JSON.stringify({ok:!c.error&&c.dataUrl?.startsWith('data:image/png;base64,')&&c.dataUrl.length>100&&c.width>0&&c.height>0,...s,captureSize:{width:c.width,height:c.height},captureError:c.error}));};window.addEventListener('lll-region-capture-result',done);window.lllCaptureRegion({id,x:8,y:8,width:Math.min(120,innerWidth-8),height:Math.min(80,innerHeight-8),viewportWidth:innerWidth,viewportHeight:innerHeight}).catch(e=>{window.removeEventListener('lll-region-capture-result',done);window.lllSmokeReady(JSON.stringify({ok:false,...s,captureError:String(e)}));});},300);}else if(Date.now()<deadline){setTimeout(check,100);}else{window.lllSmokeReady(JSON.stringify({ok:false,...s}));}};check();});`)
 		go func() {
 			select {
 			case <-timer.C:

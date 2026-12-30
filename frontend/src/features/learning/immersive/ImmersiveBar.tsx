@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { useStudyScreen } from './useStudyScreen';
 import { DurationDialog } from './DurationDialog';
 import { UnlockDialog } from './UnlockDialog';
 import type { ImmersiveController } from './useImmersive';
@@ -15,6 +16,8 @@ function formatRemaining(ms: number): string {
 export function ImmersiveBar({ immersive }: { immersive: ImmersiveController }) {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [durationOpen, setDurationOpen] = useState(false);
+  const showUnlock = useCallback(() => setUnlockOpen(true), []);
+  const screen = useStudyScreen(showUnlock);
   const endsAt = immersive.timerEndsAt;
   const [now, setNow] = useState(() => Date.now());
 
@@ -48,6 +51,10 @@ export function ImmersiveBar({ immersive }: { immersive: ImmersiveController }) 
           )}
         </button>
         <span className={s.barSpacer} />
+        {screen.error && <span role="status">{screen.error}</span>}
+        {screen.available && !screen.locked && (
+          <button type="button" className={s.barAction} onClick={screen.restore}>恢复全屏</button>
+        )}
         <button type="button" className={s.barAction} onClick={() => setUnlockOpen(true)}>解锁指南</button>
       </div>
       <DurationDialog

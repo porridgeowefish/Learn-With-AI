@@ -45,7 +45,7 @@ export function UnlockDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="解锁沉浸学习"
-      description="按本轮规则算出 6 位密文，逐格填入才能退出。输入原密码不能解锁。"
+      description="如需跳转，请先按本轮规则算出 6 位密文并解锁。按 Ctrl+Shift+F 仅还原窗口，计时继续。"
       footer={<>
         <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
         <Button variant="primary" type="submit" form="immersive-unlock">解锁并退出</Button>
