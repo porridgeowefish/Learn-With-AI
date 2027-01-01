@@ -83,11 +83,7 @@
   font: inherit;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
-.timerSlot:hover,
-.timerSlot:focus-visible { color: var(--fg); background: var(--surface-sunken); border-color: var(--border); }
-.timerSlot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .timerTrack {
   position: absolute;
   left: 9px;

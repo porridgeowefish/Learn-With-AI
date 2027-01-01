@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/xmz14/lll/backend-go/internal/modules/ai"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher"
+	"github.com/xmz14/lll/backend-go/internal/platform/config"
+	"github.com/xmz14/lll/backend-go/internal/platform/i18n"
 )
 
 func loadStudyMaterials(attachments []studyAttachment) (string, error) {
@@ -68,7 +68,7 @@ func completeStudyTurn(ctx context.Context, gateway ai.Gateway, base ai.GatewayR
 			if err := budget.Fit(&request); err != nil {
 				return "", err
 			}
-			callCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			callCtx, cancel := context.WithTimeout(ctx, config.ModelGenerationTimeout)
 
 			var output strings.Builder
 			err := gateway.Stream(callCtx, request, func(event ai.GatewayEvent) {

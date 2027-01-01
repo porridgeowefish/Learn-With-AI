@@ -8,7 +8,7 @@ on:
       version:
         description: Release version (major.minor.patch or major.minor.patch-experimental.N)
         required: true
-        default: '0.10.40'
+        default: '0.10.41'
       publish:
         description: Publish GitHub Release v<version> from this commit after all smokes pass
         type: boolean

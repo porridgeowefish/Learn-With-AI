@@ -31,7 +31,7 @@ In **Learning library**, click **+** to create a folder. Open the folder and cho
 Open **Teacher → Immersive study** and choose 1 to 600 minutes. The app generates a six-character mix of letters and digits. The unlock guide shows the original, so there’s no need to memorize it. You can also enter your own original. Avoid using an account password.
 
 - The sidebar and tabs disappear while your conversation stays open. On Windows, the full-screen app stays on top.
-- Click the visible countdown to reset it. This preserves your break schedule.
+- Choose the duration before starting. The countdown is read-only, and refreshing the page keeps the original end time.
 - Each 25-minute study period is followed by an optional 5-minute break. The countdown keeps running.
 - When the timer runs out, immersive study ends automatically and your conversation stays open. To leave early, open **Unlock guide**, calculate the six-character exit code, then select **Unlock and exit**. Each new session uses different rules and a different code.
 

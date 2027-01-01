@@ -103,16 +103,6 @@ export function useImmersive(slug: string) {
     return null;
   };
 
-  const setDuration = (minutes: number): string | null => {
-    if (!record?.active) return t('当前不在沉浸学习中。');
-    if (finishIfDue()) return null;
-    const total = durationToMs(minutes);
-    if (total === null) return invalidDuration();
-    const now = Date.now();
-    commit({ ...record, startedAt: startedAt ?? now, timerEndsAt: now + total, timerTotalMs: total });
-    return null;
-  };
-
   const dismissBreak = (breakAt: number) => {
     if (record?.active && !finishIfDue()) commit({ ...record, dismissedBreakAt: breakAt });
   };
@@ -122,7 +112,7 @@ export function useImmersive(slug: string) {
   ), [record?.active, record?.scheme, record?.secret]);
 
   return {
-    record, active, guide, startedAt, timerEndsAt, timerTotalMs, enter, unlock, setDuration, dismissBreak,
+    record, active, guide, startedAt, timerEndsAt, timerTotalMs, enter, unlock, dismissBreak,
     timeUp: current.timeUp, dismissNotice,
   };
 }
