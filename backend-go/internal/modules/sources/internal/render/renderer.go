@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"runtime"
 	"sync"
 	"time"
 
@@ -30,18 +31,24 @@ var poolErr error
 // OCRBatch owns one sequential render job. Use Close on completion or
 // cancellation. Scans are optional and never used for previews or cloud calls.
 type OCRBatch struct {
-	source   []byte
-	checked  bool
-	scans    *pdf.ScanReader
-	input    scanInput
-	instance pdfium.Pdfium
-	document references.FPDF_DOCUMENT
+	source    []byte
+	allowScan bool
+	checked   bool
+	scans     *pdf.ScanReader
+	input     scanInput
+	instance  pdfium.Pdfium
+	document  references.FPDF_DOCUMENT
 }
 
-func NewOCRBatch(document []byte) *OCRBatch { return &OCRBatch{source: document} }
+// NewOCRBatch keeps PDFium rendering on Linux because Tesseract layout analysis
+// can drop lines or degrade CJK recognition on unscaled native scans. Linux
+// still reuses one PDFium document across 8-page batches.
+func NewOCRBatch(document []byte) *OCRBatch {
+	return &OCRBatch{source: document, allowScan: runtime.GOOS != "linux"}
+}
 
 func Render(ctx context.Context, document []byte, page int) ([]byte, error) {
-	b := &OCRBatch{source: document, checked: true}
+	b := &OCRBatch{source: document}
 	defer b.Close()
 	return b.Page(ctx, page)
 }
@@ -126,7 +133,7 @@ func (b *OCRBatch) Page(parent context.Context, page int) (data []byte, err erro
 	if len(b.source) > 100<<20 || page < 1 {
 		return nil, errors.New("render-input-limit")
 	}
-	if !b.checked || b.scans != nil {
+	if b.allowScan && (!b.checked || b.scans != nil) {
 		if native := b.scan(ctx, page); native != nil {
 			return encodePage(ctx, native)
 		}
