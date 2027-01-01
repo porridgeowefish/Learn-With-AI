@@ -121,7 +121,9 @@ func Process(ctx context.Context, st *store.Store, sourceID string) (store.Sourc
 	var parseErr error
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".ppt", ".pptx", ".docx":
-		result, parseErr = parser.ExtractOfficeWithOCR(ctx, path, filename, ocr.ExtractOfficeImage)
+		var reader ocr.Document
+		defer reader.Close()
+		result, parseErr = parser.ExtractOfficeWithOCR(ctx, path, filename, reader.OfficeImage)
 	default:
 		deadline, cancel := context.WithTimeout(ctx, 45*time.Second)
 		defer cancel()

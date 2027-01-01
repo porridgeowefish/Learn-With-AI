@@ -28,7 +28,9 @@ func ChatDocumentErrorCode(err error) string { return parser.ErrorCode(err) }
 // ParseChatDocument keeps parsed text from every section and looks at all PDF
 // pages that are missing text, adding OCR results in their original order.
 func ParseChatDocument(ctx context.Context, path, name string) (ChatDocument, error) {
-	result, err := parser.ExtractOfficeWithOCR(ctx, path, name, ocr.ExtractOfficeImage)
+	var reader ocr.Document
+	defer reader.Close()
+	result, err := parser.ExtractChat(ctx, path, name, reader.OfficeImage)
 	document := ChatDocument{Content: result.Content, Partial: result.Truncated}
 	if result.Structure == nil {
 		return document, err
@@ -67,9 +69,11 @@ func ParseChatDocument(ctx context.Context, path, name string) (ChatDocument, er
 	}
 	sort.Ints(document.Unread)
 	document.Partial = true
-	providerID, _ := ocr.AutomaticPageSelection()
-	provider, providerErr := ocr.ResolvePageProvider(providerID, "")
-	if providerErr != nil || !ocr.IsLocal(provider) {
+	provider, available := reader.LocalProvider(ctx)
+	if ctx.Err() != nil {
+		return document, ctx.Err()
+	}
+	if !available || !ocr.IsLocal(provider) {
 		return document, err
 	}
 	pdf, readErr := os.ReadFile(path)
@@ -90,12 +94,12 @@ func ParseChatDocument(ctx context.Context, path, name string) (ChatDocument, er
 		if imageErr != nil {
 			return nil
 		}
-		page, pageErr := ocr.ExtractPage(ctx, provider, image)
+		page, pageErr := reader.Page(ctx, provider, image)
 		if pageErr == nil && strings.TrimSpace(page.Content) != "" {
 			if sections[number] == "" {
 				sections[number] = fmt.Sprintf(i18n.Text("## Page %d (OCR)\n\n%s", "## 第 %d 页（OCR）\n\n%s"), number, page.Content)
-			} else {
-				sections[number] += i18n.Text("\n\nImage page recognition supplement (OCR)\n\n", "\n\n图像页面识别补充（OCR）\n\n") + page.Content
+			} else if supplement := novelOCRLines(sections[number], page.Content); supplement != "" {
+				sections[number] += i18n.Text("\n\nImage page recognition supplement (OCR)\n\n", "\n\n图像页面识别补充（OCR）\n\n") + supplement
 			}
 			delete(pages, number)
 		} else if pageErr == nil && sections[number] != "" {
@@ -125,4 +129,21 @@ func ParseChatDocument(ctx context.Context, path, name string) (ChatDocument, er
 	sort.Ints(document.Unread)
 	document.Partial = len(document.Unread) > 0 || result.Truncated
 	return document, nil
+}
+
+// A mixed PDF page often returns its native text a second time through OCR.
+// Compare complete lines only. Keep punctuation, numbers, and new duplicates.
+func novelOCRLines(native, recognized string) string {
+	compact := func(s string) string { return strings.Join(strings.Fields(s), "") }
+	known := make(map[string]bool)
+	for line := range strings.SplitSeq(native, "\n") {
+		known[compact(line)] = true
+	}
+	var added []string
+	for line := range strings.SplitSeq(recognized, "\n") {
+		if key := compact(line); key != "" && !known[key] {
+			added = append(added, strings.TrimSpace(line))
+		}
+	}
+	return strings.Join(added, "\n")
 }

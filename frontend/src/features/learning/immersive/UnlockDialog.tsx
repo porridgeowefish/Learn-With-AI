@@ -46,7 +46,7 @@ export function UnlockDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t('解锁沉浸学习')}
-      description={t('如需跳转，请先按本轮规则算出 6 位密文并解锁。按 Ctrl+Shift+F 仅还原窗口，计时继续。')}
+      description={t('原文已列在下方，无需背诵。按本轮规则逐位计算，输入 6 位密文即可退出。')}
       footer={<>
         <Button variant="outline" onClick={() => onOpenChange(false)}>{t('取消')}</Button>
         <Button variant="primary" type="submit" form="immersive-unlock">{t('解锁并退出')}</Button>
@@ -75,7 +75,7 @@ export function UnlockDialog({
               <p>{guide.letter.text}</p>
             </div>
             <div className={s.sample}>
-              <h3>{t('算例（虚构密码 {secret}）', { secret: guide.sample.secret })}</h3>
+              <h3>{t('示例原文 {secret}', { secret: guide.sample.secret })}</h3>
               <p className={s.sampleTotal}>{guide.sample.secret} → {guide.sample.ciphertext}</p>
               <ol className={s.steps}>
                 {guide.sample.steps.map((step) => (

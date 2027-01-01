@@ -129,15 +129,48 @@ function randomScheme(random: RandomSource): ImmersiveScheme {
 }
 
 export function drawScheme(previous?: ImmersiveScheme | null, random: RandomSource = Math.random): ImmersiveScheme {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const candidate = randomScheme(random);
-    if (!previous || !schemeEqual(candidate, previous)) return candidate;
-    if (attempt === 7) {
-      return {
-        ...candidate,
-        letter: { ...candidate.letter, shift: candidate.letter.shift === 7 ? 2 : candidate.letter.shift + 1 },
-      };
-    }
+  const candidate = randomScheme(random);
+  if (!previous) return candidate;
+  const { digit, letter } = candidate;
+  if (digit.b === previous.digit.b) digit.b = digit.b % 9 + 1;
+  if (letter.direction === previous.letter.direction && letter.shift === previous.letter.shift) {
+    letter.shift = letter.shift === 7 ? 2 : letter.shift + 1;
   }
-  return randomScheme(random);
+  return candidate;
+}
+
+function mixedOriginal(previous: string | undefined, random: RandomSource): string {
+  const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  const digits = Array.from('0123456789');
+  const alphabet = [...letters, ...digits];
+  const chars = [pick(letters, random), pick(digits, random)];
+  while (chars.length < SECRET_LENGTH) chars.push(pick(alphabet, random));
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  if (chars.join('') === previous) {
+    const i = chars.findIndex(ch => letters.includes(ch));
+    chars[i] = letters[(letters.indexOf(chars[i]) + 1) % letters.length];
+  }
+  return chars.join('');
+}
+
+type PreviousRound = { secret: string; scheme: ImmersiveScheme | null; ciphertext: string | null };
+
+export function drawRound(previous: PreviousRound | null, original?: string, random: RandomSource = Math.random) {
+  const secret = original ?? mixedOriginal(previous?.secret, random);
+  const { digit, letter } = drawScheme(previous?.scheme, random);
+  // Six distinct offsets give six different codes even for all-digit or all-letter originals.
+  // At most two offsets repeat an old rule, and two more can match a forbidden code.
+  for (let i = 0; i < LETTER_SHIFTS.length; i++) {
+    const b = (digit.b - 1 + i) % ADDENDS.length + 1;
+    const shift = LETTER_SHIFTS[(letter.shift - 2 + i) % LETTER_SHIFTS.length];
+    const last = previous?.scheme;
+    if (last && (last.digit.b === b || (last.letter.direction === letter.direction && last.letter.shift === shift))) continue;
+    const scheme = { digit: { ...digit, b }, letter: { ...letter, shift } };
+    const ciphertext = encryptSecret(secret, scheme);
+    if (ciphertext !== secret && ciphertext !== previous?.ciphertext) return { secret, scheme, ciphertext };
+  }
+  throw new Error('No distinct immersive round');
 }

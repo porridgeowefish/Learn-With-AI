@@ -18,12 +18,40 @@
   align-items: center;
   gap: 10px;
   min-height: 42px; flex-wrap: wrap;
-  padding: 0 20px;
+  padding: 5px 20px;
   border-bottom: 1px solid var(--border);
   background: var(--card);
 }
 .barTitle { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.04em; white-space: nowrap; }
 .barSpacer { flex: 1; }
+.screenError { font-size: 0.78rem; color: var(--muted); }
+.reminder {
+  display: flex;
+  gap: 6px 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--fg);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.breakClock { font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+.reminder button {
+  margin-inline-start: auto;
+  padding: 3px 6px;
+  border: none;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.optional { font-size: .84rem; }
+.optional summary { cursor: pointer; color: var(--accent-ink); }
+.optional > :not(summary) { margin-top: 8px; }
 .barAction {
   padding: 5px 10px;
   border: 1px solid var(--border);
@@ -44,13 +72,14 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 118px;
-  height: 28px;
-  padding: 0 8px;
+  min-width: 6.4rem;
+  min-height: 30px;
+  padding: 2px 9px 6px;
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: var(--muted);
+  color: var(--fg);
   font: inherit;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
@@ -59,9 +88,6 @@
 .timerSlot:hover,
 .timerSlot:focus-visible { color: var(--fg); background: var(--surface-sunken); border-color: var(--border); }
 .timerSlot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.timerReveal { opacity: 0; white-space: nowrap; transition: opacity 0.15s ease; }
-.timerSlot:hover .timerReveal,
-.timerSlot:focus-visible .timerReveal { opacity: 1; }
 .timerTrack {
   position: absolute;
   left: 9px;
@@ -71,12 +97,8 @@
   overflow: hidden;
   border-radius: 2px;
   background: var(--border);
-  opacity: 0;
-  transition: opacity 0.15s ease;
 }
 .timerFill { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width 1s linear; }
-.timerSlot:hover .timerTrack,
-.timerSlot:focus-visible .timerTrack { opacity: 1; }
 
 .form { display: flex; flex-direction: column; gap: 10px; }
 .label { display: block; margin: 0; color: var(--fg); font-size: 0.86667rem; font-weight: 600; }
@@ -94,7 +116,7 @@
   text-transform: uppercase;
 }
 .codeInput:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.codeInput::placeholder { color: var(--muted); opacity: 0.7; letter-spacing: 0.12em; }
+.codeInput::placeholder { color: var(--muted); letter-spacing: normal; text-transform: none; }
 .hint { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
 .error { margin: 0; color: var(--pink); font-size: 0.8rem; line-height: 1.5; }
 
@@ -172,8 +194,6 @@
 .minutesInput:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .timerReveal,
-  .timerTrack,
   .timerFill { transition: none; }
 }
 :global(html:lang(en)) .rowLabel { flex-basis: 5rem; }
@@ -183,5 +203,9 @@
   .compareRow { flex-wrap: wrap; }
   .cells { gap: 4px; }
   .charCell,
-  .charInput { width: 34px; height: 38px; }
+  .charInput { width: min(34px, 10vw); height: 38px; }
+  .reminder { padding: 6px 10px; }
+  .barTitle { display: none; }
+  .barAction { padding-inline: 6px; }
+  .screenError { order: 2; flex-basis: 100%; }
 }

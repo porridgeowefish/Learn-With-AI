@@ -483,6 +483,13 @@ func execute(ctx context.Context, t task, j *store.StructureJob) (string, *parse
 		}
 		return "", nil, nil, err
 	}
+	var reader ocr.Document
+	defer reader.Close()
+	var batch *render.OCRBatch
+	if ocr.IsLocal(provider) {
+		batch = render.NewOCRBatch(document)
+		defer batch.Close()
+	}
 	renderDuration := time.Duration(0)
 	for _, page := range j.Pages {
 		if done[page] {
@@ -500,7 +507,15 @@ func execute(ctx context.Context, t task, j *store.StructureJob) (string, *parse
 			return fail(errors.New("render-batch-limit"))
 		}
 		renderCtx, stop := context.WithTimeout(ctx, min(15*time.Second, remaining))
-		image, e := render.Render(renderCtx, document, page)
+		var image []byte
+		if batch != nil {
+			image, e = batch.Page(renderCtx, page)
+			if (len(completed)+1)%8 == 0 {
+				batch.Close()
+			}
+		} else {
+			image, e = render.Render(renderCtx, document, page)
+		}
 		stop()
 		renderDuration += time.Since(start)
 		if e != nil {
@@ -514,7 +529,7 @@ func execute(ctx context.Context, t task, j *store.StructureJob) (string, *parse
 		if e = t.st.AppendStructureUsage(t.sourceID, j.ID, record); e != nil {
 			return fail(e)
 		}
-		result, callErr := ocr.ExtractPage(ctx, provider, image)
+		result, callErr := reader.Page(ctx, provider, image)
 		record.State = "request-finished"
 		record.Tokens = result.Tokens
 		record.Known = result.Known

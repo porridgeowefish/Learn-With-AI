@@ -20,11 +20,11 @@
 .scroll::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 58%, transparent); }
 
 .foot {
-  border-top: 1px solid var(--border);
-  padding: 6px 10px;
-  font-size: 0.62rem;
-  color: var(--muted);
-  font-family: var(--ui-font-family, system-ui, sans-serif);
+  flex: 0 0 auto;
+  padding: 6px 8px 8px;
+  font-size: 0.9rem;
+  color: var(--fg);
+  font-family: system-ui, "Microsoft YaHei UI", sans-serif;
 }
 
 .section {

@@ -20,7 +20,7 @@
       "path": "learning-prompts/auxiliary/ocr.md"
     },
     {
-      "sha256": "daf8de84f2401980517d5d7eca41f079052c718a29689f6e537683acc730cb82",
+      "sha256": "ddba996c519158d07f5f1c26a8201829b23ecf8019ec5569b1d1327e1a0b032b",
       "variables": [],
       "path": "learning-prompts/auxiliary/project-advice.md"
     },
@@ -50,7 +50,7 @@
       "path": "learning-prompts/discipline-map.md"
     },
     {
-      "sha256": "dedb981291dd3bb39f131eded405939718bf4a63f7cd7a15bb74601925b0a821",
+      "sha256": "84149f4685664f77967bf70418fa15ab37ec0b3d1cbdc085e9260970cecc7deb",
       "variables": [],
       "path": "learning-prompts/feynman/base.md"
     },
@@ -127,12 +127,12 @@
       "path": "learning-prompts/profiles/teacher/feynman.json"
     },
     {
-      "sha256": "f794cceed96b3dee9a8752ddba1a5c9c97bfa8695eea4725770dcd86b93affd7",
+      "sha256": "dedf5740d1de7a716e2883180e4203963ae67af5cd22ea348b8c5878fb990c9c",
       "variables": [],
       "path": "learning-prompts/profiles/teacher/general.json"
     },
     {
-      "sha256": "a241e54499f6f20d4911e3ca06f5fb8112cad693a07fd7cf309dc5917e9e4696",
+      "sha256": "c7b5a12b05c1c5c32266c97d439182403e730a0ba2825f19043f3137a97222d8",
       "variables": [],
       "path": "learning-prompts/README.md"
     },
@@ -159,11 +159,6 @@
       "path": "learning-prompts/teaching/interactive.md"
     },
     {
-      "sha256": "649142c2493bd9410f012d1f4aed5414cf26c2b24c19337a393c90a8eba2a876",
-      "variables": [],
-      "path": "learning-prompts/teaching/response-length.json"
-    },
-    {
       "sha256": "997073e9ef9ea47716fde434a411ac23ad2a79fd71792d7915a9a1397ab3034e",
       "variables": [
         "content",
@@ -173,7 +168,7 @@
       "path": "learning-prompts/teaching/runtime.json"
     },
     {
-      "sha256": "4f87b7e1091058e97fbd0659bd24443361069b9257263bdfa53da0278c2e68b6",
+      "sha256": "9f762ba8551bb6ffe39100178448ae4c4bd492fcfd03daefb06cd386f08b3cec",
       "variables": [],
       "path": "learning-prompts/teaching/teacher.md"
     },

@@ -1,6 +1,8 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, RouteObject, useRoutes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Navigate, RouteObject, useLocation, useNavigate, useNavigationType, useRoutes } from 'react-router-dom';
+import { immersiveResumePath } from '@/features/learning/immersive/storage';
 import { t } from '@/shared/lib/i18n';
+import { useUiStore } from '@/shared/store';
 
 import { AppShell } from '@/app/layout/AppShell';
 
@@ -78,5 +80,34 @@ export const routes: RouteObject[] = [
 // AppRoutes — helper component so App.tsx stays boring. useRoutes needs
 // to be called from inside a <BrowserRouter>, which is mounted in main.
 export function AppRoutes() {
-  return useRoutes(routes);
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const navigate = useNavigate();
+  const immersive = useUiStore(state => state.immersiveActive);
+  const last = useRef(location);
+  const initial = useRef(true);
+  useEffect(() => {
+    const resume = () => {
+      const path = immersiveResumePath();
+      if (path && location.pathname !== path) navigate(path, { replace: true });
+    };
+    if (initial.current) {
+      initial.current = false;
+      resume();
+    }
+    window.addEventListener('pageshow', resume);
+    return () => window.removeEventListener('pageshow', resume);
+  }, [location.pathname, navigate]);
+  // Keep the teacher mounted even when history buttons or a programmatic
+  // navigation bypass the link guard. Preserve the previous history on Back.
+  const blocked = immersive && location.pathname !== last.current.pathname;
+  useLayoutEffect(() => {
+    if (blocked) {
+      const { pathname, search, hash, state } = last.current;
+      navigate({ pathname, search, hash }, { state, replace: navigationType !== 'POP' });
+    } else {
+      last.current = location;
+    }
+  }, [blocked, location, navigate, navigationType]);
+  return useRoutes(routes, blocked ? last.current : location);
 }

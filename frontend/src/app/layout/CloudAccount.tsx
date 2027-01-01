@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { EnvelopeClosedIcon, GitHubLogoIcon, PersonIcon } from '@radix-ui/react-icons';
+import { EnvelopeClosedIcon, GitHubLogoIcon } from '@radix-ui/react-icons';
 import { cloudAction as action, githubLogin, readCloudDailyHistory, readCloudStatus, type Account, type CloudStatus as Status, type Wallet } from '@/features/cloud-account/api';
 import { UpdatePanel } from '@/features/settings';
 import { Button } from '@/shared/primitive/Button';
 import { Modal } from '@/shared/primitive/Modal';
+import { AccountMenu } from './AccountMenu';
 import s from './CloudAccount.module.css';
 import { t } from '@/shared/lib/i18n';
 const points = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
@@ -14,7 +14,6 @@ type IdentityView = 'bind-email' | Identity;
 
 export function CloudAccount() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -65,21 +64,31 @@ export function CloudAccount() {
     setMessage('');
   }
 
+  function signOut(onSuccess?: () => void) {
+    return perform('logout', async () => {
+      await action('logout');
+      await qc.cancelQueries({ queryKey: ['cloud-account'] });
+      qc.removeQueries({ queryKey: ['cloud-daily-history'] });
+      qc.setQueryData<Status>(['cloud-account'], { signedIn: false });
+      setOpen(false);
+      setShowHistory(false);
+      showIdentity();
+      onSuccess?.();
+    });
+  }
+
   return (
     <>
-      <button type="button" className={s.trigger} aria-haspopup="dialog" onClick={() => {
-        setOpen(true); void status.refetch();
-      }}>
-        <span className={s.avatar} aria-hidden="true">{account ? Array.from(name)[0]?.toUpperCase() : <PersonIcon />}</span>
-        <span className={s.accountName}>{account ? name : t('登录')}</span>
-      </button>
-      {open && <Modal open={open} onOpenChange={next => {
+      <AccountMenu name={account ? name : undefined} busy={!!busy} message={message}
+        onOpen={() => { setMessage(''); void status.refetch(); }}
+        onAccount={() => setOpen(true)} onSignOut={signOut} />
+      {open && account && <Modal open={open} onOpenChange={next => {
         setOpen(next);
         if (!next) { showIdentity(); setShowHistory(false); }
-      }} size="sm" title={!account ? t('账号与更新') : showEmailBinding ? t('绑定邮箱') : unlinkProvider ? unlinkTitle : t('我的账号')}
+      }} size="sm" title={showEmailBinding ? t('绑定邮箱') : unlinkProvider ? unlinkTitle : t('我的账号')}
         description={showEmailBinding ? t('绑定后可以通过邮箱找回密码。') :
-          unlinkProvider ? unlinkDescription : account ? name : t('未登录也可以检查和安装更新。')}>
-          {!account ? <Button variant="primary" onClick={() => { setOpen(false); navigate('/login'); }}>{t('登录')}</Button> : showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
+          unlinkProvider ? unlinkDescription : name}>
+          {showEmailBinding ? <EmailBindingForm busy={!!busy} perform={perform} onCancel={() => showIdentity()}
             onSent={() => setMessage(t('验证码已发送，请查收邮件。'))} onBound={linked => {
             updateAccount(linked);
             setIdentityView(undefined);
@@ -136,13 +145,7 @@ export function CloudAccount() {
               </div>
               {!account.name && <p className={s.caption}>{t('解绑需要已设置的账号密码。')}</p>}
             </section>}
-            <Button variant="ghost" className={s.signOut} disabled={!!busy} onClick={() => void perform('logout', async () => {
-              await action('logout');
-              qc.removeQueries({ queryKey: ['cloud-daily-history'] });
-              qc.setQueryData<Status>(['cloud-account'], { signedIn: false });
-              setOpen(false);
-              setShowHistory(false);
-            })}>{t('退出登录')}</Button>
+            <Button variant="ghost" className={s.signOut} disabled={!!busy} onClick={() => void signOut()}>{t('退出登录')}</Button>
           </div>}
         {message && <p className={s.caption} role="status">{message}</p>}
         {!identityView && <UpdatePanel compact />}

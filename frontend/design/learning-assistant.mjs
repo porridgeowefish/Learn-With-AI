@@ -72,7 +72,12 @@ export async function learningAssistant({ path, method, request, url, json, stat
     const documentId = crypto.randomUUID();
     const attachment = { name: file.name, text: '', kind, documentId };
     state.studyDocuments ??= {};
-    state.studyDocuments[documentId] = { ...attachment, status: 'ready', units: 12 };
+    const partial = /^partial[.-]/i.test(file.name);
+    const paged = /\.(pdf|pptx?)$/i.test(file.name);
+    state.studyDocuments[documentId] = {
+      ...attachment, status: 'ready', units: paged ? 12 : 0,
+      ...(partial ? { partial: true, unread: paged ? [3, 9] : [] } : {}),
+    };
     return json({ ...attachment, status: 'processing' }, 202);
   }
   const studyDocument = /^\/api\/learning-assistant\/attachments\/([^/]+)$/.exec(path);

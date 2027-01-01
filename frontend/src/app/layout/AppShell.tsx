@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAppearance } from '@/features/settings/appearance';
 import { useSSE } from '@/app/hooks/useSSE';
@@ -21,7 +21,7 @@ export function AppShell() {
  const resizing = useRef(false);
  const trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
  const close = () => {setOpen(false); trigger.current?.focus();};
- useEffect(() => {setOpen(false);}, [location.pathname]);
+ useLayoutEffect(() => {setOpen(false);}, [location.key]);
  useEffect(() => {if (open) panel.current?.querySelector<HTMLButtonElement>('button')?.focus();}, [open]);
  return <div className={s.root} data-immersive={immersiveActive ? 'true' : undefined}><button ref={trigger} className={s.menuButton} onClick={() => setOpen(true)} aria-label={t('打开侧栏')} aria-expanded={open}>☰</button><div className={s.shell}>
   {open && <button className={s.backdrop} aria-label={t('关闭侧栏')} onClick={close}/>}

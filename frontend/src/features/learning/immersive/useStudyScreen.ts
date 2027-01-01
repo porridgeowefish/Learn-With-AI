@@ -10,7 +10,7 @@ declare global {
 // Mounted only for the current teacher round. Browser fullscreen can be revoked by Esc.
 export function useStudyScreen(onBlocked: () => void) {
   const native = window.lllStudyFullscreen;
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(Boolean(document.fullscreenElement));
   const [error, setError] = useState('');
   const owned = useRef(false);
   const sequence = useRef(0);
@@ -36,16 +36,20 @@ export function useStudyScreen(onBlocked: () => void) {
   }, [native]);
 
   useEffect(() => {
-    void change(true);
+    // A restored browser tab has no activation for requestFullscreen. The
+    // study session remains active and the toolbar can request it on click.
+    if (native || (document.fullscreenEnabled && navigator.userActivation?.isActive !== false)) {
+      void change(true);
+    }
     const sync = () => {
       if (!document.fullscreenElement) owned.current = false;
       if (!native) setLocked(Boolean(document.fullscreenElement));
     };
     const key = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.shiftKey && event.code === 'KeyF') {
+      if (event.ctrlKey && event.shiftKey && (event.code === 'KeyF' || event.key?.toLowerCase() === 'f')) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!event.repeat) void change(false);
+        if (!event.repeat) onBlocked();
       } else if (event.altKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
         event.preventDefault();
         event.stopImmediatePropagation();

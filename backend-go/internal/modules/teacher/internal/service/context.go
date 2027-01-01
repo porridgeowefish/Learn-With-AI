@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	ai "github.com/xmz14/lll/backend-go/internal/modules/ai"
-	"github.com/xmz14/lll/backend-go/internal/modules/learningprofile"
 	projects "github.com/xmz14/lll/backend-go/internal/modules/projects"
 	"github.com/xmz14/lll/backend-go/internal/modules/teacher/internal/continuity"
 
@@ -43,11 +42,7 @@ func composeTeacherHistory(ctx context.Context, slug string, store *conversation
 	if err != nil {
 		return ai.ComposedPrompt{}, err
 	}
-	profile, err := learningprofile.Read()
-	if err != nil {
-		return ai.ComposedPrompt{}, err
-	}
-	facts := map[string]string{"length": profile.Settings.Length, "webSearchEnabled": "false", "sourcesEnabled": "true", "learningMode": guideline.LearningMode, "isOpening": "false", "hasCourse": "false", "sectionID": ""}
+	facts := map[string]string{"webSearchEnabled": "false", "sourcesEnabled": "true", "learningMode": guideline.LearningMode, "isOpening": "false", "hasCourse": "false", "sectionID": ""}
 	for key, value := range turnFacts {
 		if key != "webSearchEnabled" && key != "sourcesEnabled" {
 			return ai.ComposedPrompt{}, fmt.Errorf("unknown teacher turn fact %s", key)

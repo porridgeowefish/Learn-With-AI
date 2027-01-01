@@ -58,9 +58,9 @@ Use `amd64` for x64 or Intel and `arm64` for ARM64 or Apple silicon. The install
 
 ### Focus on one session
 
-In **Teacher**, select **Immersive study**. Set a dedicated six-character password the first time, then choose a duration from 1 to 600 minutes. The guide displays the password, so choose one you do not use for an account.
+In **Teacher**, select **Immersive study** and choose 1 to 600 minutes. The app generates six letters and digits and shows them in **Unlock guide**. You don’t need to memorize them.
 
-The sidebar and tabs disappear while the conversation stays open. Hover over the timer or focus it with the keyboard to see the time left. Changing the duration restarts the timer. When time is up, the app returns to the regular view. To leave early, open **Unlock guide** and follow the worked example to calculate your exit code. On Windows, **Ctrl+Shift+F** restores the window while the timer continues.
+The countdown stays visible while you study. A 5-minute break reminder follows each 25-minute study period. Breaks are optional and the timer keeps running. Immersive study ends automatically at zero. To leave early, use the current rules in **Unlock guide** and enter the exit code.
 
 ## The learning workflow
 

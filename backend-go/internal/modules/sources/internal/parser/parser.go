@@ -3,7 +3,6 @@
 package parser
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -76,18 +75,24 @@ func Supported(filename string) bool {
 func Extract(ctx context.Context, path, filename string) (result Result, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	return extract(ctx, path, filename, nil)
+	return extract(ctx, path, filename, nil, false)
 }
 
 // ExtractOfficeWithOCR keeps the duration of a whole document separate from
 // each recognition call. The caller owns cancellation of the document job.
 func ExtractOfficeWithOCR(ctx context.Context, path, filename string, recognize ImageRecognizer) (Result, error) {
-	return extract(ctx, path, filename, recognize)
+	return extract(ctx, path, filename, recognize, false)
+}
+
+// ExtractChat keeps the complete text. Plain text and delimited records do
+// not need the per-line index used by the source library.
+func ExtractChat(ctx context.Context, path, filename string, recognize ImageRecognizer) (Result, error) {
+	return extract(ctx, path, filename, recognize, true)
 }
 
 type ImageRecognizer func(context.Context, []byte) (string, error)
 
-func extract(ctx context.Context, path, filename string, recognize ImageRecognizer) (result Result, err error) {
+func extract(ctx context.Context, path, filename string, recognize ImageRecognizer, chat bool) (result Result, err error) {
 	defer func() {
 		if caught := recover(); caught != nil {
 			result = Result{}
@@ -119,7 +124,8 @@ func extract(ctx context.Context, path, filename string, recognize ImageRecogniz
 	if stat.Size() > MaxInputBytes {
 		return Result{}, failure("resource_limit", errors.New("source exceeds 100 MiB"))
 	}
-	out := &boundedText{ctx: ctx, completeText: recognize != nil || ext == ".ppt" || ext == ".pptx" || ext == ".docx", recognize: recognize}
+	out := &boundedText{ctx: ctx, completeText: chat || recognize != nil || ext == ".ppt" || ext == ".pptx" || ext == ".docx", recognize: recognize}
+	var hasMath bool
 	switch ext {
 	case ".pdf":
 		result.Parser = "pdf"
@@ -132,13 +138,15 @@ func extract(ctx context.Context, path, filename string, recognize ImageRecogniz
 		err = extractOffice(ctx, f, stat.Size(), ext, out)
 	case ".csv", ".tsv":
 		result.Parser = "csv"
-		err = extractCSV(ctx, f, ext == ".tsv", out)
+		result.Content, err = extractCSV(ctx, f, int(stat.Size()), ext == ".tsv", out)
 	default:
 		result.Parser = "text"
 		var text string
-		text, err = decodeText(ctx, f)
-		if err == nil {
-			_, err = out.Write([]byte(text))
+		text, hasMath, err = decodeText(ctx, f, int(stat.Size()), false)
+		if err == nil && (out.completeText || len(text) <= MaxContentBytes-max(len(truncationEnglish), len(truncationChinese))) {
+			result.Content = text
+		} else if err == nil {
+			err = out.text(text)
 		}
 	}
 	if ctx.Err() != nil {
@@ -147,13 +155,18 @@ func extract(ctx context.Context, path, filename string, recognize ImageRecogniz
 	if err != nil && !errors.Is(err, errOutputFull) {
 		return Result{}, err
 	}
-	result.Content, result.Truncated = out.String(), out.truncated
+	if result.Content == "" {
+		result.Content, result.Truncated = out.String(), out.truncated
+	}
 	result.Structure = out.structure
 	result.OCRPages = out.ocrPages
-	if result.Structure == nil {
-		result.Structure = StructureFromMarkdown(result.Content, "local")
+	plainChat := chat && (result.Parser == "csv" || result.Parser == "text" && !hasMath)
+	if !plainChat {
+		if result.Structure == nil {
+			result.Structure = StructureFromMarkdown(result.Content, "local")
+		}
+		result.Structure.Coverage.CompleteWithinScope = !result.Truncated && len(result.Structure.Coverage.Reasons) == 0
 	}
-	result.Structure.Coverage.CompleteWithinScope = !result.Truncated && len(result.Structure.Coverage.Reasons) == 0
 	if strings.TrimSpace(result.Content) == "" {
 		return result, failure("no_extractable_text", errors.New("document has no extractable text; scanned or outlined pages require OCR"))
 	}
@@ -164,10 +177,11 @@ var errOutputFull = errors.New("extracted output cap reached")
 
 type boundedText struct {
 	ctx          context.Context
-	b            bytes.Buffer
+	b            strings.Builder
 	truncated    bool
 	completeText bool
 	recognize    ImageRecognizer
+	ocrRanges    []ByteRange
 	ocrPages     []int
 	structure    *Structure
 }
@@ -200,7 +214,17 @@ func (b *boundedText) String() string {
 	}
 	return b.b.String()
 }
-func (b *boundedText) text(s string) error { _, err := b.Write([]byte(s)); return err }
+func (b *boundedText) text(s string) error {
+	if !b.completeText {
+		_, err := b.Write([]byte(s))
+		return err
+	}
+	if err := b.ctx.Err(); err != nil {
+		return err
+	}
+	_, err := b.b.WriteString(s)
+	return err
+}
 
 type contextReader struct {
 	ctx context.Context

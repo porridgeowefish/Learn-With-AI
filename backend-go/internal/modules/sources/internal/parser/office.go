@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -29,6 +30,8 @@ type officeArchive struct {
 	wordStyles map[string]int
 	wordLists  map[string]string
 	imageText  map[string]recognizedImage
+	imageIDs   map[string][]string
+	imageCache map[[32]byte]recognizedImage
 }
 
 func selectedXML(name, ext string) bool {
@@ -56,7 +59,8 @@ func extractOffice(ctx context.Context, f io.ReaderAt, size int64, ext string, o
 	if len(z.File) > maxZIPEntries {
 		return failure("resource_limit", errors.New("Office container exceeds 10000 ZIP entries"))
 	}
-	a := &officeArchive{ctx: ctx, entries: map[string]*zip.File{}, imageText: map[string]recognizedImage{}}
+	a := &officeArchive{ctx: ctx, entries: map[string]*zip.File{}, imageText: map[string]recognizedImage{},
+		imageIDs: make(map[string][]string), imageCache: make(map[[32]byte]recognizedImage)}
 	var total uint64
 	for _, entry := range z.File {
 		if err := ctx.Err(); err != nil {
@@ -107,7 +111,7 @@ func (a *officeArchive) load(name string) ([]byte, error) {
 		return nil, failure("invalid_document", err)
 	}
 	defer r.Close()
-	data, err := io.ReadAll(io.LimitReader(contextReader{a.ctx, r}, maxXMLBytes+1))
+	data, err := readPart(a.ctx, r, int(entry.UncompressedSize64))
 	a.readBytes += int64(len(data))
 	if len(data) > maxXMLBytes || a.readBytes > maxSelectedXMLBytes {
 		return nil, failure("resource_limit", errors.New("Office expanded XML budget exceeded"))
@@ -116,6 +120,21 @@ func (a *officeArchive) load(name string) ([]byte, error) {
 		return nil, failure("invalid_document", err)
 	}
 	return data, nil
+}
+
+// Read to EOF so archive/zip checks the CRC and reported size.
+// Callers validate the entry's size against the appropriate limit first.
+func readPart(ctx context.Context, r io.Reader, size int) ([]byte, error) {
+	var buf bytes.Buffer
+	buf.Grow(size + bytes.MinRead)
+	n, err := io.Copy(&buf, io.LimitReader(contextReader{ctx, r}, int64(size)+1))
+	if err != nil {
+		return nil, err
+	}
+	if n != int64(size) {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return buf.Bytes(), nil
 }
 func (a *officeArchive) walk(name string, visit func(xml.Token) error) error {
 	data, err := a.load(name)
@@ -185,12 +204,6 @@ func (a *officeArchive) text(name string, out *boundedText) error {
 	})
 }
 func (a *officeArchive) word(out *boundedText) error {
-	if err := a.loadWordProperties(); err != nil {
-		return err
-	}
-	if err := a.text("word/document.xml", out); err != nil {
-		return err
-	}
 	var extras []string
 	for name := range a.entries {
 		if selectedXML(name, ".docx") && name != "word/document.xml" && name != "word/styles.xml" && name != "word/numbering.xml" {
@@ -198,17 +211,17 @@ func (a *officeArchive) word(out *boundedText) error {
 		}
 	}
 	sort.Strings(extras)
-	for _, name := range extras {
-		if err := out.text("\n"); err != nil {
-			return err
+	for index, name := range append([]string{"word/document.xml"}, extras...) {
+		if index != 0 {
+			if err := out.text("\n"); err != nil {
+				return err
+			}
 		}
 		if err := a.text(name, out); err != nil {
 			return err
 		}
-	}
-	if out.recognize != nil {
-		for _, part := range append([]string{"word/document.xml"}, extras...) {
-			if err := a.appendOfficeImages(part, out); err != nil {
+		if out.recognize != nil {
+			if err := a.appendOfficeImages(name, out); err != nil {
 				return err
 			}
 		}
@@ -328,9 +341,14 @@ func (a *officeArchive) presentation(out *boundedText) error {
 			if err := a.text(graphic, content); err != nil {
 				return err
 			}
+			if out.recognize != nil {
+				if err := a.appendOfficeImages(graphic, content); err != nil {
+					return err
+				}
+			}
 		}
 		if out.recognize != nil {
-			if err := a.appendRelatedImages(rels, content); err != nil {
+			if err := a.appendRelatedImages(name, rels, content); err != nil {
 				return err
 			}
 		}
@@ -348,8 +366,13 @@ func (a *officeArchive) presentation(out *boundedText) error {
 			if memo.structure != nil {
 				structure.Coverage.Reasons = append(structure.Coverage.Reasons, memo.structure.Coverage.Reasons...)
 			}
-			if strings.TrimSpace(memo.String()) != "" {
-				if err := content.text(i18n.Text("\nNotes:\n\n", "\n备注：\n\n") + memo.String()); err != nil {
+			if memoText := memo.String(); strings.TrimSpace(memoText) != "" {
+				label := i18n.Text("\nNotes:\n\n", "\n备注：\n\n")
+				offset := content.b.Len() + len(label)
+				for _, span := range memo.ocrRanges {
+					content.ocrRanges = append(content.ocrRanges, ByteRange{span.Start + offset, span.End + offset})
+				}
+				if err := content.text(label + memoText); err != nil {
 					return err
 				}
 			}
@@ -359,27 +382,37 @@ func (a *officeArchive) presentation(out *boundedText) error {
 			structure.Coverage.Reasons = append(structure.Coverage.Reasons, content.structure.Coverage.Reasons...)
 		}
 		unit := Unit{ID: fmt.Sprintf("slide_%d", number), Kind: "slide", Number: number}
-		if strings.TrimSpace(content.String()) == "" {
+		slideText := content.String()
+		if strings.TrimSpace(slideText) == "" {
 			structure.Coverage.UnreadUnits = append(structure.Coverage.UnreadUnits, number)
 			structure.Coverage.Reasons = append(structure.Coverage.Reasons, fmt.Sprintf("slide-%d-no-text", number))
 			structure.Units = append(structure.Units, unit)
 			continue
 		}
 		start := out.b.Len()
-		body := fmt.Sprintf(heading, number) + strings.TrimSpace(content.String()) + "\n\n"
+		prefix := fmt.Sprintf(heading, number)
+		trimmed := strings.TrimLeftFunc(slideText, unicode.IsSpace)
+		offset := len(prefix) - (len(slideText) - len(trimmed))
+		body := prefix + strings.TrimRightFunc(trimmed, unicode.IsSpace) + "\n\n"
 		if err := out.text(body); err != nil {
 			return err
 		}
 		indexed := StructureFromMarkdown(body, "local")
-		for _, block := range indexed.Units[0].Blocks {
-			block.ID = unit.ID + "_" + block.ID
-			block.Range.Start += start
-			block.Range.End += start
-			for row := range block.TableRows {
-				block.TableRows[row].Start += start
-				block.TableRows[row].End += start
+		for _, section := range indexed.Units {
+			for _, block := range section.Blocks {
+				next := sort.Search(len(content.ocrRanges), func(i int) bool { return content.ocrRanges[i].End+offset > block.Range.Start })
+				if block.Range.Start >= len(prefix) && next < len(content.ocrRanges) && content.ocrRanges[next].Start+offset < block.Range.End {
+					block.Provenance = "local-ocr"
+				}
+				block.ID = unit.ID + "_" + block.ID
+				block.Range.Start += start
+				block.Range.End += start
+				for row := range block.TableRows {
+					block.TableRows[row].Start += start
+					block.TableRows[row].End += start
+				}
+				unit.Blocks = append(unit.Blocks, block)
 			}
-			unit.Blocks = append(unit.Blocks, block)
 		}
 		structure.Coverage.Reasons = append(structure.Coverage.Reasons, indexed.Coverage.Reasons...)
 		structure.Coverage.ExtractedUnits = append(structure.Coverage.ExtractedUnits, number)
@@ -395,6 +428,7 @@ func (a *officeArchive) sharedStrings(name string) ([]string, error) {
 	var result []string
 	var current strings.Builder
 	inString, inText := false, false
+	inPhonetics := false
 	err := a.walk(name, func(token xml.Token) error {
 		switch t := token.(type) {
 		case xml.StartElement:
@@ -402,10 +436,16 @@ func (a *officeArchive) sharedStrings(name string) ([]string, error) {
 				inString = true
 				current.Reset()
 			}
-			if inString && t.Name.Local == "t" {
+			if t.Name.Local == "rPh" {
+				inPhonetics = true
+			}
+			if inString && !inPhonetics && t.Name.Local == "t" {
 				inText = true
 			}
 		case xml.EndElement:
+			if t.Name.Local == "rPh" {
+				inPhonetics = false
+			}
 			if t.Name.Local == "t" {
 				inText = false
 			}
@@ -467,7 +507,7 @@ var cellReference = regexp.MustCompile(`^[A-Z]{1,3}[1-9][0-9]{0,6}$`)
 func (a *officeArchive) sheet(name, part string, shared []string, out *boundedText) error {
 	var value, formula, inline strings.Builder
 	var ref, kind, field string
-	inCell, header := false, false
+	inCell, header, inPhonetics := false, false, false
 	emit := func() error {
 		text := value.String()
 		switch kind {
@@ -521,10 +561,16 @@ func (a *officeArchive) sheet(name, part string, shared []string, out *boundedTe
 					return failure("invalid_document", errors.New("invalid worksheet cell reference"))
 				}
 			}
-			if inCell && (t.Name.Local == "v" || t.Name.Local == "f" || t.Name.Local == "t") {
+			if t.Name.Local == "rPh" {
+				inPhonetics = true
+			}
+			if inCell && !inPhonetics && (t.Name.Local == "v" || t.Name.Local == "f" || t.Name.Local == "t") {
 				field = t.Name.Local
 			}
 		case xml.EndElement:
+			if t.Name.Local == "rPh" {
+				inPhonetics = false
+			}
 			if t.Name.Local == "c" {
 				inCell = false
 				field = ""

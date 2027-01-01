@@ -1,188 +1,128 @@
-import { t } from '@/shared/lib/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import { buildGuide, type Guide } from './guide';
-import { clearImmersive, readImmersive, writeImmersive, type ImmersiveRecord } from './storage';
-import {
-  drawScheme,
-  encryptSecret,
-  normalizeCipherInput,
-  normalizeSecret,
-  validateSecret,
-  type ImmersiveScheme,
-} from './strategy';
+import { t } from '@/shared/lib/i18n';
+import { buildGuide } from './guide';
+import { finishedRound, readImmersive, rememberImmersiveTopic, roundExpired, writeImmersive, type ImmersiveRecord } from './storage';
+import { drawRound, normalizeCipherInput, SECRET_LENGTH, validateSecret } from './strategy';
 
 export const IMMERSIVE_MIN_MINUTES = 1;
 export const IMMERSIVE_MAX_MINUTES = 600;
-export const AUTO_EXIT_NOTICE = '本次沉浸时间到，已自动退出。';
 
-export interface ImmersiveController {
-  slug: string;
-  record: ImmersiveRecord | null;
-  active: boolean;
-  hasSecret: boolean;
-  scheme: ImmersiveScheme | null;
-  guide: Guide | null;
-  timerEndsAt: number | null;
-  timerTotalMs: number | null;
-  notice: string | null;
-  setup: (secret: string, confirmation: string) => string | null;
-  enter: (minutes: number) => string | null;
-  unlock: (value: string) => string | null;
-  setDuration: (minutes: number) => string | null;
-  dismissNotice: () => void;
+function load(slug: string) {
+  return { slug, record: readImmersive(slug), timeUp: false };
 }
 
-interface LoadedState {
-  slug: string;
-  record: ImmersiveRecord | null;
-  notice: string | null;
+function durationToMs(minutes: number) {
+  return Number.isInteger(minutes) && minutes >= IMMERSIVE_MIN_MINUTES && minutes <= IMMERSIVE_MAX_MINUTES
+    ? minutes * 60_000 : null;
 }
 
-function load(slug: string): LoadedState {
-  return { slug, record: readImmersive(slug), notice: null };
-}
+const invalidDuration = () => t('请输入 {min}–{max} 之间的整数分钟。', {
+  min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES,
+});
 
-const inactiveRound: Pick<ImmersiveRecord, 'active' | 'timerEndsAt' | 'timerTotalMs'> = {
-  active: false,
-  timerEndsAt: null,
-  timerTotalMs: null,
-};
+export type ImmersiveController = ReturnType<typeof useImmersive>;
 
-function durationToMs(minutes: number): number | null {
-  if (!Number.isInteger(minutes) || minutes < IMMERSIVE_MIN_MINUTES || minutes > IMMERSIVE_MAX_MINUTES) return null;
-  return minutes * 60_000;
-}
-
-export function useImmersive(slug: string): ImmersiveController {
-  const [state, setState] = useState<LoadedState>(() => load(slug));
-  if (state.slug !== slug) {
-    setState(load(slug));
-  }
+export function useImmersive(slug: string) {
+  const [state, setState] = useState(() => load(slug));
   const current = state.slug === slug ? state : load(slug);
-  const { record, notice } = current;
+  if (current !== state) setState(current);
+  const { record } = current;
 
-  const commit = useCallback((next: ImmersiveRecord | null, nextNotice: string | null) => {
-    if (next) writeImmersive(slug, next);
-    else clearImmersive(slug);
-    setState((previous) => (previous.slug === slug ? { slug, record: next, notice: nextNotice } : previous));
+  const commit = useCallback((next: ImmersiveRecord, timeUp = false) => {
+    writeImmersive(slug, next);
+    setState(previous => previous.slug === slug ? { slug, record: next, timeUp } : previous);
   }, [slug]);
 
-  const active = Boolean(record?.active);
-  const endsAt = active ? record?.timerEndsAt ?? null : null;
-
+  // Never request fullscreen for an expired round, even on the first render after a reload.
+  const active = Boolean(record?.active && !roundExpired(record));
   useEffect(() => {
-    if (!endsAt) return undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let disposed = false;
+    if (!record?.active) return;
+    const deadline = record.timerEndsAt;
+    if (!roundExpired(record)) rememberImmersiveTopic(slug, true);
+    if (deadline === null) return;
 
-    const expire = () => {
-      if (disposed) return;
-      const latest = readImmersive(slug);
-      if (!latest || !latest.active) return;
-      const next: ImmersiveRecord = { ...latest, ...inactiveRound };
-      writeImmersive(slug, next);
-      setState((previous) => (previous.slug === slug ? { slug, record: next, notice: t(AUTO_EXIT_NOTICE) } : previous));
-    };
-
+    let timer: number | undefined;
     const check = () => {
-      if (disposed || !endsAt) return;
-      const remaining = endsAt - Date.now();
-      if (remaining <= 0) {
-        expire();
+      window.clearTimeout(timer);
+      const remaining = deadline - Date.now();
+      if (remaining > 0) {
+        timer = window.setTimeout(check, Math.min(remaining, 2_000_000_000));
         return;
       }
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(check, Math.min(remaining, 2_000_000_000));
+      commit(finishedRound(record), true);
     };
 
     check();
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') check();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    window.addEventListener('focus', check);
     return () => {
-      disposed = true;
-      if (timer) clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+      window.removeEventListener('focus', check);
     };
-  }, [slug, endsAt]);
+  }, [commit, record, slug]);
 
-  const setup = useCallback((secretInput: string, confirmation: string): string | null => {
-    const check = validateSecret(secretInput);
-    if (!check.ok) return check.error;
-    if (normalizeSecret(confirmation).replace(/\s+/g, '') !== check.secret) {
-      return t('两次输入的密码不一致。');
-    }
-    commit({
-      v: 1,
-      secret: check.secret,
-      scheme: record?.scheme ?? null,
-      ciphertext: record?.ciphertext ?? null,
-      active: false,
-      timerEndsAt: null,
-      timerTotalMs: null,
-    }, null);
-    return null;
-  }, [commit, record?.scheme, record?.ciphertext]);
+  // A click can be delivered before a delayed timer callback after sleep.
+  const finishIfDue = () => {
+    if (!record || !roundExpired(record)) return false;
+    commit(finishedRound(record), true);
+    return true;
+  };
+  const dismissNotice = () => setState(previous => ({ ...previous, timeUp: false }));
 
-  const enter = useCallback((minutes: number): string | null => {
-    if (!record?.secret) return t('请先设置密码。');
+  const timerEndsAt = active ? record?.timerEndsAt ?? null : null;
+  const timerTotalMs = active ? record?.timerTotalMs ?? null : null;
+  // Earlier records only have the duration and deadline.
+  const startedAt = record?.startedAt ?? (timerEndsAt && timerTotalMs ? timerEndsAt - timerTotalMs : null);
+
+  const enter = (minutes: number, original?: string): string | null => {
+    if (active) return t('请先用密文解锁本轮学习。');
     const total = durationToMs(minutes);
-    if (total === null) return t('请输入 {min}–{max} 之间的整数分钟。', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES });
-    const scheme = drawScheme(record.scheme);
+    if (total === null) return invalidDuration();
+    const checked = original === undefined ? undefined : validateSecret(original);
+    if (checked && !checked.ok) return checked.error;
+    const start = Date.now();
     commit({
-      v: 1,
-      secret: record.secret,
-      scheme,
-      ciphertext: encryptSecret(record.secret, scheme),
-      active: true,
-      timerEndsAt: Date.now() + total,
-      timerTotalMs: total,
-    }, null);
+      v: 1, ...drawRound(record, checked?.secret), active: true, startedAt: start,
+      timerEndsAt: start + total, timerTotalMs: total,
+    });
     return null;
-  }, [commit, record]);
+  };
 
-  const unlock = useCallback((value: string): string | null => {
+  const unlock = (value: string): string | null => {
     if (!record?.active || !record.scheme || !record.ciphertext) return t('当前不在沉浸学习中。');
+    if (finishIfDue()) return null;
     const input = normalizeCipherInput(value);
-    if (!new RegExp(`^[A-Z0-9]{6}$`).test(input)) return t('请填满 6 位密文。');
-    if (input === record.secret) return t('这是原密码，不是密文。请按规则算出密文后再填写。');
-    if (input !== record.ciphertext) return t('密文不正确，请对照规则逐位重算。');
-    commit({ ...record, ...inactiveRound }, null);
+    if (input.length !== SECRET_LENGTH || !/^[A-Z0-9]+$/.test(input)) return t('请填满 6 位密文。');
+    if (input !== record.ciphertext) {
+      return input === record.secret ? t('请输入密文。请按下方规则逐位计算。') : t('密文不正确，请对照规则逐位重算。');
+    }
+    commit(finishedRound(record));
     return null;
-  }, [commit, record]);
+  };
 
-  const setDuration = useCallback((minutes: number): string | null => {
+  const setDuration = (minutes: number): string | null => {
     if (!record?.active) return t('当前不在沉浸学习中。');
+    if (finishIfDue()) return null;
     const total = durationToMs(minutes);
-    if (total === null) return t('请输入 {min}–{max} 之间的整数分钟。', { min: IMMERSIVE_MIN_MINUTES, max: IMMERSIVE_MAX_MINUTES });
-    commit({ ...record, timerEndsAt: Date.now() + total, timerTotalMs: total }, null);
+    if (total === null) return invalidDuration();
+    const now = Date.now();
+    commit({ ...record, startedAt: startedAt ?? now, timerEndsAt: now + total, timerTotalMs: total });
     return null;
-  }, [commit, record]);
+  };
 
-  const dismissNotice = useCallback(() => {
-    setState((previous) => (previous.slug === slug ? { ...previous, notice: null } : previous));
-  }, [slug]);
+  const dismissBreak = (breakAt: number) => {
+    if (record?.active && !finishIfDue()) commit({ ...record, dismissedBreakAt: breakAt });
+  };
 
   const guide = useMemo(() => (
     record?.active && record.scheme ? buildGuide(record.scheme, record.secret) : null
   ), [record?.active, record?.scheme, record?.secret]);
 
   return {
-    slug,
-    record,
-    active,
-    hasSecret: Boolean(record?.secret),
-    scheme: record?.scheme ?? null,
-    guide,
-    timerEndsAt: endsAt,
-    timerTotalMs: active ? record?.timerTotalMs ?? null : null,
-    notice,
-    setup,
-    enter,
-    unlock,
-    setDuration,
-    dismissNotice,
+    record, active, guide, startedAt, timerEndsAt, timerTotalMs, enter, unlock, setDuration, dismissBreak,
+    timeUp: current.timeUp, dismissNotice,
   };
 }

@@ -6,7 +6,6 @@
 | --- | --- |
 | 界面语言对应的教学指令 | language/zh.json、language/en.json。组合时按场景选取一条。 |
 | 教师共同规则 | teaching/teacher.md |
-| 回复长短 | teaching/response-length.json：short、medium、long |
 | 公式与图示格式 | teaching/formatting.md |
 | 交互数学接口 | teaching/interactive.md |
 | 开场、结束、工具状态 | teaching/runtime.json |
@@ -20,7 +19,7 @@
 | 摘要、笔记、OCR、意图识别等独立任务 | auxiliary/ 下对应 Markdown |
 | 场景组装 | profiles/ |
 
-Markdown 用于完整任务提示。JSON 的 prompts 对象集中保存同类短文本，每个键对应一个独立条目。例如 teaching/response-length/short 只读取 response-length.json 的 short，不注入其它档位。每条独立替换变量；其它条目的变量无需提供。
+Markdown 用于完整任务提示。JSON 的 prompts 对象集中保存同类短文本，每个键对应一个独立条目。例如 teaching/context/scope 只读取 context.json 的 scope。各条目独立替换变量。教师回复不再按旧设置注入篇幅指令。
 
 调整流程：
 1. 修改文本；保留双花括号变量名、JSON 输出字段和工具标识。

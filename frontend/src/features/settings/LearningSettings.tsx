@@ -21,9 +21,6 @@ export function LearningSettings() {
     <section className={s.card} aria-labelledby="reply-settings-title">
       <h2 className={s.title} id="reply-settings-title">{t('回复设置')}</h2>
       <div className={s.rows}>
-        <div className={s.row}><span>{t('回复长度')}</span><div className={s.segments} role="group" aria-label={t('回复长度')}>
-          {([['short', '短'], ['medium', '中'], ['long', '长']] as const).map(([value, label]) => <button key={value} type="button" disabled={save.isPending} aria-pressed={cfg.length === value} onClick={() => update({ length: value })}>{t(label)}</button>)}
-        </div></div>
         <div className={s.row}><span>{t('默认思考强度')}<small>{t('也可以在对话框中调整')}</small></span>
           <select className={s.input} aria-label={t('默认思考强度')} disabled={save.isPending || !efforts.length} value={efforts.includes(cfg.effort) ? cfg.effort : efforts.includes('medium') ? 'medium' : ''} onChange={e => update({ effort: e.target.value })}>
             {!efforts.length && <option value="">{t('当前模型不支持调节')}</option>}{efforts.map(v => <option key={v} value={v}>{t(effortNames[v])}</option>)}

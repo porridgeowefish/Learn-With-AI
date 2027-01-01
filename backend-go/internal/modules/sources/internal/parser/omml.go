@@ -12,6 +12,7 @@ import (
 
 const mathNS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 const wordNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+const drawingNS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 const compatNS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 
 type xmlNode struct {
@@ -38,7 +39,8 @@ func (n *xmlNode) child(key string) *xmlNode {
 	return &xmlNode{}
 }
 func readTree(data []byte) (*xmlNode, error) {
-	d := xml.NewDecoder(bytes.NewReader(data))
+	source := bytes.NewReader(data)
+	d := xml.NewDecoder(source)
 	root := &xmlNode{}
 	stack := []*xmlNode{root}
 	count := 0
@@ -60,6 +62,25 @@ func readTree(data []byte) (*xmlNode, error) {
 			p := stack[len(stack)-1]
 			p.children = append(p.children, n)
 			stack = append(stack, n)
+			// A complete, unstyled paragraph has no namespace or formatting
+			// state to carry to the next token. Only coalesce at the outer
+			// Word body and at a verified decoder byte boundary.
+			if len(stack) == 3 && v.Name.Space == wordNS && v.Name.Local == "body" && p.name.Space == wordNS && p.name.Local == "document" {
+				offset := len(data) - source.Len()
+				if int64(offset) == d.InputOffset() && bytes.HasSuffix(data[:offset], []byte("<w:body>")) {
+					text, nodes, consumed := plainParagraphs(data[offset:])
+					if consumed > 0 {
+						count += nodes
+						if count > 200000 {
+							return nil, failure("resource_limit", errors.New("Office tree budget exceeded"))
+						}
+						if _, err := source.Seek(int64(consumed), io.SeekCurrent); err != nil {
+							return nil, err
+						}
+						n.children = append(n.children, &xmlNode{name: xml.Name{Space: wordNS, Local: "t"}, text: text})
+					}
+				}
+			}
 		case xml.EndElement:
 			stack = stack[:len(stack)-1]
 		case xml.CharData:
@@ -215,6 +236,8 @@ func mathLatex(n *xmlNode) (string, bool) {
 	return "", false
 }
 func (a *officeArchive) structuredText(name string, out *boundedText) error {
+	// Shared chart or slide parts can be rendered more than once.
+	delete(a.imageIDs, name)
 	data, e := a.load(name)
 	if e != nil {
 		return e
@@ -224,10 +247,19 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		return e
 	}
 	var render func(*xmlNode) string
+	var propertiesErr error
 	tables := make(map[string][][]TableMerge)
 	render = func(n *xmlNode) string {
-		if a.ctx.Err() != nil {
+		if a.ctx.Err() != nil || propertiesErr != nil {
 			return ""
+		}
+		if n.name.Space == wordNS {
+			switch n.name.Local {
+			case "del", "moveFrom", "delText", "delInstrText":
+				return ""
+			case "noBreakHyphen":
+				return "\u2011"
+			}
 		}
 		if n.name.Space == compatNS && n.name.Local == "AlternateContent" {
 			for _, c := range n.children {
@@ -252,7 +284,7 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 			return "\n$$" + v + "$$\n"
 		}
 		var b strings.Builder
-		if n.name.Space == wordNS && n.name.Local == "tbl" {
+		if (n.name.Space == wordNS || n.name.Space == drawingNS) && n.name.Local == "tbl" {
 			rowIndex := 0
 			var merges []TableMerge
 			for _, r := range n.children {
@@ -273,7 +305,7 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 							merges = append(merges, TableMerge{Row: rowIndex, Column: column, Span: span, Vertical: vertical})
 						}
 						column++
-						b.WriteString(strings.ReplaceAll(strings.TrimSpace(render(c)), "\n", "<br>"))
+						b.WriteString(escapeCell(strings.TrimSpace(render(c))))
 						b.WriteString(" | ")
 					}
 				}
@@ -293,7 +325,14 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 			return text
 		}
 		if n.name.Space == wordNS && n.name.Local == "p" {
-			style := n.child("pPr").child("pStyle").attribute("val")
+			properties := n.child("pPr")
+			style := properties.child("pStyle").attribute("val")
+			list := properties.child("numPr")
+			if a.wordStyles == nil && (style != "" || list.name.Local != "") {
+				if propertiesErr = a.loadWordProperties(); propertiesErr != nil {
+					return ""
+				}
+			}
 			level := a.wordStyles[style]
 			if strings.HasPrefix(strings.ToLower(style), "heading") {
 				level, _ = strconv.Atoi(strings.TrimPrefix(strings.ToLower(style), "heading"))
@@ -301,8 +340,8 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 			if level >= 1 && level <= 6 {
 				b.WriteString(strings.Repeat("#", level) + " ")
 			}
-			if n.child("pPr").child("numPr").name.Local != "" {
-				id := n.child("pPr").child("numPr").child("numId").attribute("val")
+			if list.name.Local != "" {
+				id := list.child("numId").attribute("val")
 				if a.wordLists[id] == "decimal" {
 					b.WriteString("1. ")
 				} else {
@@ -311,6 +350,16 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 			}
 		}
 		switch n.name.Local {
+		case "blip", "imagedata":
+			if out.recognize != nil {
+				id := n.attribute("embed")
+				if n.name.Local == "imagedata" {
+					id = n.attribute("id")
+				}
+				if id != "" {
+					a.imageIDs[name] = append(a.imageIDs[name], id)
+				}
+			}
 		case "t":
 			if n.name.Space == wordNS || n.name.Space == "" || strings.Contains(n.name.Space, "drawingml") {
 				b.WriteString(n.text)
@@ -333,6 +382,9 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 		return b.String()
 	}
 	text := render(tree)
+	if propertiesErr != nil {
+		return propertiesErr
+	}
 	if e := a.ctx.Err(); e != nil {
 		return e
 	}
@@ -344,6 +396,11 @@ func (a *officeArchive) structuredText(name string, out *boundedText) error {
 			out.structure = &Structure{SchemaVersion: 1, ParserVersion: ParserVersion, Units: []Unit{{ID: "lines_1", Kind: "lines"}}, Coverage: StructureCoverage{CompleteWithinScope: true}}
 		}
 		target := &out.structure.Units[0]
+		if start == 0 && len(local.Units) == 1 && len(tables) == 0 {
+			target.Blocks = local.Units[0].Blocks
+			out.structure.Coverage.Reasons = append(out.structure.Coverage.Reasons, local.Coverage.Reasons...)
+			return nil
+		}
 		for _, u := range local.Units {
 			for _, b := range u.Blocks {
 				if b.Type == "table" {

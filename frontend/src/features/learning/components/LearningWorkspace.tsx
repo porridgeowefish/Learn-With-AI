@@ -31,9 +31,9 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
   const { zone } = useParams<{ zone?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const active = tabs.some((tab) => tab.key === zone) ? zone! : 'teacher';
   const immersive = useImmersive(project.slug);
-  const immersiveOn = active === 'teacher' && Boolean(immersive.record?.active);
+  const immersiveOn = immersive.active;
+  const active = !immersiveOn && tabs.some((tab) => tab.key === zone) ? zone! : 'teacher';
   const setImmersiveActive = useUiStore((state) => state.setImmersiveActive);
 
   useEffect(() => {
@@ -84,18 +84,16 @@ export function LearningWorkspace({ project }: { project: ProjectState }) {
           {active === 'teacher' && <a href={conversationExportURL(project.slug)} download aria-label={t('导出全部对话')} title={t('导出全部对话为 Markdown')}><DownloadIcon /><span>{t('导出对话')}</span></a>}
         </div>
       </header>
-      <div className={s.noticeSlot}>
-        {active === 'teacher' && !immersiveOn && immersive.notice && (
-          <div className={s.noticeBar} role="status">
-            <span>{immersive.notice}</span>
-            <button type="button" onClick={immersive.dismissNotice}>{t('知道了')}</button>
-          </div>
-        )}
-      </div>
       <main className={`${s.content} ${immersiveOn ? s.immersiveContent : s.withTreasure}`}>
         <div className={s.mainPane}>
           <div className={s.immersiveBarSlot}>
             {immersiveOn && <ImmersiveBar immersive={immersive} />}
+            {active === 'teacher' && immersive.timeUp && (
+              <div className={s.noticeBar} role="status">
+                <span>{t('本次沉浸时间到，已自动退出。')}</span>
+                <button type="button" onClick={immersive.dismissNotice}>{t('知道了')}</button>
+              </div>
+            )}
           </div>
           <div className={s.viewHost}>
             {active === 'teacher' && <TeacherView key={project.slug} slug={project.slug} title={project.title} initialProviderId={project.providerId} />}

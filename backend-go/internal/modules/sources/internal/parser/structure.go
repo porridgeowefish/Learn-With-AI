@@ -76,6 +76,9 @@ type Structure struct {
 func StructureFromMarkdown(content, provenance string) *Structure {
 	s := &Structure{SchemaVersion: 1, ParserVersion: ParserVersion, Coverage: StructureCoverage{CompleteWithinScope: true}}
 	u := Unit{ID: "lines_1", Kind: "lines"}
+	if len(content) > 4096 && !strings.HasPrefix(content, "|") {
+		u.Blocks = make([]Block, 0, min(20000, strings.Count(content, "\n")+1))
+	}
 	offset := 0
 	mathStart := -1
 	tableStart := -1
@@ -98,7 +101,7 @@ func StructureFromMarkdown(content, provenance string) *Structure {
 		if kind == "math" {
 			rep = "latex"
 		}
-		b := Block{ID: fmt.Sprintf("block_%d", len(u.Blocks)+1), Type: kind, Range: ByteRange{start, end}, Representation: rep, Provenance: provenance}
+		b := Block{ID: "block_" + strconv.Itoa(len(u.Blocks)+1), Type: kind, Range: ByteRange{start, end}, Representation: rep, Provenance: provenance}
 		if kind == "unknown" {
 			b.UncertaintyReasons = []string{"unsupported-math-structure"}
 			s.Coverage.Reasons = append(s.Coverage.Reasons, "unsupported-math-structure")
@@ -109,7 +112,7 @@ func StructureFromMarkdown(content, provenance string) *Structure {
 		}
 		u.Blocks = append(u.Blocks, b)
 	}
-	for _, line := range strings.SplitAfter(content, "\n") {
+	for line := range strings.SplitAfterSeq(content, "\n") {
 		trim := strings.TrimSpace(line)
 		end := offset + len(line)
 		if mathStart >= 0 {
@@ -185,14 +188,17 @@ func ParseUnitTitle(title string) (kind string, number int, name string) {
 func splitCanonicalUnits(content string, u Unit) []Unit {
 	var units []Unit
 	current := Unit{ID: u.ID, Kind: u.Kind}
-	for _, b := range u.Blocks {
+	start := 0
+	for i, b := range u.Blocks {
 		if b.Type == "heading" {
 			text := strings.TrimSpace(content[b.Range.Start:b.Range.End])
 			title := strings.TrimSpace(strings.TrimLeft(text, "#"))
 			if kind, n, name := ParseUnitTitle(title); kind != "" {
-				if len(current.Blocks) > 0 {
+				if i > start {
+					current.Blocks = u.Blocks[start:i:i]
 					units = append(units, current)
 				}
+				start = i
 				id := fmt.Sprintf("%s_%d", kind, n)
 				if kind == "sheet" {
 					id = fmt.Sprintf("sheet_%d", len(units)+1)
@@ -200,8 +206,8 @@ func splitCanonicalUnits(content string, u Unit) []Unit {
 				current = Unit{ID: id, Kind: kind, Number: n, Name: name}
 			}
 		}
-		current.Blocks = append(current.Blocks, b)
 	}
+	current.Blocks = u.Blocks[start:]
 	if len(current.Blocks) > 0 {
 		units = append(units, current)
 	}

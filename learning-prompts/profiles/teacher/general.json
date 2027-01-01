@@ -10,27 +10,6 @@
       "resource": "teaching/interactive"
     },
     {
-      "resource": "teaching/response-length/short",
-      "when": {
-        "equals": "short",
-        "fact": "length"
-      }
-    },
-    {
-      "resource": "teaching/response-length/medium",
-      "when": {
-        "equals": "medium",
-        "fact": "length"
-      }
-    },
-    {
-      "resource": "teaching/response-length/long",
-      "when": {
-        "equals": "long",
-        "fact": "length"
-      }
-    },
-    {
       "resource": "tools/web-search/instructions",
       "when": {
         "equals": "true",
@@ -138,7 +117,6 @@
     "isOpening": "boolean",
     "hasCourse": "boolean",
     "sourcesEnabled": "boolean",
-    "sectionID": "string",
-    "length": "string"
+    "sectionID": "string"
   }
 }
